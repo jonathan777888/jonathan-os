@@ -68,6 +68,9 @@ jobs:
           node --check public/synapse-entry.js
           grep -Fq 'Ésaïe 26:3' public/synapse-entry.js
           grep -Fq 'Sens de la carte' public/synapse-entry.js
+          grep -Fq 'synNebulaDrift' public/synapse-entry.js
+          grep -Fq 'synStarsDrift' public/synapse-entry.js
+          grep -Fq 'syn-motion-paused' public/synapse-entry.js
           grep -Fq 'des biens matériels, du statut social' public/synapse-entry.js
           grep -Fq 'synapse-entry.js' public/index.html
           grep -Fq 'data-do="fullscreen"' public/synapse-entry.js
