@@ -19,7 +19,7 @@ function tree(){
  return null;
 }
 function convert(root){
- const result={nodes:[{id:'centre',label:'Jéhovah',x:0,y:0,color:'#ffd48a',center:true,body:'Jéhovah au centre. Les liens symbolisent Jésus-Christ.'}],edges:[]};
+ const result={nodes:[{id:'centre',label:'Jéhovah',x:0,y:0,color:'#ffd48a',center:true,body:"Jéhovah au centre. Les liens symbolisent Jésus-Christ.\n\nÉsaïe 26:3 — Traduction du monde nouveau\n« Tu protégeras ceux qui s’appuient complètement sur toi ; tu leur accorderas une paix constante, car c’est en toi qu’ils mettent leur confiance. »",link:'https://www.jw.org/fr/la-bible-et-vous/versets-bibliques/isaie-26-3/'}],edges:[]};
  const used=new Set(['centre']),ox=num(root.x),oy=num(root.y);
  let k=0;
  function walk(n,parent,color,depth){
