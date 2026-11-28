@@ -14,6 +14,102 @@ let xp={xp:0,returns:0,edge:null,t:.7,atCenter:false,away:true,furthest:0};
 let camera={x:0,y:0,z:1},stage,svg,layer,tab,page,panel,status,drag,ready=false,chosen=null;
 let pseudoFullscreen=false,previousPageOverflow='',previousScrollY=0,lastStageSize=null;
 let centerInside=false,centerClickPending=false,centerSoundEnabled=true,centerAudio=null;
+
+/* Mission progress is independent of the spiritual centre and historic return XP. */
+const MISSION_STORE='second-brain-synapse-missions-v1', DIFFICULTIES=['Découverte','Application','Maîtrise'];
+let missionData=Object.create(null),missionStorageOK=true,missionPulseTimer;
+function loadMissions(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(MISSION_STORE)||'{}');
+  missionData=Object.create(null);
+  for(const [key,items] of Object.entries(raw||{})){
+   if(!key.startsWith('b:')||!Array.isArray(items))continue;
+   missionData[key]=items.filter(m=>m&&typeof m.id==='string'&&typeof m.title==='string'&&typeof m.goal==='string'&&Number.isInteger(m.difficulty)&&m.difficulty>=0&&m.difficulty<=2).map(m=>({id:m.id,title:m.title,goal:m.goal,difficulty:m.difficulty,done:m.done===true,evidence:String(m.evidence||''),assessment:['easy','balanced','hard'].includes(m.assessment)?m.assessment:'balanced',completedAt:String(m.completedAt||'')}));
+  }
+ }catch{missionStorageOK=false;msg('Missions : sauvegarde illisible, aucune écriture automatique.')}
+}
+function saveMissions(){if(!missionStorageOK)return false;try{localStorage.setItem(MISSION_STORE,JSON.stringify(missionData));return true}catch{msg('Sauvegarde des missions impossible. Vérifie le stockage du navigateur.');return false}}
+function missionKey(n){return 'b:'+String(n.sourceId??n.id)}
+function missions(n){return !n||n.center?[]:missionData[missionKey(n)]||[]}
+function missionStats(n){const list=missions(n),done=list.filter(m=>m.done).length;return{total:list.length,done,ratio:list.length?done/list.length:0}}
+function missionPoints(){return Object.values(missionData).flat().reduce((v,m)=>v+(m.done?10*(m.difficulty+1):0),0)}
+function nextDifficulty(n){
+ const last=missions(n).filter(m=>m.done).slice().sort((a,b)=>b.completedAt.localeCompare(a.completedAt))[0];
+ return last?Math.max(0,Math.min(2,last.difficulty+(last.assessment==='easy'?1:last.assessment==='hard'?-1:0))):0;
+}
+function missionActive(n){return !n.center&&attentionNode(edges.get(xp.edge),xp.t,nodes)?.id===n.id}
+function syncMissionPanel(active){
+ if(!panel||panel.hidden)return;
+ const section=$('[data-missions]',panel);if(!section)return;
+ const enabled=!!active&&!active.center&&active.id===section.dataset.missions;
+ const label=$('[data-mission-focus]',section);
+ if(label){const text=enabled?'Bulle active : tu peux valider tes missions.':'Amène la bille Moi dans cette bulle pour valider une mission.';if(label.textContent!==text)label.textContent=text;}
+ for(const button of $('[data-mission-validate]',section))button.disabled=!enabled||!missionStorageOK;
+}
+function pulseMission(){
+ if(!stage||stage.classList.contains('syn-motion-paused')||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ clearTimeout(missionPulseTimer);stage.classList.remove('syn-mission-celebrate');
+ void stage.offsetWidth;stage.classList.add('syn-mission-celebrate');
+ missionPulseTimer=setTimeout(()=>stage?.classList.remove('syn-mission-celebrate'),850);
+}
+function missionElement(tag,text,parent){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(parent)parent.append(el);return el}
+function missionField(form,title,tag,placeholder){
+ const label=missionElement('label',title,form),field=missionElement(tag,null,label);
+ if(tag!=='select'){field.required=true;field.placeholder=placeholder||'';field.maxLength=tag==='textarea'?700:180;if(tag==='textarea')field.rows=2}
+ return field;
+}
+function missionSelect(select,options){options.forEach(([value,label])=>{const option=missionElement('option',label,select);option.value=value})}
+function renderMissions(n){
+ if(!n||n.center)return;
+ const section=missionElement('section',null,panel);section.className='syn-missions';section.dataset.missions=n.id;
+ missionElement('h4','Missions de cette bulle',section);
+ const stats=missionStats(n),percent=Math.round(stats.ratio*100);
+ missionElement('p',stats.done+' / '+stats.total+' missions accomplies · '+percent+' %',section);
+ const bar=missionElement('progress',null,section);bar.max=100;bar.value=percent;bar.setAttribute('aria-label','Progression des missions');
+ missionElement('p','',section).dataset.missionFocus='1';
+ missionElement('p','Difficulté suggérée : '+DIFFICULTIES[nextDifficulty(n)]+' (ajustable).',section);
+ const list=missions(n);
+ for(const m of list){
+  const item=missionElement('div',null,section);item.className='syn-mission-item';
+  missionElement('strong',(m.done?'✓ ':'')+m.title,item);
+  missionElement('p','Critère : '+m.goal+' · '+DIFFICULTIES[m.difficulty],item);
+  if(m.done){missionElement('p','Résultat déclaré : '+m.evidence+' · +'+(10*(m.difficulty+1))+' XP',item);continue}
+  const details=missionElement('details',null,item);missionElement('summary','Valider cette mission',details);
+  const form=missionElement('form',null,details);form.className='syn-bubble-form';
+  const evidence=missionField(form,'Résultat obtenu / preuve','textarea','Ex. 4 bonnes réponses sur 5');
+  const rating=missionField(form,'Comment était le défi ?','select');
+  missionSelect(rating,[['balanced','Adapté'],['easy','Trop facile'],['hard','Trop difficile']]);
+  const button=missionElement('button','Mission accomplie',form);button.type='submit';button.dataset.missionValidate='1';
+  const error=missionElement('p','',form);error.setAttribute('role','alert');
+  form.addEventListener('submit',event=>{
+   event.preventDefault();
+   if(!missionActive(n)){error.textContent='Reviens dans cette bulle avant de valider.';return}
+   if(m.done||!evidence.value.trim())return;
+   const old={...m};m.done=true;m.evidence=evidence.value.trim();m.assessment=rating.value;m.completedAt=new Date().toISOString();
+   if(!saveMissions()){Object.assign(m,old);error.textContent='Mission non enregistrée. Vérifie le stockage.';return}
+   inspect(nodes.get(n.id)||n);pulseMission();msg('Mission accomplie : +'+(10*(m.difficulty+1))+' XP. Retour au centre à ton rythme.');
+  });
+  const remove=missionElement('button','Retirer la mission',item);remove.type='button';
+  remove.onclick=()=>{if(m.done||!window.confirm('Retirer cette mission non accomplie ?'))return;const key=missionKey(n),previous=missionData[key];missionData[key]=previous.filter(x=>x.id!==m.id);if(!saveMissions()){missionData[key]=previous;return}inspect(nodes.get(n.id)||n)};
+ }
+ const details=missionElement('details',null,section);details.open=!list.length;missionElement('summary','＋ Nouvelle mission',details);
+ const form=missionElement('form',null,details);form.className='syn-bubble-form';
+ const title=missionField(form,'Mission','input','Ex. Réviser un chapitre');
+ const goal=missionField(form,'Critère de réussite','textarea','Ex. Expliquer les 4 concepts sans mes notes');
+ const difficulty=missionField(form,'Difficulté','select');
+ missionSelect(difficulty,DIFFICULTIES.map((v,i)=>[String(i),v]));difficulty.value=String(nextDifficulty(n));
+ const submit=missionElement('button','Créer la mission',form);submit.type='submit';submit.disabled=!missionStorageOK;
+ const error=missionElement('p','',form);error.setAttribute('role','alert');
+ form.addEventListener('submit',event=>{
+  event.preventDefault();if(!title.value.trim()||!goal.value.trim())return;
+  const key=missionKey(n),previous=missionData[key]||[],id=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  missionData[key]=[...previous,{id,title:title.value.trim(),goal:goal.value.trim(),difficulty:Number(difficulty.value),done:false,evidence:'',assessment:'balanced',completedAt:''}];
+  if(!saveMissions()){missionData[key]=previous;error.textContent='La mission n’a pas été sauvegardée.';return}
+  inspect(nodes.get(n.id)||n);msg('Mission enregistrée. Le critère de réussite guidera ta progression.');
+ });
+ missionElement('p','Les XP reflètent les missions déclarées accomplies, pas une mesure automatique de maîtrise ni de spiritualité.',section);
+}
+
 function tree(){
  try{const s=JSON.parse(localStorage.getItem(SOURCE)||'null');if(s?.tree?.children)return s.tree}catch{}
  try{if(typeof state!=='undefined'&&state?.tree?.children)return state.tree}catch{}
@@ -171,7 +267,7 @@ function syncAttentionDisplay(active){
  if(detail&&detail.textContent!==meaning)detail.textContent=meaning;
 }
 function draw(){
- if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();svg.setAttribute('viewBox','0 0 '+w()+' '+h());
+ if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();syncMissionPanel(active);svg.setAttribute('viewBox','0 0 '+w()+' '+h());
  if(!graph.nodes.length){const hint=$('[data-return-hint]',page);if(hint)hint.hidden=true;layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
  let html='<g transform="translate('+camera.x+' '+camera.y+') scale('+camera.z+')">';
  for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity="'+(e.id===xp.edge?'.85':'.3')+'" fill="none"/>';
@@ -181,6 +277,13 @@ function draw(){
   const opacity=n.center||focused?'1':'.52',color=n.center?'#ffd48a':n.color;
   html+='<g data-node="'+i+'"'+(focused?' data-active-focus="1"':'')+' role="button" tabindex="0" opacity="'+opacity+'" style="cursor:pointer" aria-label="'+esc(n.label)+(focused?' — attention actuelle':'')+'">';
   if(focused)html+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+15)+'" fill="'+color+'" opacity=".17"/><circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+7)+'" fill="none" stroke="'+color+'" stroke-width="1.5" opacity=".7"/>';
+  const stats=missionStats(n);
+  if(!n.center&&stats.total){
+   const perimeter=2*Math.PI*(r+5);
+   html+='<circle data-mission-ring="1" cx="'+n.x+'" cy="'+n.y+'" r="'+(r+5)+'" fill="none" stroke="#68809d" stroke-width="3" opacity=".65"/>';
+   if(stats.done)html+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+5)+'" fill="none" stroke="#7ee2b8" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+(perimeter*stats.ratio)+' '+perimeter+'" transform="rotate(-90 '+n.x+' '+n.y+')"/>';
+   html+='<text x="'+n.x+'" y="'+(n.y+r+17)+'" fill="#c5f4df" text-anchor="middle" font-size="9">'+Math.round(stats.ratio*100)+' %</text>';
+  }
   html+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+9)+'" fill="'+color+'" opacity="'+(focused?'.22':'.1')+'"/>'+
     '<circle cx="'+n.x+'" cy="'+n.y+'" r="'+r+'" fill="'+(focused?'#282645':'#111b31')+'" stroke="'+color+'" stroke-width="'+(focused?3.5:n.center?3:1.6)+'"/>'+
     '<text x="'+n.x+'" y="'+(n.y+4)+'" fill="#f5f7ff" font-size="'+(n.center?11:9)+'" font-weight="700" text-anchor="middle" pointer-events="none">'+esc(lab)+'</text></g>';
@@ -193,8 +296,8 @@ function draw(){
     '<text x="'+(p.x+17)+'" y="'+(p.y-11)+'" fill="#e9ddff" font-size="12" font-weight="800">Moi</text></g>';
  }
  layer.innerHTML=html+'</g>';
- $('[data-xp]',page).textContent=xp.xp+' XP';
- $('[data-level]',page).textContent='Niveau '+(1+Math.floor(xp.xp/100));
+ const points=missionPoints();$('[data-xp]',page).textContent=points+' XP missions';
+ $('[data-level]',page).textContent='Niveau '+(1+Math.floor(points/100));
  $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';
 }
 function home(){camera.z=w()<720?.67:.9;camera.x=w()/2;camera.y=h()/2;draw()}
@@ -241,7 +344,7 @@ function score(){
  xp.furthest=Math.max(xp.furthest||0,d);
  if(d>125){xp.away=true;xp.atCenter=false}
  if(d<42&&!xp.atCenter){
-  if(xp.away&&xp.furthest>125){xp.xp+=10;xp.returns+=1;msg('Retour à Jéhovah par Jésus-Christ : +10 XP !')}
+  if(xp.away&&xp.furthest>125){xp.returns+=1;msg('Retour à Jéhovah par Jésus-Christ. Prends le temps de choisir ta prochaine intention.')}
   xp.away=false;xp.atCenter=true;xp.furthest=0;
  }
 }
@@ -304,12 +407,13 @@ function inspect(n){
  if(n.link){try{const url=new URL(n.link);if(['http:','https:'].includes(url.protocol)){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le lien associé';panel.append(a)}}catch{}}
  if(n.center){const bible=document.createElement('button');bible.type='button';bible.dataset.do='bible-canvas';panel.append(bible)}
  if(!n.center&&n.sourceId!=null){const edit=document.createElement('button');edit.type='button';edit.textContent='Modifier le sujet / description';edit.onclick=()=>editBubble(n);panel.append(edit)}
+ if(!n.center)renderMissions(n);
  const add=document.createElement('button');add.type='button';add.textContent=n.center?'+ Ajouter une bulle':'+ Ajouter une sous-bulle';add.onclick=()=>editBubble(n,true);panel.append(add);
  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;chosen=null;draw()};panel.append(close);
  panel.hidden=false;draw();
 }
 function exportXp(){
- const b=new Blob([JSON.stringify({version:1,type:'synapse-progression',progress:xp,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+ const b=new Blob([JSON.stringify({version:2,type:'synapse-progression',progress:xp,missions:missionData,missionXP:missionPoints(),exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='synapse-progression.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
@@ -419,6 +523,17 @@ function install(){
  '#page-synapse .syn-bubble-form label{display:block;margin:8px 0;color:#e5e9fa;font-size:13px;font-weight:600}',
  '#page-synapse .syn-bubble-form input,#page-synapse .syn-bubble-form textarea{display:block;box-sizing:border-box;width:100%;max-width:none;min-width:0;margin-top:4px;background:#101b35;color:#fff;border:1px solid #425579;border-radius:8px;padding:9px;font:inherit;font-size:16px}',
  '#page-synapse .syn-bubble-form textarea{resize:vertical;min-height:80px}',
+ '#page-synapse .syn-missions{border-top:1px solid #58658e;margin-top:12px;padding-top:10px;overflow-wrap:anywhere}',
+ '#page-synapse .syn-missions h4{font-size:14px;margin:0 0 6px;color:#c5f4df}',
+ '#page-synapse .syn-missions progress{width:100%;height:9px;accent-color:#7ee2b8;margin:2px 0 8px}',
+ '#page-synapse .syn-mission-item{background:#0e192c;border:1px solid #415473;border-radius:10px;padding:10px;margin:8px 0}',
+ '#page-synapse .syn-mission-item strong{display:block;font-size:13px;margin-bottom:5px}',
+ '#page-synapse .syn-missions summary{cursor:pointer;color:#c5f4df;font-size:13px;padding:6px 0}',
+ '#page-synapse .syn-missions select{display:block;width:100%;background:#101b35;color:#fff;border:1px solid #425579;border-radius:8px;padding:8px;margin-top:4px;font-size:16px}',
+ '#page-synapse .syn-missions button:disabled{opacity:.45;cursor:not-allowed}',
+ '#page-synapse .syn-stage.syn-mission-celebrate{animation:synMissionCelebrate .8s ease-out}',
+ '@keyframes synMissionCelebrate{0%{box-shadow:0 0 0 3px #7ee2b8}100%{box-shadow:0 0 0 0 transparent}}',
+ '@media(prefers-reduced-motion:reduce){#page-synapse .syn-stage.syn-mission-celebrate{animation:none}}',
  '#page-synapse .syn-foot{color:#b7c9df;font-size:12px;padding:9px 10px}',
  '#page-synapse .syn-status{color:#8fe5bb}',
  '#page-synapse:fullscreen,#page-synapse.syn-full-overlay{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;background:#0b1223!important}',
@@ -432,12 +547,12 @@ function install(){
  tab=document.createElement('button');tab.type='button';tab.className='tab';tab.dataset.page=PAGE;tab.textContent='🧠 Synapse';
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
- page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p><p class="syn-purpose">Une seule action à la fois. Plusieurs intentions possibles. Une seule finalité : Jéhovah.</p><p class="syn-scripture">« Tout ce que vous faites, travaillez-y de toute votre âme, comme pour Jéhovah et non pour les hommes. » — <a href="https://www.jw.org/fr/la-bible-et-vous/versets-bibliques/colossiens-3-23/" target="_blank" rel="noopener noreferrer">Colossiens 3:23</a> · Traduction du monde nouveau</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
+ page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p><p class="syn-purpose">Une seule action à la fois. Plusieurs intentions possibles. Une seule finalité : Jéhovah.</p><p class="syn-scripture">« Tout ce que vous faites, travaillez-y de toute votre âme, comme pour Jéhovah et non pour les hommes. » — <a href="https://www.jw.org/fr/la-bible-et-vous/versets-bibliques/colossiens-3-23/" target="_blank" rel="noopener noreferrer">Colossiens 3:23</a> · Traduction du monde nouveau</p></div><div class="syn-score"><span data-xp>0 XP missions</span><small data-level>Niveau 1</small></div></div>'+
  '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="new-bubble">＋ Nouvelle bulle</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
- '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
+ '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
  const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
  const motionButton=$('[data-do="motion"]',page);
@@ -456,7 +571,7 @@ function install(){
   soundButton.textContent=centerSoundEnabled?'Son du centre : actif':'Son du centre : coupé';
   if(centerSoundEnabled)prepareCenterAudio();
  });
- loadXp();
+ loadXp();loadMissions();
  document.addEventListener('click',guardBibleCanvasNavigation,true);
  const biblePage=$('#page-bible-canvas');
  if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
@@ -482,7 +597,7 @@ function install(){
  window.addEventListener('resize',()=>requestAnimationFrame(adjustStage));
  tab.addEventListener('click',()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===tab));$$('.page').forEach(x=>x.classList.toggle('active',x===page));requestAnimationFrame(()=>{refresh();adjustStage();window.scrollTo(0,0)})});
  const openHash=()=>{if(location.hash==='#synapse')tab.click()};window.addEventListener('hashchange',openHash);openHash();
- window.addEventListener('storage',e=>{if(e.key===SOURCE&&page.classList.contains('active'))refresh()});
+ window.addEventListener('storage',e=>{if(e.key===MISSION_STORE){loadMissions();if(page.classList.contains('active')){const n=nodes.get(chosen);if(n&&!panel.hidden&&$('[data-missions]',panel))inspect(n);else draw()}}if(e.key===SOURCE&&page.classList.contains('active'))refresh()});
  msg('Ouvre Synapse pour explorer ta carte.');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
