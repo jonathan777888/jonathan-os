@@ -26,7 +26,7 @@ function convert(root){
  function walk(n,parent,color,depth){
    if(result.nodes.length>400||depth>45)return;
    let id=String(n.id||'n'+(++k));if(used.has(id))id+='_'+(++k);used.add(id);
-   result.nodes.push({id,label:String(n.title||'Idée'),x:num(n.x)-ox,y:num(n.y)-oy,color,center:false,body:String(n.body||''),link:String(n.link||'')});
+   result.nodes.push({id,sourceId:n.id==null?null:String(n.id),label:String(n.title||'Idée'),x:num(n.x)-ox,y:num(n.y)-oy,color,center:false,body:String(n.body||''),link:String(n.link||'')});
    result.edges.push({id:parent+'-'+id,a:parent,b:id,color});
    (Array.isArray(n.children)?n.children:[]).forEach(c=>walk(c,id,color,depth+1));
  }
@@ -267,6 +267,35 @@ function showMeaning(){
  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;$('[data-do="meaning"]',page)?.focus()};panel.append(close);
  panel.hidden=false;close.focus();
 }
+function editBubble(n,creating=false){
+ const parent=n||nodes.get('centre');
+ if(!creating&&(!n||n.center||n.sourceId==null))return;
+ chosen=parent?.id||null;panel.replaceChildren();
+ const heading=document.createElement('h3');heading.textContent=creating?'Créer une bulle':'Modifier la bulle';panel.append(heading);
+ const info=document.createElement('p');info.textContent=creating?'Connexion à : '+(parent?.label||'Jéhovah'):'Modifie ton intention temporaire.';panel.append(info);
+ const form=document.createElement('form');form.className='syn-bubble-form';
+ const titleLabel=document.createElement('label');titleLabel.textContent='Sujet';
+ const title=document.createElement('input');title.type='text';title.required=true;title.placeholder='Ex. Études';title.value=creating?'':n.label;titleLabel.append(title);
+ const bodyLabel=document.createElement('label');bodyLabel.textContent='Description';
+ const body=document.createElement('textarea');body.rows=5;body.placeholder='Que veux-tu accomplir et pourquoi ?';body.value=creating?'':n.body;bodyLabel.append(body);
+ const error=document.createElement('p');error.setAttribute('role','alert');
+ const submit=document.createElement('button');submit.type='submit';submit.textContent='Enregistrer';
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.onclick=()=>parent?inspect(parent):panel.hidden=true;
+ form.append(titleLabel,bodyLabel,error,submit,cancel);panel.append(form);panel.hidden=false;
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(typeof editSynapseBubble!=='function'){error.textContent='Éditeur indisponible. Recharge la page.';return}
+  if(creating&&parent&&!parent.center&&parent.sourceId==null){error.textContent='La bulle parente est introuvable.';return}
+  const result=editSynapseBubble({mode:creating?'create':'edit',id:n?.sourceId,parentId:parent?.center||!parent?null:parent.sourceId,title:title.value,body:body.value});
+  if(!result.ok){error.textContent=result.error;return}
+  refresh();
+  const updated=graph.nodes.find(x=>x.sourceId===result.id);
+  if(updated){camera.x=w()/2-updated.x*camera.z;camera.y=h()/2-updated.y*camera.z;inspect(updated)}
+  else{panel.hidden=true;draw()}
+  msg('Bulle enregistrée dans le Second Cerveau.');
+ });
+ title.focus();
+}
 function inspect(n){
  if(!n)return;
  chosen=n.id;panel.replaceChildren();
@@ -274,7 +303,8 @@ function inspect(n){
  const note=document.createElement('p');note.textContent=n.body||'Aucune note associée.';panel.append(note);
  if(n.link){try{const url=new URL(n.link);if(['http:','https:'].includes(url.protocol)){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le lien associé';panel.append(a)}}catch{}}
  if(n.center){const bible=document.createElement('button');bible.type='button';bible.dataset.do='bible-canvas';panel.append(bible)}
- const btn=document.createElement('button');btn.type='button';btn.textContent='Modifier dans Carte';btn.onclick=()=>$('.tab[data-page="map"]')?.click();panel.append(btn);
+ if(!n.center&&n.sourceId!=null){const edit=document.createElement('button');edit.type='button';edit.textContent='Modifier le sujet / description';edit.onclick=()=>editBubble(n);panel.append(edit)}
+ const add=document.createElement('button');add.type='button';add.textContent=n.center?'+ Ajouter une bulle':'+ Ajouter une sous-bulle';add.onclick=()=>editBubble(n,true);panel.append(add);
  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;chosen=null;draw()};panel.append(close);
  panel.hidden=false;draw();
 }
@@ -386,6 +416,9 @@ function install(){
  '#page-synapse .syn-panel p{margin:0 0 8px;color:#dfe7fa;font-size:12px;white-space:pre-wrap}',
  '#page-synapse .syn-panel a{display:block;color:#bde3ff;overflow-wrap:anywhere;margin:8px 0}',
  '#page-synapse .syn-panel button{margin:7px 6px 0 0}',
+ '#page-synapse .syn-bubble-form label{display:block;margin:8px 0;color:#e5e9fa;font-size:13px;font-weight:600}',
+ '#page-synapse .syn-bubble-form input,#page-synapse .syn-bubble-form textarea{display:block;box-sizing:border-box;width:100%;max-width:none;min-width:0;margin-top:4px;background:#101b35;color:#fff;border:1px solid #425579;border-radius:8px;padding:9px;font:inherit;font-size:16px}',
+ '#page-synapse .syn-bubble-form textarea{resize:vertical;min-height:80px}',
  '#page-synapse .syn-foot{color:#b7c9df;font-size:12px;padding:9px 10px}',
  '#page-synapse .syn-status{color:#8fe5bb}',
  '#page-synapse:fullscreen,#page-synapse.syn-full-overlay{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;background:#0b1223!important}',
@@ -400,7 +433,7 @@ function install(){
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p><p class="syn-purpose">Une seule action à la fois. Plusieurs intentions possibles. Une seule finalité : Jéhovah.</p><p class="syn-scripture">« Tout ce que vous faites, travaillez-y de toute votre âme, comme pour Jéhovah et non pour les hommes. » — <a href="https://www.jw.org/fr/la-bible-et-vous/versets-bibliques/colossiens-3-23/" target="_blank" rel="noopener noreferrer">Colossiens 3:23</a> · Traduction du monde nouveau</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
- '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="new-bubble">＋ Nouvelle bulle</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
@@ -428,7 +461,7 @@ function install(){
  const biblePage=$('#page-bible-canvas');
  if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
-  const d=b.dataset.do;if(d==='home')home();if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
+  const d=b.dataset.do;if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
  $('[data-search]',page).addEventListener('change',e=>{const s=e.target.value.trim().toLocaleLowerCase(),n=graph.nodes.find(x=>x.label.toLocaleLowerCase().includes(s));if(!s)return;if(!n){msg('Aucun résultat');return}
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
