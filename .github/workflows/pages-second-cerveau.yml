@@ -65,6 +65,8 @@ jobs:
           grep -Fq 'second-cerveau-genie-logiciel-v1' public/engineering-guided-v54.js
           test -s public/atelier-genie-logiciel.html
           test -s public/synapse-entry.js
+          node --check public/synapse-entry.js
+          grep -Fq 'Ésaïe 26:3' public/synapse-entry.js
           grep -Fq 'synapse-entry.js' public/index.html
           grep -Fq 'data-do="fullscreen"' public/synapse-entry.js
           grep -Fq 'requestFullscreen' public/synapse-entry.js
