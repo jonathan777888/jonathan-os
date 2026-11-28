@@ -226,10 +226,14 @@ function install(){
  '#page-synapse button{background:#1a2a48;border:1px solid #425579;border-radius:10px;padding:9px 12px;color:#eef4ff;cursor:pointer;font-weight:650}',
  '#page-synapse button:hover,#page-synapse button:focus-visible{background:#344a70}',
  '#page-synapse input{min-width:120px;max-width:270px;flex:1;background:#101b35;color:#fff;padding:10px;border:1px solid #425579;border-radius:10px}',
- '#page-synapse .syn-stage{height:min(70dvh,760px);min-height:455px;border-radius:16px;border:1px solid #253657;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 49%,#202447,#091225 75%)}',
- '#page-synapse .syn-stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:radial-gradient(#a1b1e9 1px,transparent 1px);background-size:27px 27px}',
- '#page-synapse svg{width:100%;height:100%;display:block;touch-action:none;position:relative;cursor:grab}',
- '#page-synapse .syn-panel{position:absolute;bottom:12px;right:12px;max-height:58%;overflow:auto;background:#14213af2;border:1px solid #58658e;border-radius:14px;padding:15px;width:min(320px,calc(100% - 24px));box-shadow:0 14px 35px #0008}',
+ '#page-synapse .syn-stage{height:min(70dvh,760px);min-height:455px;border-radius:16px;border:1px solid #253657;position:relative;overflow:hidden;isolation:isolate;background:#091225}',
+ '#page-synapse .syn-stage:before{content:"";position:absolute;z-index:0;inset:-24%;pointer-events:none;background:radial-gradient(ellipse at 27% 32%,#354a8366 0%,transparent 48%),radial-gradient(ellipse at 72% 66%,#50377d80 0%,transparent 48%),radial-gradient(ellipse at 52% 45%,#202447 0%,transparent 70%);animation:synNebulaDrift 24s ease-in-out infinite alternate}',
+ '#page-synapse .syn-stage:after{content:"";position:absolute;z-index:1;inset:-90px;pointer-events:none;opacity:.42;background-image:radial-gradient(circle,#c4d7ff 1px,transparent 1.8px),radial-gradient(circle,#b79bec 1.4px,transparent 2.2px);background-size:53px 53px,83px 83px;background-position:0 0,22px 36px;animation:synStarsDrift 32s linear infinite}',
+ '@keyframes synNebulaDrift{0%{transform:translate3d(-4%,-3%,0) scale(1)}100%{transform:translate3d(5%,4%,0) scale(1.12)}}',
+ '@keyframes synStarsDrift{from{background-position:0 0,22px 36px}to{background-position:53px -53px,105px -47px}}',
+ '#page-synapse:not(.active) .syn-stage:before,#page-synapse:not(.active) .syn-stage:after,#page-synapse .syn-stage.syn-motion-paused:before,#page-synapse .syn-stage.syn-motion-paused:after{animation-play-state:paused}',
+ '#page-synapse svg{width:100%;height:100%;display:block;touch-action:none;position:relative;z-index:2;cursor:grab}',
+ '#page-synapse .syn-panel{position:absolute;z-index:3;bottom:12px;right:12px;max-height:58%;overflow:auto;background:#14213af2;border:1px solid #58658e;border-radius:14px;padding:15px;width:min(320px,calc(100% - 24px));box-shadow:0 14px 35px #0008}',
  '#page-synapse .syn-panel[hidden]{display:none}',
  '#page-synapse .syn-panel h3{margin:0 0 8px;color:#fff;font-size:16px}',
  '#page-synapse .syn-panel p{margin:0 0 8px;color:#dfe7fa;font-size:12px;white-space:pre-wrap}',
@@ -249,10 +253,20 @@ function install(){
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
- '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
+ const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const motionButton=$('[data-do="motion"]',page);
+ const setBackgroundMotion=enabled=>{
+  stage.classList.toggle('syn-motion-paused',!enabled);
+  motionButton.setAttribute('aria-pressed',String(enabled));
+  motionButton.textContent=enabled?'Fond animé : actif':'Fond animé : pause';
+ };
+ setBackgroundMotion(!motionPreference.matches);
+ motionButton.addEventListener('click',()=>setBackgroundMotion(stage.classList.contains('syn-motion-paused')));
+ if(motionPreference.addEventListener)motionPreference.addEventListener('change',e=>setBackgroundMotion(!e.matches));
  loadXp();
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
   const d=b.dataset.do;if(d==='home')home();if(d==='meaning')showMeaning();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
