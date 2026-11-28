@@ -124,9 +124,11 @@ function canOpenBibleCanvas(){
 }
 function syncBibleCanvasAccess(){
  const unlocked=isBibleCanvasUnlocked(edges.get(xp.edge),xp.t,nodes);
+ const access=$('[data-bible-access]',page);
+ if(access){access.classList.toggle('syn-bible-ready',unlocked);const label=$('[data-bible-state]',access);label.textContent=unlocked?'Tu es dans la bulle Jéhovah.':'Ramène la bille Moi dans Jéhovah pour étudier la Bible.';}
  for(const button of $$('[data-do="bible-canvas"]',page)){
   button.disabled=!unlocked;
-  button.textContent=unlocked?'📖 Ouvrir Bible Canvas':'🔒 Bible Canvas — rejoins Jéhovah';
+  button.textContent=unlocked?'📖 Ouvrir Bible Canvas':'🔒 Bible Canvas verrouillé';
   button.setAttribute('aria-disabled',String(!unlocked));
   button.title=unlocked?'Commencer ou reprendre une étude biblique':'Déplace la bille Moi dans la bulle Jéhovah pour ouvrir Bible Canvas.';
  }
@@ -335,7 +337,11 @@ function install(){
  '#page-synapse button{background:#1a2a48;border:1px solid #425579;border-radius:10px;padding:9px 12px;color:#eef4ff;cursor:pointer;font-weight:650}',
  '#page-synapse button:hover,#page-synapse button:focus-visible{background:#344a70}',
  '#page-synapse button[data-do="bible-canvas"]:not(:disabled){color:#ffdf9e;border-color:#c6a060;background:#3a3027}',
- '#page-synapse button[data-do="bible-canvas"]:disabled{opacity:.65;cursor:not-allowed}',
+ '#page-synapse button[data-do="bible-canvas"]:disabled{opacity:1;cursor:not-allowed;color:#d4dfef;background:#1c2943;border-color:#50617c}',
+ '#page-synapse .syn-bible-access{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border:1px solid #53627e;border-radius:12px;background:#15223b;color:#e2e8f5;font-size:12px}',
+ '#page-synapse .syn-bible-access.syn-bible-ready{border-color:#d7ae66;background:#332b22;color:#ffe5a5}',
+ '#page-synapse .syn-bible-access button{flex:0 0 auto;font-size:13px;min-height:38px}',
+ '@media(max-width:760px){#page-synapse .syn-bible-access{padding:6px;gap:4px}#page-synapse .syn-bible-access button{width:100%}}',
  '#page-synapse input{min-width:120px;max-width:270px;flex:1;background:#101b35;color:#fff;padding:10px;border:1px solid #425579;border-radius:10px}',
  '#page-synapse .syn-stage{height:min(70dvh,760px);min-height:455px;border-radius:16px;border:1px solid #253657;position:relative;overflow:hidden;isolation:isolate;background:#091225}',
  '#page-synapse .syn-stage:before{content:"";position:absolute;z-index:0;inset:-24%;pointer-events:none;background:radial-gradient(ellipse at 27% 32%,#354a8366 0%,transparent 48%),radial-gradient(ellipse at 72% 66%,#50377d80 0%,transparent 48%),radial-gradient(ellipse at 52% 45%,#202447 0%,transparent 70%);animation:synNebulaDrift 24s ease-in-out infinite alternate}',
@@ -366,7 +372,8 @@ function install(){
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
- '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button type="button" data-do="bible-canvas" disabled>🔒 Bible Canvas — rejoins Jéhovah</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
