@@ -1,4 +1,5 @@
 name: Publish Second Cerveau
+# Relance demandee le 28 novembre 2026 : lecteur audio personnel local.
 
 on:
   push:
