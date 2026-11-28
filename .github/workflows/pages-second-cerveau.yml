@@ -79,11 +79,14 @@ jobs:
           grep -Fq 'syncBibleCanvasAccess()' public/synapse-entry.js
           grep -Fq 'aria-disabled' public/synapse-entry.js
           grep -Fq 'syn-bible-access' public/synapse-entry.js
-          grep -Fq 'synapse-entry.js?v=20261128-missions-visible' public/index.html
+          grep -Fq 'synapse-entry.js?v=20261128-skills' public/index.html
           grep -Fq 'function editSynapseBubble' public/index.html
           grep -Fq 'function editBubble' public/synapse-entry.js
           grep -Fq 'function renderMissions' public/synapse-entry.js
           grep -Fq 'function openMissions' public/synapse-entry.js
+          grep -Fq 'function renderSkills' public/synapse-entry.js
+          grep -Fq 'function skillStage' public/synapse-entry.js
+          grep -Fq 'function openSkillReport' public/synapse-entry.js
           grep -Fq 'data-mission-hud' public/synapse-entry.js
           grep -Fq 'function nextDifficulty' public/synapse-entry.js
           grep -Fq 'data-mission-ring' public/synapse-entry.js
