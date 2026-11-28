@@ -78,6 +78,8 @@ jobs:
           grep -Fq 'guardBibleCanvasNavigation' public/synapse-entry.js
           grep -Fq 'syncBibleCanvasAccess()' public/synapse-entry.js
           grep -Fq 'aria-disabled' public/synapse-entry.js
+          grep -Fq 'syn-bible-access' public/synapse-entry.js
+          grep -Fq 'synapse-entry.js?v=20261128-bible-access' public/index.html
           grep -Fq 'data-return-arrow' public/synapse-entry.js
           grep -Fq 'Reviens vers Jéhovah par Jésus-Christ' public/synapse-entry.js
           grep -Fq 'des biens matériels, du statut social' public/synapse-entry.js
