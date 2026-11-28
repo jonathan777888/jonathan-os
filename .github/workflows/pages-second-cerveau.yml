@@ -80,7 +80,7 @@ jobs:
           grep -Fq 'syncBibleCanvasAccess()' public/synapse-entry.js
           grep -Fq 'aria-disabled' public/synapse-entry.js
           grep -Fq 'syn-bible-access' public/synapse-entry.js
-          grep -Fq 'synapse-entry.js?v=20261128-work-audio-fix' public/index.html
+          grep -Fq 'synapse-entry.js?v=20261128-work-audio-fix-cloud-v1' public/index.html
           grep -Fq 'function editSynapseBubble' public/index.html
           grep -Fq 'function editBubble' public/synapse-entry.js
           grep -Fq 'function renderMissions' public/synapse-entry.js
@@ -91,6 +91,8 @@ jobs:
           grep -Fq 'data-work-audio-target' public/synapse-entry.js
           grep -Fq 'data-work-audio-play' public/synapse-entry.js
           grep -Fq 'function importWorkTrack' public/synapse-entry.js
+          grep -Fq 'privateWorkAudio' public/index.html
+          grep -Fq 'function migrateWorkTrack' public/synapse-entry.js
           grep -Fq 'data-worship-toggle' public/synapse-entry.js
           grep -Fq 'WORSHIP_CHORDS' public/synapse-entry.js
           grep -Fq 'function skillStage' public/synapse-entry.js
