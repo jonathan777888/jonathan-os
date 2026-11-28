@@ -583,16 +583,20 @@ function syncWorshipControls(){
  if(label&&label.textContent!==statusText)label.textContent=statusText;
 }
 
-/* Work soundtrack: user's local audio file, never uploaded to the public repository. */
+/* Work soundtrack: native HTML audio, local file only, stable bubble assignment. */
 const WORK_AUDIO_PREF='second-brain-synapse-work-audio-v1';
-let workEnabled=true,workVolume=.35,workRecord=null,workBuffer=null,workDecode=null,workSource=null,workGain=null,workError='',workLoading=false,workGeneration=0;
-function workNode(n){return !!n&&!n.center&&/^(travail|work)(?:$|[\s:–—(\-])/i.test(String(n.label||'').trim())}
-function workAtBubble(){return !!page?.classList.contains('active')&&!document.hidden&&workNode(attentionNode(edges.get(xp.edge),xp.t,nodes))}
-function workAllowed(){return shouldPlayWorship(workEnabled,workVolume,!!page?.classList.contains('active')&&!document.hidden,workAtBubble(),centerAudio?.state==='running')}
-function loadWorkPrefs(){
- try{const v=JSON.parse(localStorage.getItem(WORK_AUDIO_PREF)||'null');if(v){workEnabled=v.enabled!==false;if(Number.isFinite(v.volume))workVolume=Math.max(0,Math.min(1,v.volume))}}catch{}
+let workEnabled=true,workVolume=.35,workTarget=null,workRecord=null,workPlayer=null,workURL=null,workError='',workNotice='',workLoading=false,workGeneration=0,workPending=false,workNeedsGesture=false,workPlayToken=0,workOptionsSignature='';
+function workLabel(n){return String(n?.label||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+function workNode(n,target=workTarget){
+ if(!n||n.center)return false;
+ return target!==null?String(n.sourceId??n.id)===target:/\b(travail|work|emploi)\b/i.test(workLabel(n));
 }
-function saveWorkPrefs(){try{localStorage.setItem(WORK_AUDIO_PREF,JSON.stringify({enabled:workEnabled,volume:workVolume}))}catch{}}
+function workAtBubble(){return !!page?.classList.contains('active')&&!document.hidden&&workNode(attentionNode(edges.get(xp.edge),xp.t,nodes))}
+function workAllowed(){return workEnabled&&workVolume>0&&workAtBubble()}
+function loadWorkPrefs(){
+ try{const v=JSON.parse(localStorage.getItem(WORK_AUDIO_PREF)||'null');if(v){workEnabled=v.enabled!==false;if(Number.isFinite(v.volume))workVolume=Math.max(0,Math.min(1,v.volume));workTarget=typeof v.target==='string'?v.target:null}}catch{}
+}
+function saveWorkPrefs(){try{localStorage.setItem(WORK_AUDIO_PREF,JSON.stringify({enabled:workEnabled,volume:workVolume,target:workTarget}))}catch{}}
 function workDB(){
  return new Promise((resolve,reject)=>{
   const request=indexedDB.open('second-brain-synapse-local-audio',1);
@@ -617,73 +621,87 @@ async function workDBWrite(record){
   tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error('Enregistrement impossible'))};
  });
 }
+function stopWorkAudio(){
+ ++workPlayToken;workPending=false;workNeedsGesture=false;
+ if(workPlayer){workPlayer.pause();try{workPlayer.currentTime=0}catch{}}
+}
+function setWorkTrack(record){
+ stopWorkAudio();
+ if(workPlayer){workPlayer.removeAttribute('src');workPlayer.load()}
+ if(workURL){URL.revokeObjectURL(workURL);workURL=null}
+ workRecord=record;workError='';
+ if(!record)return;
+ try{
+  if(!workPlayer){
+   workPlayer=document.createElement('audio');workPlayer.preload='metadata';workPlayer.loop=true;
+   workPlayer.setAttribute('playsinline','');workPlayer.hidden=true;page.append(workPlayer);
+   workPlayer.addEventListener('playing',()=>{if(!workAllowed()){stopWorkAudio();return}workNeedsGesture=false;syncWorkControls()});
+   workPlayer.addEventListener('error',()=>{if(workRecord&&workPlayer.error){workError='Fichier illisible. Réimporte le MP3 original.';syncWorkControls()}});
+  }
+  workURL=URL.createObjectURL(record.blob);workPlayer.src=workURL;workPlayer.volume=workVolume;workPlayer.load();
+ }catch{workError='Ce navigateur ne peut pas charger le fichier audio.'}
+}
 async function loadWorkTrack(){
  const gen=++workGeneration;workLoading=true;syncWorkControls();
- try{const result=await workDBRead();if(gen!==workGeneration)return;workRecord=result?.blob instanceof Blob?result:null;workBuffer=null;workError=''}
- catch{if(gen===workGeneration)workError='Stockage audio indisponible. Tu peux importer un fichier pour cette session.'}
+ try{const result=await workDBRead();if(gen!==workGeneration)return;setWorkTrack(result?.blob instanceof Blob?result:null)}
+ catch{if(gen===workGeneration)workNotice='Stockage local indisponible : import possible pour cette session.'}
  finally{if(gen===workGeneration){workLoading=false;syncWorkAudio()}}
 }
-function decodeWork(){
- if(!workRecord||!centerAudio||workDecode||workBuffer)return;
- const gen=workGeneration,ctx=centerAudio;
- workDecode=workRecord.blob.arrayBuffer().then(data=>ctx.decodeAudioData(data)).then(buffer=>{
-  if(gen===workGeneration){workBuffer=buffer;workError=''}
- }).catch(()=>{if(gen===workGeneration)workError='Ce fichier audio ne peut pas être lu.'}).finally(()=>{
-  if(gen===workGeneration){workDecode=null;if(workBuffer)syncWorkAudio();else syncWorkControls()}
- });
-}
-function workRamp(value,node=workGain){
- if(!node||!centerAudio)return;
- const t=centerAudio.currentTime,g=node.gain;
- if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}
- g.linearRampToValueAtTime(value,t+.25);
-}
-function startWorkAudio(){
- if(workSource||!workAllowed()||!workBuffer)return;
+function startWorkAudio(gesture=false){
+ if(!workAllowed()||!workPlayer||!workRecord||workError)return;
+ if(!workPlayer.paused||workPending||(!gesture&&workNeedsGesture))return;
+ const player=workPlayer,token=++workPlayToken;
+ workPending=true;workNeedsGesture=false;
  try{
-  const source=centerAudio.createBufferSource(),gain=centerAudio.createGain();
-  source.buffer=workBuffer;source.loop=true;gain.gain.value=0;source.connect(gain);gain.connect(centerAudio.destination);
-  source.onended=()=>{source.disconnect();gain.disconnect()};
-  workSource=source;workGain=gain;source.start();workRamp(workVolume);
- }catch{stopWorkAudio();workError='Lecture audio impossible.'}
+  player.volume=workVolume;const result=player.play();
+  Promise.resolve(result).then(()=>{if(token!==workPlayToken)return;workPending=false;if(!workAllowed())stopWorkAudio();syncWorkControls()}).catch(e=>{if(token!==workPlayToken)return;workPending=false;if(e?.name==='NotAllowedError'){workNeedsGesture=true}else if(e?.name!=='AbortError'){workNeedsGesture=true;workNotice='Lecture interrompue. Appuie sur Activer le son pour réessayer.'}syncWorkControls()});
+ }catch{workPending=false;workNeedsGesture=true;syncWorkControls()}
 }
-function stopWorkAudio(){
- const source=workSource,gain=workGain;workSource=null;workGain=null;
- if(!source)return;
- try{workRamp(0,gain);source.stop(centerAudio.currentTime+.28)}catch{try{source.stop()}catch{}try{source.disconnect();gain?.disconnect()}catch{}}
+function syncWorkTargets(){
+ if(!page)return;
+ const select=page.querySelector('[data-work-audio-target]');if(!select)return;
+ const candidates=graph.nodes.filter(n=>!n.center);
+ const signature=JSON.stringify([workTarget,candidates.map(n=>[String(n.sourceId??n.id),n.label])]);
+ if(signature===workOptionsSignature)return;workOptionsSignature=signature;
+ select.replaceChildren();const auto=document.createElement('option');auto.value='';auto.textContent='Automatique : Travail';select.append(auto);
+ for(const n of candidates){const option=document.createElement('option');option.value=String(n.sourceId??n.id);option.textContent=n.label;select.append(option)}
+ if(workTarget!==null&&!candidates.some(n=>String(n.sourceId??n.id)===workTarget)){const missing=document.createElement('option');missing.value=workTarget;missing.textContent='Bulle enregistrée introuvable';select.append(missing)}
+ select.value=workTarget??'';
 }
 function syncWorkControls(){
- if(!page)return;
- const label=page.querySelector('[data-work-audio-state]'),toggle=page.querySelector('[data-work-audio-toggle]');
+ if(!page)return;syncWorkTargets();
+ const label=page.querySelector('[data-work-audio-state]'),toggle=page.querySelector('[data-work-audio-toggle]'),play=page.querySelector('[data-work-audio-play]');
  const text=workEnabled?'Musique Travail : active':'Musique Travail : coupée';
- if(toggle){toggle.textContent=text;toggle.setAttribute('aria-pressed',String(workEnabled))}
- const stateText=workError|| (workLoading?'Chargement du fichier…':!workRecord?'Importe ton MP3 pour activer la musique Travail.':!workEnabled?'Désactivée':!workVolume?'Volume coupé':!workAtBubble()?'En attente de la bulle Travail · '+workRecord.name:workSource?'♫ Lecture en boucle · '+workRecord.name:centerAudio?.state!=='running'?'Touche la carte pour autoriser le son':'Préparation de la musique…');
+ if(toggle&&toggle.textContent!==text){toggle.textContent=text;toggle.setAttribute('aria-pressed',String(workEnabled))}
+ if(play)play.disabled=!workRecord||!workAtBubble()||!workEnabled||workVolume===0;
+ const active=attentionNode(edges.get(xp.edge),xp.t,nodes),target=graph.nodes.find(n=>workNode(n));
+ let stateText=workError||(workLoading?'Chargement du fichier…':!workRecord?'1. Importe le MP3 Travail.':!target?'2. Choisis la bulle à associer.':!workEnabled?'Musique désactivée':!workVolume?'Volume coupé':!workAtBubble()?'3. Déplace Moi dans '+target.label+' (actuelle : '+(active?.label||'En chemin')+').':workNeedsGesture?'4. Appuie sur Activer le son (autorisation du navigateur).':workPlayer&&!workPlayer.paused&&!workPending?'♫ Lecture en boucle : '+workRecord.name:'Préparation de la lecture…');
+ if(workNotice)stateText+=' '+workNotice;
  if(label&&label.textContent!==stateText)label.textContent=stateText;
 }
-function syncWorkAudio(){
- if(workAllowed()&&workRecord&&!workError){if(workBuffer)startWorkAudio();else decodeWork()}else stopWorkAudio();
+function syncWorkAudio(gesture=false){
+ if(workAllowed()&&workRecord&&!workError)startWorkAudio(gesture);else if(workPlayer&&(!workPlayer.paused||workPending||workNeedsGesture))stopWorkAudio();
  syncWorkControls();
 }
 async function importWorkTrack(file){
  if(!file)return;
- if(file.size>30*1024*1024||file.size===0||(!file.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name))){workError='Choisis un fichier audio de 30 Mo maximum.';syncWorkControls();return}
- const gen=++workGeneration;stopWorkAudio();workDecode=null;workBuffer=null;workError='';workLoading=true;workRecord={blob:file,name:file.name};
- syncWorkControls();prepareCenterAudio();
+ if(file.size>30*1024*1024||file.size===0||(!file.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name))){workNotice='Choisis un fichier audio de 30 Mo maximum.';syncWorkControls();return}
+ const gen=++workGeneration;workLoading=true;workNotice='';setWorkTrack({blob:file,name:file.name});syncWorkAudio(true);
  try{await workDBWrite(workRecord)}
- catch{if(gen===workGeneration)msg('Fichier utilisable pour cette session, mais sauvegarde locale impossible.')}
+ catch{if(gen===workGeneration)workNotice='Fichier utilisable pour cette session ; sauvegarde locale impossible.'}
  finally{if(gen===workGeneration){workLoading=false;syncWorkAudio()}}
 }
 async function clearWorkTrack(){
  if(workLoading)return;
- ++workGeneration;stopWorkAudio();workRecord=null;workBuffer=null;workDecode=null;workError='';
- try{await workDBWrite(null)}catch{workError='Suppression du stockage local impossible.'}
+ ++workGeneration;setWorkTrack(null);workNotice='';
+ try{await workDBWrite(null)}catch{workNotice='Suppression de la sauvegarde locale impossible.'}
  syncWorkControls();
 }
 
 function syncWorship(){if(worshipAllowed())startWorship();else stopWorship();syncWorshipControls();syncWorkAudio()}
 
 function prepareCenterAudio(){
- if(!centerSoundEnabled&&!worshipEnabled&&!workEnabled)return;
+ if(!centerSoundEnabled&&!worshipEnabled)return;
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
   if(!centerAudio||centerAudio.state==='closed'){
@@ -901,7 +919,10 @@ function install(){
  '#page-synapse .syn-work-audio{background:#202b40;border-color:#526b95;color:#c9dcff}',
  '#page-synapse .syn-work-audio button{background:#253e65;border-color:#6486c0}',
  '#page-synapse .syn-work-audio [data-work-audio-state]{font-size:11px;overflow-wrap:anywhere;max-width:100%}',
- '#page-synapse .syn-work-audio input[hidden]{display:none!important}',
+ '#page-synapse .syn-work-audio select{max-width:160px;padding:6px;border:1px solid #6486c0;border-radius:8px;background:#16253d;color:#fff}',
+ '#page-synapse .syn-work-audio .syn-work-upload{display:block;max-width:100%;padding:5px;border:1px solid #6486c0;border-radius:8px}',
+ '#page-synapse .syn-work-audio input[type="file"]{display:block;width:100%;max-width:235px;min-width:0;padding:3px;font-size:12px}',
+ '#page-synapse .syn-work-audio button:disabled{opacity:.5;cursor:not-allowed}',
  '#page-synapse .syn-mission-hud{display:flex;flex-wrap:wrap;gap:7px;align-items:center;flex:0 0 auto;padding:8px 10px;margin:0 0 8px;border-radius:12px;border:1px solid #427c70;background:#152c32;color:#d0f6e7;font-size:12px}',
  '#page-synapse .syn-mission-hud button{background:#206452;border-color:#7ee2b8;color:#fff;font-weight:800;white-space:nowrap;min-height:40px}',
  '#page-synapse .syn-mission-hud strong{display:block;color:#b7efda;font-size:12px;margin-bottom:2px}',
@@ -949,7 +970,7 @@ function install(){
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
  '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><button type="button" data-do="skills">✦ Compétences</button><button type="button" data-do="skill-report">▤ Bilan</button><div><strong>Mode jeu vidéo · Missions &amp; compétences</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
  '<div class="syn-worship"><button type="button" data-worship-toggle aria-pressed="true">Musique worship : active</button><label>Volume <input type="range" data-worship-volume min="0" max="100" value="30" aria-label="Volume de la musique worship"></label><span data-worship-state aria-live="polite">En attente de la bulle Jéhovah</span></div>'+
- '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><button type="button" data-work-audio-import>Importer MP3 Travail</button><input type="file" data-work-audio-file accept="audio/*,.mp3" hidden><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
+ '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><label>Bulle <select data-work-audio-target aria-label="Bulle associée à la musique Travail"><option value="">Automatique : Travail</option></select></label><label class="syn-work-upload">Importer MP3 Travail<input type="file" data-work-audio-file accept="audio/*,.mp3"></label><button type="button" data-work-audio-play>▶ Activer le son</button><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -977,13 +998,15 @@ function install(){
  musicVolume.addEventListener('input',()=>{worshipVolume=Number(musicVolume.value)/100;saveWorship();if(worshipVolume>0&&worshipEnabled)prepareCenterAudio();syncWorship();if(worshipBus)worshipGain(worshipVolume*.55)});
  const workToggle=page.querySelector('[data-work-audio-toggle]'),workVolumeInput=page.querySelector('[data-work-audio-volume]'),workFile=page.querySelector('[data-work-audio-file]');
  workVolumeInput.value=String(Math.round(workVolume*100));syncWorkControls();loadWorkTrack();
- workToggle.addEventListener('click',()=>{workEnabled=!workEnabled;saveWorkPrefs();if(workEnabled)prepareCenterAudio();syncWorkAudio()});
- workVolumeInput.addEventListener('input',()=>{workVolume=Number(workVolumeInput.value)/100;saveWorkPrefs();if(workEnabled&&workVolume>0)prepareCenterAudio();syncWorkAudio();if(workGain)workRamp(workVolume)});
- page.querySelector('[data-work-audio-import]').addEventListener('click',()=>workFile.click());
+ workToggle.addEventListener('click',()=>{workEnabled=!workEnabled;saveWorkPrefs();syncWorkAudio(true)});
+ workVolumeInput.addEventListener('input',()=>{workVolume=Number(workVolumeInput.value)/100;saveWorkPrefs();if(workPlayer)workPlayer.volume=workVolume;syncWorkAudio(true)});
+ page.querySelector('[data-work-audio-target]').addEventListener('change',e=>{stopWorkAudio();workTarget=e.target.value||null;saveWorkPrefs();syncWorkAudio(true)});
+ page.querySelector('[data-work-audio-play]').addEventListener('click',()=>{workNotice='';syncWorkAudio(true)});
  workFile.addEventListener('change',()=>{const file=workFile.files?.[0];workFile.value='';if(file)importWorkTrack(file)});
  page.querySelector('[data-work-audio-clear]').addEventListener('click',()=>{if(window.confirm('Retirer la musique Travail de cet appareil ?'))clearWorkTrack()});
- page.addEventListener('pointerdown',()=>{if(worshipEnabled||workEnabled)prepareCenterAudio()},{passive:true});
- page.addEventListener('keydown',()=>{if(worshipEnabled||workEnabled)prepareCenterAudio()});
+ page.addEventListener('pointerdown',()=>{if(worshipEnabled||centerSoundEnabled)prepareCenterAudio();syncWorkAudio(true)},{passive:true});
+ page.addEventListener('pointerup',()=>syncWorkAudio(true),{passive:true});
+ page.addEventListener('keydown',()=>{if(worshipEnabled||centerSoundEnabled)prepareCenterAudio();syncWorkAudio(true)});
  document.addEventListener('visibilitychange',syncWorship);
  window.addEventListener('pagehide',()=>{stopWorship();stopWorkAudio()});
  window.addEventListener('pageshow',syncWorship);
