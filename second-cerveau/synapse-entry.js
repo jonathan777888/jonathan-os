@@ -150,16 +150,39 @@ function guardBibleCanvasNavigation(event){
  if(pseudoFullscreen)exitOverlayFullscreen();
  if(document.fullscreenElement===page)document.exitFullscreen?.().catch(()=>{});
 }
+// One temporary intention at a time; the permanent centre has priority.
+function attentionNode(edge,t,nodeMap){
+ if(!edge||!Number.isFinite(t)||!nodeMap.has(edge.a)||!nodeMap.has(edge.b))return null;
+ const p=pos(edge,t,nodeMap);
+ if(Math.hypot(p.x,p.y)<=41)return nodeMap.get('centre')||null;
+ let active=null,best=Infinity;
+ for(const id of [edge.a,edge.b]){
+  const n=nodeMap.get(id);if(!n||n.center)continue;
+  const distance=Math.hypot(p.x-n.x,p.y-n.y);
+  if(distance<=26&&distance<best){active=n;best=distance}
+ }
+ return active;
+}
+function syncAttentionDisplay(active){
+ const label=$('[data-attention-label]',page),detail=$('[data-attention-detail]',page);
+ const name=active?active.label:'En chemin';
+ const meaning=active?.center?'Ma source permanente':active?'Une intention temporaire, une seule à la fois':'Je dirige mon attention vers une seule intention.';
+ if(label&&label.textContent!==name)label.textContent=name;
+ if(detail&&detail.textContent!==meaning)detail.textContent=meaning;
+}
 function draw(){
- if(!svg)return;syncBibleCanvasAccess();svg.setAttribute('viewBox','0 0 '+w()+' '+h());
+ if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();svg.setAttribute('viewBox','0 0 '+w()+' '+h());
  if(!graph.nodes.length){const hint=$('[data-return-hint]',page);if(hint)hint.hidden=true;layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
  let html='<g transform="translate('+camera.x+' '+camera.y+') scale('+camera.z+')">';
- for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity=".8" fill="none"/>';
+ for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity="'+(e.id===xp.edge?'.85':'.3')+'" fill="none"/>';
  html+=drawReturnGuidance();
  graph.nodes.forEach((n,i)=>{
-  const r=n.center?41:26,lab=n.label.length>17?n.label.slice(0,16)+'…':n.label;
-  html+='<g data-node="'+i+'" role="button" tabindex="0" style="cursor:pointer" aria-label="'+esc(n.label)+'"><circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+9)+'" fill="'+n.color+'" opacity=".1"/>'+
-    '<circle cx="'+n.x+'" cy="'+n.y+'" r="'+r+'" fill="#111b31" stroke="'+n.color+'" stroke-width="'+(n.center?3:1.6)+'"/>'+
+  const r=n.center?41:26,lab=n.label.length>17?n.label.slice(0,16)+'…':n.label,focused=active?.id===n.id;
+  const opacity=n.center||focused?'1':'.52',color=n.center?'#ffd48a':n.color;
+  html+='<g data-node="'+i+'"'+(focused?' data-active-focus="1"':'')+' role="button" tabindex="0" opacity="'+opacity+'" style="cursor:pointer" aria-label="'+esc(n.label)+(focused?' — attention actuelle':'')+'">';
+  if(focused)html+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+15)+'" fill="'+color+'" opacity=".17"/><circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+7)+'" fill="none" stroke="'+color+'" stroke-width="1.5" opacity=".7"/>';
+  html+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+9)+'" fill="'+color+'" opacity="'+(focused?'.22':'.1')+'"/>'+
+    '<circle cx="'+n.x+'" cy="'+n.y+'" r="'+r+'" fill="'+(focused?'#282645':'#111b31')+'" stroke="'+color+'" stroke-width="'+(focused?3.5:n.center?3:1.6)+'"/>'+
     '<text x="'+n.x+'" y="'+(n.y+4)+'" fill="#f5f7ff" font-size="'+(n.center?11:9)+'" font-weight="700" text-anchor="middle" pointer-events="none">'+esc(lab)+'</text></g>';
  });
  if(xp.edge&&edges.has(xp.edge)){
@@ -236,7 +259,7 @@ function move(p){
  xp.edge=best.e.id;xp.t=best.t<.04?0:best.t>.96?1:best.t;
  score();save();draw();
 }
-const SYNAPSE_MEANING="Cette carte représente mon cheminement dans la vie.\n\nJe ne veux pas faire de l’argent, des biens matériels, du statut social, de la reconnaissance des hommes ou de mes ambitions personnelles le centre de mon existence.\n\nJe souhaite placer toute ma confiance en Jéhovah à travers Jésus-Christ.\n\nMes études, mon travail, mes projets et mes compétences sont des moyens, et non la finalité de mon existence.\n\nPeu importe où la bille « Moi » se déplace, je veux toujours revenir vers Jéhovah, ma source de paix et de direction.\n\nÉsaïe 26:3.";
+const SYNAPSE_MEANING="Cette carte représente mon cheminement dans la vie.\n\nJe ne veux pas faire de l’argent, des biens matériels, du statut social, de la reconnaissance des hommes ou de mes ambitions personnelles le centre de mon existence.\n\nJe souhaite placer toute ma confiance en Jéhovah à travers Jésus-Christ.\n\nMes études, mon travail, mes projets et mes compétences sont des moyens, et non la finalité de mon existence.\n\nChaque bulle représente une intention temporaire : ce vers quoi je veux diriger mon attention et mon énergie. Je choisis de me consacrer à une seule chose à la fois. Mon attention change de direction, mais Jéhovah reste le centre permanent de mon existence. Quand je termine une activité, je peux revenir vers lui avant de me consacrer à la suivante.\n\nPeu importe où la bille « Moi » se déplace, je veux toujours revenir vers Jéhovah, ma source de paix et de direction.\n\nÉsaïe 26:3.";
 function showMeaning(){
  chosen=null;panel.replaceChildren();
  const title=document.createElement('h3');title.textContent='Sens de la carte Synapse';panel.append(title);
@@ -339,6 +362,8 @@ function install(){
  '#page-synapse button[data-do="bible-canvas"]:not(:disabled){color:#ffdf9e;border-color:#c6a060;background:#3a3027}',
  '#page-synapse button[data-do="bible-canvas"]:disabled{opacity:1;cursor:not-allowed;color:#d4dfef;background:#1c2943;border-color:#50617c}',
  '#page-synapse .syn-bible-access{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border:1px solid #53627e;border-radius:12px;background:#15223b;color:#e2e8f5;font-size:12px}',
+ '#page-synapse .syn-attention{flex:0 0 auto;display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;padding:6px 10px;margin:0 0 8px;border-radius:10px;border:1px solid #48577b;background:#18223a;font-size:12px;color:#c6d3eb}',
+ '#page-synapse .syn-attention strong{color:#fff;overflow-wrap:anywhere}',
  '#page-synapse .syn-bible-access.syn-bible-ready{border-color:#d7ae66;background:#332b22;color:#ffe5a5}',
  '#page-synapse .syn-bible-access button{flex:0 0 auto;font-size:13px;min-height:38px}',
  '@media(max-width:760px){#page-synapse .syn-bible-access{padding:6px;gap:4px}#page-synapse .syn-bible-access button{width:100%}}',
@@ -374,6 +399,7 @@ function install(){
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
  '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
+ '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une intention à la fois.</span></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
