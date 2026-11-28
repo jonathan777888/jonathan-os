@@ -586,13 +586,20 @@ function syncWorshipControls(){
 /* Work soundtrack: native HTML audio, local file only, stable bubble assignment. */
 const WORK_AUDIO_PREF='second-brain-synapse-work-audio-v1';
 let workEnabled=true,workVolume=.35,workTarget=null,workRecord=null,workPlayer=null,workURL=null,workError='',workNotice='',workLoading=false,workGeneration=0,workPending=false,workNeedsGesture=false,workPlayToken=0,workOptionsSignature='';
+let workScope=null,workLegacyAvailable=false;
+function workAccount(){return window.SecondBrainCloudV52?.getAccountId()||'local'}
+function privateAudio(action,record,replace=false){
+ const b=window.SecondBrainCloudV52;
+ if(!b?.privateWorkAudio||workScope==='local'||workScope!==workAccount())throw Error('Compte indisponible.');
+ return b.privateWorkAudio(action,record,replace);
+}
 function workLabel(n){return String(n?.label||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
 function workNode(n,target=workTarget){
  if(!n||n.center)return false;
  return target!==null?String(n.sourceId??n.id)===target:/\b(travail|work|emploi)\b/i.test(workLabel(n));
 }
 function workAtBubble(){return !!page?.classList.contains('active')&&!document.hidden&&workNode(attentionNode(edges.get(xp.edge),xp.t,nodes))}
-function workAllowed(){return workEnabled&&workVolume>0&&workAtBubble()}
+function workAllowed(){return workScope===workAccount()&&workEnabled&&workVolume>0&&workAtBubble()}
 function loadWorkPrefs(){
  try{const v=JSON.parse(localStorage.getItem(WORK_AUDIO_PREF)||'null');if(v){workEnabled=v.enabled!==false;if(Number.isFinite(v.volume))workVolume=Math.max(0,Math.min(1,v.volume));workTarget=typeof v.target==='string'?v.target:null}}catch{}
 }
@@ -642,10 +649,41 @@ function setWorkTrack(record){
  }catch{workError='Ce navigateur ne peut pas charger le fichier audio.'}
 }
 async function loadWorkTrack(){
- const gen=++workGeneration;workLoading=true;syncWorkControls();
- try{const result=await workDBRead();if(gen!==workGeneration)return;setWorkTrack(result?.blob instanceof Blob?result:null)}
- catch{if(gen===workGeneration)workNotice='Stockage local indisponible : import possible pour cette session.'}
- finally{if(gen===workGeneration){workLoading=false;syncWorkAudio()}}
+ const scope=workAccount(),gen=++workGeneration;
+ workScope=scope;workLoading=true;workLegacyAvailable=false;workNotice='';setWorkTrack(null);syncWorkControls();
+ const current=()=>gen===workGeneration&&scope===workAccount();
+ try{
+  if(scope==='local'){
+   const local=await workDBRead();if(current())setWorkTrack(local?.blob instanceof Blob?local:null);
+  }else{
+   const remote=await privateAudio('read');if(!current())return;
+   setWorkTrack(remote);
+   if(!remote){
+    try{const legacy=await workDBRead();if(current()&&!window.SecondBrainCloudV52?.hasOtherAccountData())workLegacyAvailable=legacy?.blob instanceof Blob&&legacy.blob.size>0;}catch{}
+   }
+  }
+ }catch{if(current())workNotice=scope==='local'?'Stockage local indisponible.':'Musique privée indisponible. Actualise pour réessayer.'}
+ finally{if(current()){workLoading=false;syncWorkAudio()}}
+}
+function workAccountChanged(){
+ if(workScope===workAccount())return;
+ ++workGeneration;setWorkTrack(null);workLegacyAvailable=false;workLoading=true;syncWorkControls();
+ setTimeout(()=>{if(workScope!==workAccount())loadWorkTrack()},0);
+}
+async function migrateWorkTrack(){
+ if(workLoading||!workLegacyAvailable||workScope==='local'||workScope!==workAccount()||window.SecondBrainCloudV52?.hasOtherAccountData())return;
+ if(!window.confirm('Sauvegarder le MP3 déjà importé dans ton compte privé ?'))return;
+ const gen=++workGeneration,scope=workScope;workLoading=true;workNotice='';syncWorkControls();
+ const current=()=>gen===workGeneration&&scope===workAccount();
+ try{
+  const legacy=await workDBRead();if(!current())return;
+  if(!(legacy?.blob instanceof Blob)||!legacy.blob.size)throw Error('Fichier absent.');
+  await privateAudio('write',legacy,false);if(!current())return;
+  const remote=await privateAudio('read');if(!current())return;
+  if(!remote)throw Error('Vérification impossible.');
+  setWorkTrack(remote);workLegacyAvailable=false;workNotice='Musique synchronisée avec ton compte.';
+ }catch{if(current())workNotice='Transfert non confirmé. Actualise ou réessaie.'}
+ finally{if(current()){workLoading=false;syncWorkAudio()}}
 }
 function startWorkAudio(gesture=false){
  if(!workAllowed()||!workPlayer||!workRecord||workError)return;
@@ -674,8 +712,14 @@ function syncWorkControls(){
  const text=workEnabled?'Musique Travail : active':'Musique Travail : coupée';
  if(toggle&&toggle.textContent!==text){toggle.textContent=text;toggle.setAttribute('aria-pressed',String(workEnabled))}
  if(play)play.disabled=!workRecord||!workAtBubble()||!workEnabled||workVolume===0;
+ const logged=workScope!==null&&workScope!=='local'&&workScope===workAccount();
+ const upload=page.querySelector('[data-work-audio-file]'),migrate=page.querySelector('[data-work-audio-migrate]'),reload=page.querySelector('[data-work-audio-refresh]'),clear=page.querySelector('[data-work-audio-clear]');
+ if(upload)upload.disabled=workLoading||workScope!==workAccount();
+ if(migrate){migrate.hidden=!logged||!workLegacyAvailable;migrate.style.display=migrate.hidden?'none':'';migrate.disabled=workLoading}
+ if(reload){reload.hidden=!logged;reload.style.display=reload.hidden?'none':'';reload.disabled=workLoading}
+ if(clear){clear.disabled=workLoading||!workRecord;clear.textContent=logged?'Retirer partout':'Retirer'}
  const active=attentionNode(edges.get(xp.edge),xp.t,nodes),target=graph.nodes.find(n=>workNode(n));
- let stateText=workError||(workLoading?'Chargement du fichier…':!workRecord?'1. Importe le MP3 Travail.':!target?'2. Choisis la bulle à associer.':!workEnabled?'Musique désactivée':!workVolume?'Volume coupé':!workAtBubble()?'3. Déplace Moi dans '+target.label+' (actuelle : '+(active?.label||'En chemin')+').':workNeedsGesture?'4. Appuie sur Activer le son (autorisation du navigateur).':workPlayer&&!workPlayer.paused&&!workPending?'♫ Lecture en boucle : '+workRecord.name:'Préparation de la lecture…');
+ let stateText=workError||(workLoading?'Chargement du fichier…':!workRecord?(logged?(workLegacyAvailable?'Synchronise le MP3 déjà importé.':'Aucune musique sur ce compte. Importe-la une seule fois.'):'Connecte ton compte pour synchroniser, ou importe en local.'):!target?'2. Choisis la bulle à associer.':!workEnabled?'Musique désactivée':!workVolume?'Volume coupé':!workAtBubble()?'3. Déplace Moi dans '+target.label+' (actuelle : '+(active?.label||'En chemin')+').':workNeedsGesture?'4. Appuie sur Activer le son (autorisation du navigateur).':workPlayer&&!workPlayer.paused&&!workPending?'♫ Lecture en boucle : '+workRecord.name:'Préparation de la lecture…');
  if(workNotice)stateText+=' '+workNotice;
  if(label&&label.textContent!==stateText)label.textContent=stateText;
 }
@@ -684,20 +728,37 @@ function syncWorkAudio(gesture=false){
  syncWorkControls();
 }
 async function importWorkTrack(file){
- if(!file)return;
+ if(!file||workLoading||workScope!==workAccount())return;
  if(file.size>30*1024*1024||file.size===0||(!file.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name))){workNotice='Choisis un fichier audio de 30 Mo maximum.';syncWorkControls();return}
- const gen=++workGeneration;workLoading=true;workNotice='';setWorkTrack({blob:file,name:file.name});syncWorkAudio(true);
- try{await workDBWrite(workRecord)}
- catch{if(gen===workGeneration)workNotice='Fichier utilisable pour cette session ; sauvegarde locale impossible.'}
- finally{if(gen===workGeneration){workLoading=false;syncWorkAudio()}}
+ const scope=workScope;
+ if(scope!=='local'&&workRecord&&!window.confirm('Remplacer la musique de ton compte sur tous tes appareils ?'))return;
+ const gen=++workGeneration;workLoading=true;workNotice='';syncWorkControls();
+ const current=()=>gen===workGeneration&&scope===workAccount();
+ try{
+  const record={blob:file,name:file.name};
+  if(scope==='local'){
+   setWorkTrack(record);syncWorkAudio(true);await workDBWrite(record);
+   if(current())workNotice='Enregistrée localement. Connecte ton compte pour synchroniser.';
+  }else{
+   await privateAudio('write',record,!!workRecord);if(!current())return;
+   const remote=await privateAudio('read');if(!current())return;
+   if(!remote)throw Error('Vérification impossible.');
+   setWorkTrack(record);workLegacyAvailable=false;workNotice='Musique sauvegardée dans ton compte privé.';
+  }
+ }catch{if(current())workNotice=scope==='local'?'Sauvegarde locale impossible.':'Envoi non confirmé. Actualise avant de réessayer.'}
+ finally{if(current()){workLoading=false;syncWorkAudio(true)}}
 }
 async function clearWorkTrack(){
- if(workLoading)return;
- ++workGeneration;setWorkTrack(null);workNotice='';
- try{await workDBWrite(null)}catch{workNotice='Suppression de la sauvegarde locale impossible.'}
- syncWorkControls();
+ if(workLoading||!workRecord||workScope!==workAccount())return;
+ const scope=workScope,gen=++workGeneration;workLoading=true;workNotice='';syncWorkControls();
+ const current=()=>gen===workGeneration&&scope===workAccount();
+ try{
+  if(scope==='local')await workDBWrite(null);else{await privateAudio('delete');if(!current())return;if(await privateAudio('read'))throw Error('Suppression non confirmée.');}
+  if(!current())return;
+  setWorkTrack(null);workLegacyAvailable=false;workNotice=scope==='local'?'Musique retirée de cet appareil.':'Musique retirée du compte.';
+ }catch{if(current())workNotice='Suppression non confirmée. Réessaie.'}
+ finally{if(current()){workLoading=false;syncWorkAudio()}}
 }
-
 function syncWorship(){if(worshipAllowed())startWorship();else stopWorship();syncWorshipControls();syncWorkAudio()}
 
 function prepareCenterAudio(){
@@ -970,7 +1031,7 @@ function install(){
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
  '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><button type="button" data-do="skills">✦ Compétences</button><button type="button" data-do="skill-report">▤ Bilan</button><div><strong>Mode jeu vidéo · Missions &amp; compétences</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
  '<div class="syn-worship"><button type="button" data-worship-toggle aria-pressed="true">Musique worship : active</button><label>Volume <input type="range" data-worship-volume min="0" max="100" value="30" aria-label="Volume de la musique worship"></label><span data-worship-state aria-live="polite">En attente de la bulle Jéhovah</span></div>'+
- '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><label>Bulle <select data-work-audio-target aria-label="Bulle associée à la musique Travail"><option value="">Automatique : Travail</option></select></label><label class="syn-work-upload">Importer MP3 Travail<input type="file" data-work-audio-file accept="audio/*,.mp3"></label><button type="button" data-work-audio-play>▶ Activer le son</button><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
+ '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><label>Bulle <select data-work-audio-target aria-label="Bulle associée à la musique Travail"><option value="">Automatique : Travail</option></select></label><label class="syn-work-upload">Importer MP3 Travail<input type="file" data-work-audio-file accept="audio/*,.mp3"></label><button type="button" data-work-audio-migrate hidden>Synchroniser le MP3 existant</button><button type="button" data-work-audio-refresh hidden>Actualiser la musique privée</button><button type="button" data-work-audio-play>▶ Activer le son</button><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -1003,7 +1064,11 @@ function install(){
  page.querySelector('[data-work-audio-target]').addEventListener('change',e=>{stopWorkAudio();workTarget=e.target.value||null;saveWorkPrefs();syncWorkAudio(true)});
  page.querySelector('[data-work-audio-play]').addEventListener('click',()=>{workNotice='';syncWorkAudio(true)});
  workFile.addEventListener('change',()=>{const file=workFile.files?.[0];workFile.value='';if(file)importWorkTrack(file)});
- page.querySelector('[data-work-audio-clear]').addEventListener('click',()=>{if(window.confirm('Retirer la musique Travail de cet appareil ?'))clearWorkTrack()});
+ page.querySelector('[data-work-audio-clear]').addEventListener('click',()=>{if(window.confirm(workScope==='local'?'Retirer la musique de cet appareil ?':'Retirer la musique du compte ?'))clearWorkTrack()});
+ page.querySelector('[data-work-audio-migrate]').addEventListener('click',migrateWorkTrack);
+ page.querySelector('[data-work-audio-refresh]').addEventListener('click',()=>{if(!workLoading)loadWorkTrack()});
+ window.addEventListener('secondbrain:auth-change',workAccountChanged);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&workScope!=='local'&&!workLoading&&!workRecord)loadWorkTrack()});
  page.addEventListener('pointerdown',()=>{if(worshipEnabled||centerSoundEnabled)prepareCenterAudio();syncWorkAudio(true)},{passive:true});
  page.addEventListener('pointerup',()=>syncWorkAudio(true),{passive:true});
  page.addEventListener('keydown',()=>{if(worshipEnabled||centerSoundEnabled)prepareCenterAudio();syncWorkAudio(true)});
