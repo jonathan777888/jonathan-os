@@ -124,9 +124,10 @@ function canOpenBibleCanvas(){
 }
 function syncBibleCanvasAccess(){
  const unlocked=isBibleCanvasUnlocked(edges.get(xp.edge),xp.t,nodes);
- for(const button of $('[data-do="bible-canvas"]',page)){
+ for(const button of $$('[data-do="bible-canvas"]',page)){
   button.disabled=!unlocked;
   button.textContent=unlocked?'📖 Ouvrir Bible Canvas':'🔒 Bible Canvas — rejoins Jéhovah';
+  button.setAttribute('aria-disabled',String(!unlocked));
   button.title=unlocked?'Commencer ou reprendre une étude biblique':'Déplace la bille Moi dans la bulle Jéhovah pour ouvrir Bible Canvas.';
  }
 }
