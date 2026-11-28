@@ -74,6 +74,8 @@ jobs:
           grep -Fq 'updateCenterSound(d)' public/synapse-entry.js
           grep -Fq 'center-sound' public/synapse-entry.js
           grep -Fq 'drawReturnGuidance' public/synapse-entry.js
+          grep -Fq 'isBibleCanvasUnlocked' public/synapse-entry.js
+          grep -Fq 'guardBibleCanvasNavigation' public/synapse-entry.js
           grep -Fq 'data-return-arrow' public/synapse-entry.js
           grep -Fq 'Reviens vers Jéhovah par Jésus-Christ' public/synapse-entry.js
           grep -Fq 'des biens matériels, du statut social' public/synapse-entry.js
