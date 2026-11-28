@@ -55,13 +55,13 @@ function refresh(){
  if(!ready){home();ready=true}
  draw();save();msg('Vue synchronisée : connexions normales seulement.');
 }
-function coords(e){
- const a=nodes.get(e.a),b=nodes.get(e.b);if(!a||!b)return null;
+function coords(e,nodeMap=nodes){
+ const a=nodeMap.get(e.a),b=nodeMap.get(e.b);if(!a||!b)return null;
  const dx=b.x-a.x,dy=b.y-a.y;
  return {a,b,c:{x:a.x+dx*.36-dy*.052,y:a.y+dy*.36+dx*.052},d:{x:a.x+dx*.64-dy*.052,y:a.y+dy*.64+dx*.052}};
 }
-function pos(e,t){
- const g=coords(e);if(!g)return{x:0,y:0};
+function pos(e,t,nodeMap=nodes){
+ const g=coords(e,nodeMap);if(!g)return{x:0,y:0};
  const v=1-t;
  return {x:v*v*v*g.a.x+3*v*v*t*g.c.x+3*v*t*t*g.d.x+t*t*t*g.b.x,y:v*v*v*g.a.y+3*v*v*t*g.c.y+3*v*t*t*g.d.y+t*t*t*g.b.y};
 }
@@ -111,8 +111,44 @@ function drawReturnGuidance(){
  }
  return html+'</g>';
 }
+// Bible Canvas is unlocked by the actual marble position, not by selecting the centre or panning.
+function isBibleCanvasUnlocked(edge,t,nodeMap){
+ if(!edge||!nodeMap.has(edge.a)||!nodeMap.has(edge.b)||!Number.isFinite(t))return false;
+ const p=pos(edge,t,nodeMap);
+ return Math.hypot(p.x,p.y)<=41;
+}
+function canOpenBibleCanvas(){
+ const root=tree();if(!root)return false;
+ const snapshot=convert(root),nodeMap=new Map(snapshot.nodes.map(n=>[n.id,n]));
+ return isBibleCanvasUnlocked(snapshot.edges.find(e=>e.id===xp.edge),xp.t,nodeMap);
+}
+function syncBibleCanvasAccess(){
+ const unlocked=isBibleCanvasUnlocked(edges.get(xp.edge),xp.t,nodes);
+ for(const button of $('[data-do="bible-canvas"]',page)){
+  button.disabled=!unlocked;
+  button.textContent=unlocked?'📖 Ouvrir Bible Canvas':'🔒 Bible Canvas — rejoins Jéhovah';
+  button.title=unlocked?'Commencer ou reprendre une étude biblique':'Déplace la bille Moi dans la bulle Jéhovah pour ouvrir Bible Canvas.';
+ }
+}
+function openBibleCanvas(){
+ const bibleTab=$('.tab[data-page="bible-canvas"]');
+ if(!bibleTab){msg('Bible Canvas est introuvable.');return}
+ bibleTab.click();
+}
+function guardBibleCanvasNavigation(event){
+ const target=event.target?.closest?.('.tab[data-page="bible-canvas"]');
+ if(!target)return;
+ if(!canOpenBibleCanvas()){
+  event.preventDefault();event.stopImmediatePropagation();
+  tab.click();
+  requestAnimationFrame(()=>{msg('Bible Canvas : ramène la bille Moi dans la bulle Jéhovah pour accéder à ton étude.');});
+  return;
+ }
+ if(pseudoFullscreen)exitOverlayFullscreen();
+ if(document.fullscreenElement===page)document.exitFullscreen?.().catch(()=>{});
+}
 function draw(){
- if(!svg)return;svg.setAttribute('viewBox','0 0 '+w()+' '+h());
+ if(!svg)return;syncBibleCanvasAccess();svg.setAttribute('viewBox','0 0 '+w()+' '+h());
  if(!graph.nodes.length){const hint=$('[data-return-hint]',page);if(hint)hint.hidden=true;layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
  let html='<g transform="translate('+camera.x+' '+camera.y+') scale('+camera.z+')">';
  for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity=".8" fill="none"/>';
@@ -211,6 +247,7 @@ function inspect(n){
  const title=document.createElement('h3');title.textContent=n.label;panel.append(title);
  const note=document.createElement('p');note.textContent=n.body||'Aucune note associée.';panel.append(note);
  if(n.link){try{const url=new URL(n.link);if(['http:','https:'].includes(url.protocol)){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le lien associé';panel.append(a)}}catch{}}
+ if(n.center){const bible=document.createElement('button');bible.type='button';bible.dataset.do='bible-canvas';panel.append(bible)}
  const btn=document.createElement('button');btn.type='button';btn.textContent='Modifier dans Carte';btn.onclick=()=>$('.tab[data-page="map"]')?.click();panel.append(btn);
  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;chosen=null;draw()};panel.append(close);
  panel.hidden=false;draw();
@@ -296,6 +333,8 @@ function install(){
  '#page-synapse .syn-tools{display:flex;flex-wrap:wrap;gap:7px;padding:0 8px 9px;align-items:center}',
  '#page-synapse button{background:#1a2a48;border:1px solid #425579;border-radius:10px;padding:9px 12px;color:#eef4ff;cursor:pointer;font-weight:650}',
  '#page-synapse button:hover,#page-synapse button:focus-visible{background:#344a70}',
+ '#page-synapse button[data-do="bible-canvas"]:not(:disabled){color:#ffdf9e;border-color:#c6a060;background:#3a3027}',
+ '#page-synapse button[data-do="bible-canvas"]:disabled{opacity:.65;cursor:not-allowed}',
  '#page-synapse input{min-width:120px;max-width:270px;flex:1;background:#101b35;color:#fff;padding:10px;border:1px solid #425579;border-radius:10px}',
  '#page-synapse .syn-stage{height:min(70dvh,760px);min-height:455px;border-radius:16px;border:1px solid #253657;position:relative;overflow:hidden;isolation:isolate;background:#091225}',
  '#page-synapse .syn-stage:before{content:"";position:absolute;z-index:0;inset:-24%;pointer-events:none;background:radial-gradient(ellipse at 27% 32%,#354a8366 0%,transparent 48%),radial-gradient(ellipse at 72% 66%,#50377d80 0%,transparent 48%),radial-gradient(ellipse at 52% 45%,#202447 0%,transparent 70%);animation:synNebulaDrift 24s ease-in-out infinite alternate}',
@@ -326,7 +365,7 @@ function install(){
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
- '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button type="button" data-do="bible-canvas" disabled>🔒 Bible Canvas — rejoins Jéhovah</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -348,8 +387,11 @@ function install(){
   if(centerSoundEnabled)prepareCenterAudio();
  });
  loadXp();
+ document.addEventListener('click',guardBibleCanvasNavigation,true);
+ const biblePage=$('#page-bible-canvas');
+ if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
-  const d=b.dataset.do;if(d==='home')home();if(d==='meaning')showMeaning();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
+  const d=b.dataset.do;if(d==='home')home();if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
  $('[data-search]',page).addEventListener('change',e=>{const s=e.target.value.trim().toLocaleLowerCase(),n=graph.nodes.find(x=>x.label.toLocaleLowerCase().includes(s));if(!s)return;if(!n){msg('Aucun résultat');return}
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
