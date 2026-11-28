@@ -59,6 +59,34 @@ function missionField(form,title,tag,placeholder){
  return field;
 }
 function missionSelect(select,options){options.forEach(([value,label])=>{const option=missionElement('option',label,select);option.value=value})}
+
+function openMissions(){
+ const active=attentionNode(edges.get(xp.edge),xp.t,nodes), selected=nodes.get(chosen);
+ if(active&&!active.center){inspect(active,true);return}
+ if(selected&&!selected.center){inspect(selected,true);return}
+ chosen=null;panel.replaceChildren();
+ const heading=missionElement('h3','Choisir une bulle pour ses missions',panel);
+ const close=missionElement('button','Fermer',panel);close.type='button';close.onclick=()=>{panel.hidden=true;draw()};
+ missionElement('p','Choisis un domaine. Tu peux préparer une mission sans déplacer la bille ; pour la valider, amène la bille Moi dans cette bulle.',panel);
+ const list=missionElement('div',null,panel);list.className='syn-mission-chooser';
+ for(const n of graph.nodes.filter(n=>!n.center)){
+  const stats=missionStats(n),button=missionElement('button',n.label+' · '+stats.done+'/'+stats.total,list);
+  button.type='button';button.onclick=()=>inspect(n,true);
+ }
+ if(!graph.nodes.some(n=>!n.center)){
+  missionElement('p','Aucune autre bulle disponible. Charge ta carte ou crée une première bulle.',panel);
+  const add=missionElement('button','＋ Créer une bulle',panel);add.type='button';add.onclick=()=>editBubble(nodes.get('centre'),true);
+ }
+ panel.hidden=false;panel.scrollTop=0;close.focus();
+}
+function syncMissionHud(active){
+ const text=$('[data-mission-hud]',page);if(!text)return;
+ const n=active&&!active.center?active:nodes.get(chosen);
+ if(!n||n.center){text.textContent='Choisis une bulle pour créer tes missions.';return}
+ const stats=missionStats(n);
+ text.textContent=n.label+' · '+stats.done+'/'+stats.total+' missions · '+Math.round(stats.ratio*100)+' %';
+}
+
 function renderMissions(n){
  if(!n||n.center)return;
  const section=missionElement('section',null,panel);section.className='syn-missions';section.dataset.missions=n.id;
@@ -267,7 +295,7 @@ function syncAttentionDisplay(active){
  if(detail&&detail.textContent!==meaning)detail.textContent=meaning;
 }
 function draw(){
- if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();syncMissionPanel(active);svg.setAttribute('viewBox','0 0 '+w()+' '+h());
+ if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();syncMissionPanel(active);syncMissionHud(active);svg.setAttribute('viewBox','0 0 '+w()+' '+h());
  if(!graph.nodes.length){const hint=$('[data-return-hint]',page);if(hint)hint.hidden=true;layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
  let html='<g transform="translate('+camera.x+' '+camera.y+') scale('+camera.z+')">';
  for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity="'+(e.id===xp.edge?'.85':'.3')+'" fill="none"/>';
@@ -399,9 +427,10 @@ function editBubble(n,creating=false){
  });
  title.focus();
 }
-function inspect(n){
+function inspect(n,showMissions=false){
  if(!n)return;
  chosen=n.id;panel.replaceChildren();
+ const topClose=missionElement('button','✕ Fermer',panel);topClose.type='button';topClose.className='syn-panel-close';topClose.onclick=()=>{panel.hidden=true;chosen=null;draw()};
  const title=document.createElement('h3');title.textContent=n.label;panel.append(title);
  const note=document.createElement('p');note.textContent=n.body||'Aucune note associée.';panel.append(note);
  if(n.link){try{const url=new URL(n.link);if(['http:','https:'].includes(url.protocol)){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le lien associé';panel.append(a)}}catch{}}
@@ -410,7 +439,8 @@ function inspect(n){
  if(!n.center)renderMissions(n);
  const add=document.createElement('button');add.type='button';add.textContent=n.center?'+ Ajouter une bulle':'+ Ajouter une sous-bulle';add.onclick=()=>editBubble(n,true);panel.append(add);
  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;chosen=null;draw()};panel.append(close);
- panel.hidden=false;draw();
+ panel.hidden=false;draw();panel.scrollTop=0;
+ if(showMissions){const missions=$('[data-missions]',panel);if(missions){missions.scrollIntoView({block:'nearest'});const details=$('details:last-of-type',missions);if(details&&!$('.syn-mission-item',missions).length)details.open=true;}}
 }
 function exportXp(){
  const b=new Blob([JSON.stringify({version:2,type:'synapse-progression',progress:xp,missions:missionData,missionXP:missionPoints(),exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
@@ -523,6 +553,13 @@ function install(){
  '#page-synapse .syn-bubble-form label{display:block;margin:8px 0;color:#e5e9fa;font-size:13px;font-weight:600}',
  '#page-synapse .syn-bubble-form input,#page-synapse .syn-bubble-form textarea{display:block;box-sizing:border-box;width:100%;max-width:none;min-width:0;margin-top:4px;background:#101b35;color:#fff;border:1px solid #425579;border-radius:8px;padding:9px;font:inherit;font-size:16px}',
  '#page-synapse .syn-bubble-form textarea{resize:vertical;min-height:80px}',
+ '#page-synapse .syn-mission-hud{display:flex;gap:9px;align-items:center;flex:0 0 auto;padding:8px 10px;margin:0 0 8px;border-radius:12px;border:1px solid #427c70;background:#152c32;color:#d0f6e7;font-size:12px}',
+ '#page-synapse .syn-mission-hud button{background:#206452;border-color:#7ee2b8;color:#fff;font-weight:800;white-space:nowrap;min-height:40px}',
+ '#page-synapse .syn-mission-hud strong{display:block;color:#b7efda;font-size:12px;margin-bottom:2px}',
+ '#page-synapse .syn-panel-close{float:right;margin:0 0 7px 7px!important;font-size:12px}',
+ '#page-synapse .syn-mission-chooser{display:grid;gap:5px;clear:both}',
+ '#page-synapse .syn-mission-chooser button{text-align:left;margin:0}',
+ '#page-synapse .syn-panel:has([data-missions]),#page-synapse .syn-panel:has(.syn-mission-chooser){max-height:85%;width:min(390px,calc(100% - 24px));overscroll-behavior:contain}',
  '#page-synapse .syn-missions{border-top:1px solid #58658e;margin-top:12px;padding-top:10px;overflow-wrap:anywhere}',
  '#page-synapse .syn-missions h4{font-size:14px;margin:0 0 6px;color:#c5f4df}',
  '#page-synapse .syn-missions progress{width:100%;height:9px;accent-color:#7ee2b8;margin:2px 0 8px}',
@@ -551,6 +588,7 @@ function install(){
  '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="new-bubble">＋ Nouvelle bulle</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
+ '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><div><strong>Mode jeu vidéo · Missions &amp; progression</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -576,7 +614,7 @@ function install(){
  const biblePage=$('#page-bible-canvas');
  if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
-  const d=b.dataset.do;if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
+  const d=b.dataset.do;if(d==='missions')openMissions();if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
  $('[data-search]',page).addEventListener('change',e=>{const s=e.target.value.trim().toLocaleLowerCase(),n=graph.nodes.find(x=>x.label.toLocaleLowerCase().includes(s));if(!s)return;if(!n){msg('Aucun résultat');return}
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
