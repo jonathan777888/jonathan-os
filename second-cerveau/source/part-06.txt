@@ -564,7 +564,31 @@
       ++epoch;clearTimeout(pushTimer);restorePending=true;status('Les données ont changé dans un autre onglet. Recharge cette page avant de synchroniser.','warn');
     }
   });
-  window.SecondBrainCloudV52={snapshot,isSyncableKey,validateSnapshot,manualSync,signIn,requestEmailOtp,verifyEmailOtp,authorizeDrive,restoreExternalSnapshot,hasOtherAccountData,getSession,clearDriveToken,claimLocalData,getAccountId:()=>user?.id||null,reloadAfterRestore:()=>location.reload(),isRestorePending:()=>restorePending};
+  async function privateWorkAudio(action,record=null,replace=false){
+    const id=user?.id,version=epoch;
+    if(!client||!id||user?.is_anonymous)throw Error('Connecte ton compte e-mail.');
+    const check=()=>{if(user?.id!==id||epoch!==version)throw Error('Compte modifié.');};
+    const s=await getSession();check();
+    if(!s||s.user?.id!==id)throw Error('Session indisponible.');
+    const bucket=client.storage.from('second-brain-private-audio'),path=id+'/work-audio';
+    let r;
+    if(action==='read'){
+      r=await bucket.list(id,{limit:10,search:'work-audio'});check();
+      if(r.error)throw r.error;
+      if(!r.data.some(x=>x.name==='work-audio'))return null;
+      r=await bucket.download(path);check();
+      if(r.error)throw r.error;
+      if(!(r.data instanceof Blob)||!r.data.size||r.data.size>31457280)throw Error('Fichier audio invalide.');
+      return {blob:r.data,name:'Musique Travail'};
+    }
+    if(action==='write'){
+      if(!(record?.blob instanceof Blob)||!record.blob.size||record.blob.size>31457280)throw Error('Fichier audio invalide.');
+      r=await bucket.upload(path,record.blob,{upsert:replace===true,contentType:record.blob.type.startsWith('audio/')?record.blob.type:'application/octet-stream',cacheControl:'0'});
+    }else if(action==='delete')r=await bucket.remove([path]);
+    else throw Error('Opération audio inconnue.');
+    check();if(r.error)throw r.error;return true;
+  }
+  window.SecondBrainCloudV52={privateWorkAudio,snapshot,isSyncableKey,validateSnapshot,manualSync,signIn,requestEmailOtp,verifyEmailOtp,authorizeDrive,restoreExternalSnapshot,hasOtherAccountData,getSession,clearDriveToken,claimLocalData,getAccountId:()=>user?.id||null,reloadAfterRestore:()=>location.reload(),isRestorePending:()=>restorePending};
   async function start(){
     document.title='Second Cerveau IA — V53';const pill=document.querySelector('.pill');if(pill)pill.textContent='Second Cerveau IA — V53';
     if($('versionStatus'))$('versionStatus').textContent='V53 · Code e-mail et synchronisation Supabase (Drive facultatif).';
