@@ -9,7 +9,7 @@ const COLORS=['#e38db9','#f1be74','#6bdfc8','#9cb3ff','#bba1ff','#6dcdf5'];
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=x=>Number.isFinite(x)?x:0;
-let graph={nodes:[],edges:[]},nodes=new Map(),edges=new Map();
+let graph={nodes:[],edges:[]},nodes=new Map(),edges=new Map(),parentEdges=new Map();
 let xp={xp:0,returns:0,edge:null,t:.7,atCenter:false,away:true,furthest:0};
 let camera={x:0,y:0,z:1},stage,svg,layer,tab,page,panel,status,drag,ready=false,chosen=null;
 let pseudoFullscreen=false,previousPageOverflow='',previousScrollY=0,lastStageSize=null;
@@ -47,8 +47,8 @@ function h(){return Math.max(270,svg?.clientHeight||stage?.clientHeight||480)}
 function refresh(){
  const r=tree();
  centerClickPending=false;centerInside=false;
- if(!r){graph={nodes:[],edges:[]};nodes=new Map();edges=new Map();draw();msg('Carte introuvable. Charge tes données dans l’onglet Carte.');return}
- graph=convert(r);nodes=new Map(graph.nodes.map(n=>[n.id,n]));edges=new Map(graph.edges.map(e=>[e.id,e]));
+ if(!r){graph={nodes:[],edges:[]};nodes=new Map();edges=new Map();parentEdges=new Map();draw();msg('Carte introuvable. Charge tes données dans l’onglet Carte.');return}
+ graph=convert(r);nodes=new Map(graph.nodes.map(n=>[n.id,n]));edges=new Map(graph.edges.map(e=>[e.id,e]));parentEdges=new Map(graph.edges.map(e=>[e.b,e]));
  if(!edges.has(xp.edge)){xp.edge=graph.edges[0]?.id||null;xp.t=.7;xp.atCenter=false;xp.away=true;xp.furthest=0}
  const currentEdge=edges.get(xp.edge);if(currentEdge){const p=pos(currentEdge,xp.t);centerInside=Math.hypot(p.x,p.y)<=41;}
  $('[data-count]',page).textContent=graph.nodes.length-1;$('[data-links]',page).textContent=graph.edges.length;
@@ -73,11 +73,50 @@ function nearest(e,x,y){
  for(let i=0;i<10;i++){const t=left+(right-left)*i/9,p=pos(e,t),d=(p.x-x)**2+(p.y-y)**2;if(d<best.d)best={d,t}}
  return best;
 }
+// Follow the existing child-to-parent connections, never a shortcut through other branches.
+function returnRoute(edge,t){
+ if(!edge)return [];
+ const route=[],seen=new Set();
+ let e=edge,end=Math.max(0,Math.min(1,t));
+ while(e&&!seen.has(e.id)&&route.length<46){
+  seen.add(e.id);route.push({e,t:end});
+  if(e.a==='centre')break;
+  e=parentEdges.get(e.a);end=1;
+ }
+ return route[route.length-1]?.e.a==='centre'?route:[];
+}
+function drawReturnGuidance(){
+ const hint=$('[data-return-hint]',page),edge=edges.get(xp.edge);
+ const p=edge?pos(edge,xp.t):null,away=!!p&&Math.hypot(p.x,p.y)>41;
+ const route=away?returnRoute(edge,xp.t):[];
+ if(hint)hint.hidden=!route.length;
+ if(!route.length)return '';
+ let html='<g data-return-guide="1" pointer-events="none" aria-hidden="true">';
+ for(const {e,t} of route){
+  if(t<=.001)continue;
+  const a=pos(e,0),b=pos(e,t),length=Math.hypot(b.x-a.x,b.y-a.y);
+  if(length<1)continue;
+  const points=Array.from({length:17},(_,i)=>{const p=pos(e,t*i/16);return p.x+','+p.y}).join(' ');
+  html+='<polyline points="'+points+'" fill="none" stroke="#ffd48a" stroke-width="5" stroke-linecap="round" opacity=".45"/>';
+  const startPadding=e.a==='centre'?47:31,endPadding=t<.999?20:31;
+  if(length<=startPadding+endPadding)continue;
+  const count=Math.min(4,Math.max(1,Math.ceil((length-startPadding-endPadding)*camera.z/95)));
+  const size=Math.max(9,Math.min(24,13/camera.z));
+  for(let i=0;i<count;i++){
+   const u=t*(startPadding+(length-startPadding-endPadding)*(i+.5)/count)/length;
+   const p=pos(e,u),before=pos(e,Math.max(0,u-.008)),after=pos(e,Math.min(t,u+.008));
+   const angle=Math.atan2(before.y-after.y,before.x-after.x)*180/Math.PI;
+   html+='<g data-return-arrow="1" transform="translate('+p.x+' '+p.y+') rotate('+angle+') scale('+size/13+')"><path d="M -7 -7 L 1 0 L -7 7 M 1 -7 L 9 0 L 1 7" fill="none" stroke="#171e35" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M -7 -7 L 1 0 L -7 7 M 1 -7 L 9 0 L 1 7" fill="none" stroke="#ffdb92" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  }
+ }
+ return html+'</g>';
+}
 function draw(){
  if(!svg)return;svg.setAttribute('viewBox','0 0 '+w()+' '+h());
- if(!graph.nodes.length){layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
+ if(!graph.nodes.length){const hint=$('[data-return-hint]',page);if(hint)hint.hidden=true;layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
  let html='<g transform="translate('+camera.x+' '+camera.y+') scale('+camera.z+')">';
  for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity=".8" fill="none"/>';
+ html+=drawReturnGuidance();
  graph.nodes.forEach((n,i)=>{
   const r=n.center?41:26,lab=n.label.length>17?n.label.slice(0,16)+'…':n.label;
   html+='<g data-node="'+i+'" role="button" tabindex="0" style="cursor:pointer" aria-label="'+esc(n.label)+'"><circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+9)+'" fill="'+n.color+'" opacity=".1"/>'+
@@ -267,6 +306,8 @@ function install(){
  '#page-synapse svg{width:100%;height:100%;display:block;touch-action:none;position:relative;z-index:2;cursor:grab}',
  '#page-synapse .syn-panel{position:absolute;z-index:3;bottom:12px;right:12px;max-height:58%;overflow:auto;background:#14213af2;border:1px solid #58658e;border-radius:14px;padding:15px;width:min(320px,calc(100% - 24px));box-shadow:0 14px 35px #0008}',
  '#page-synapse .syn-panel[hidden]{display:none}',
+ '#page-synapse .syn-return-hint{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 20px);width:max-content;padding:7px 12px;border:1px solid #a78345;border-radius:12px;background:#101a30ed;color:#ffdb92;font-size:12px;text-align:center;pointer-events:none}',
+ '#page-synapse .syn-return-hint[hidden]{display:none}',
  '#page-synapse .syn-panel h3{margin:0 0 8px;color:#fff;font-size:16px}',
  '#page-synapse .syn-panel p{margin:0 0 8px;color:#dfe7fa;font-size:12px;white-space:pre-wrap}',
  '#page-synapse .syn-panel a{display:block;color:#bde3ff;overflow-wrap:anywhere;margin:8px 0}',
@@ -286,7 +327,7 @@ function install(){
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
  '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
- '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><aside class="syn-panel" hidden></aside></div>'+
+ '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
  const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
