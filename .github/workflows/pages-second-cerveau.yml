@@ -71,6 +71,8 @@ jobs:
           grep -Fq 'synNebulaDrift' public/synapse-entry.js
           grep -Fq 'synStarsDrift' public/synapse-entry.js
           grep -Fq 'syn-motion-paused' public/synapse-entry.js
+          grep -Fq 'updateCenterSound(d)' public/synapse-entry.js
+          grep -Fq 'center-sound' public/synapse-entry.js
           grep -Fq 'des biens matériels, du statut social' public/synapse-entry.js
           grep -Fq 'synapse-entry.js' public/index.html
           grep -Fq 'data-do="fullscreen"' public/synapse-entry.js
