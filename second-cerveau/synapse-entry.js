@@ -459,7 +459,7 @@ function syncAttentionDisplay(active){
  if(detail&&detail.textContent!==meaning)detail.textContent=meaning;
 }
 function draw(){
- if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();syncMissionPanel(active);syncSkillPanel(active);syncMissionHud(active);svg.setAttribute('viewBox','0 0 '+w()+' '+h());
+ if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();syncMissionPanel(active);syncSkillPanel(active);syncMissionHud(active);syncWorship();svg.setAttribute('viewBox','0 0 '+w()+' '+h());
  if(!graph.nodes.length){const hint=$('[data-return-hint]',page);if(hint)hint.hidden=true;layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
  let html='<g transform="translate('+camera.x+' '+camera.y+') scale('+camera.z+')">';
  for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity="'+(e.id===xp.edge?'.85':'.3')+'" fill="none"/>';
@@ -516,13 +516,84 @@ function flushCenterClick(){
   osc.onended=()=>{osc.disconnect();gain.disconnect()};osc.start(t);osc.stop(t+.08);
  }catch{}
 }
+
+/* Original, quiet instrumental worship ambience. No recordings or external streams.
+ * Plays only while the actual marble is inside the visible centre. */
+const WORSHIP_PREF='second-brain-synapse-worship-v1';
+let worshipEnabled=true,worshipVolume=.30,worshipBus=null,worshipTimer=null,worshipNext=0,worshipChord=0;
+const WORSHIP_CHORDS=[[48,55,60,64,67],[45,52,57,60,64],[41,48,57,60,65],[43,50,55,62,67],[48,55,62,64,67],[40,52,55,59,64],[41,48,53,60,69],[43,50,55,60,62]];
+function loadWorship(){
+ try{const v=JSON.parse(localStorage.getItem(WORSHIP_PREF)||'null');if(v){worshipEnabled=v.enabled!==false;if(Number.isFinite(v.volume))worshipVolume=Math.max(0,Math.min(1,v.volume))}}catch{}
+}
+function saveWorship(){try{localStorage.setItem(WORSHIP_PREF,JSON.stringify({enabled:worshipEnabled,volume:worshipVolume}))}catch{}}
+function worshipAtCentre(){return !!page?.classList.contains('active')&&!document.hidden&&isBibleCanvasUnlocked(edges.get(xp.edge),xp.t,nodes)}
+function shouldPlayWorship(enabled,volume,visible,inside,running){return enabled&&volume>0&&visible&&inside&&running}
+function worshipAllowed(){return shouldPlayWorship(worshipEnabled,worshipVolume,!!page?.classList.contains('active')&&!document.hidden,worshipAtCentre(),centerAudio?.state==='running')}
+function worshipGain(target,bus=worshipBus){
+ if(!bus||!centerAudio)return;
+ const t=centerAudio.currentTime,g=bus.gain;
+ if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}
+ g.linearRampToValueAtTime(target,t+.55);
+}
+function worshipVoice(bus,note,at,duration,amplitude,pad=false){
+ const ctx=centerAudio;if(!ctx||!bus)return;
+ const oscillator=ctx.createOscillator(),env=ctx.createGain();
+ oscillator.type=pad?'sine':'triangle';
+ oscillator.frequency.value=440*Math.pow(2,(note-69)/12);
+ const attack=pad?1.8:.035,tail=pad?1.6:Math.min(1.5,duration*.8),peak=at+attack,end=at+duration;
+ env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(amplitude,peak);
+ env.gain.setTargetAtTime(amplitude*.18,peak,pad?2.5:.30);
+ env.gain.setTargetAtTime(0,Math.max(peak,end-tail),tail/4);
+ oscillator.connect(env);env.connect(bus);
+ oscillator.onended=()=>{oscillator.disconnect();env.disconnect()};
+ oscillator.start(at);oscillator.stop(end+.1);
+}
+function scheduleWorship(){
+ if(!worshipAllowed()){stopWorship();syncWorshipControls();return}
+ const t=centerAudio.currentTime;
+ if(worshipNext<t-.1)worshipNext=t+.06;
+ while(worshipNext<t+.3){
+  const chord=WORSHIP_CHORDS[worshipChord%WORSHIP_CHORDS.length],at=worshipNext;
+  chord.slice(0,4).forEach((n,i)=>worshipVoice(worshipBus,n,at,6.8,i===0?.075:.042,true));
+  const pattern=[chord[1]+12,chord[3]+12,chord[4]+12,chord[2]+12,chord[3]+12];
+  pattern.forEach((n,i)=>worshipVoice(worshipBus,n,at+.45+i*1.25,2.3,i===2?.09:.065));
+  worshipNext+=7.2;worshipChord++;
+ }
+}
+function startWorship(){
+ if(worshipBus||!worshipAllowed())return;
+ try{
+  worshipBus=centerAudio.createGain();worshipBus.gain.value=0;worshipBus.connect(centerAudio.destination);
+  worshipGain(worshipVolume*.55);worshipNext=centerAudio.currentTime+.07;worshipChord=0;
+  scheduleWorship();worshipTimer=setInterval(scheduleWorship,240);
+ }catch{stopWorship()}
+}
+function stopWorship(){
+ if(worshipTimer!==null){clearInterval(worshipTimer);worshipTimer=null}
+ if(!worshipBus)return;
+ const old=worshipBus;worshipBus=null;
+ try{worshipGain(0,old);setTimeout(()=>{try{old.disconnect()}catch{}},650)}catch{try{old.disconnect()}catch{}}
+}
+function syncWorshipControls(){
+ if(!page)return;
+ const toggle=page.querySelector('[data-worship-toggle]'),label=page.querySelector('[data-worship-state]');
+ const name=worshipEnabled?'Musique worship : active':'Musique worship : coupée';
+ if(toggle&&toggle.textContent!==name){toggle.textContent=name;toggle.setAttribute('aria-pressed',String(worshipEnabled))}
+ const statusText=!worshipEnabled?'Désactivée':!worshipVolume?'Volume coupé':!worshipAtCentre()?'En attente de la bulle Jéhovah':centerAudio?.state!=='running'?'Touche la carte pour autoriser le son':worshipBus?'♫ Ambiance instrumentale en cours':'En attente du son';
+ if(label&&label.textContent!==statusText)label.textContent=statusText;
+}
+function syncWorship(){if(worshipAllowed())startWorship();else stopWorship();syncWorshipControls()}
+
 function prepareCenterAudio(){
- if(!centerSoundEnabled)return;
+ if(!centerSoundEnabled&&!worshipEnabled)return;
  try{
   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
-  if(!centerAudio||centerAudio.state==='closed')centerAudio=new Audio();
-  if(centerAudio.state!=='running')centerAudio.resume().then(flushCenterClick).catch(()=>{});
-  else flushCenterClick();
+  if(!centerAudio||centerAudio.state==='closed'){
+   centerAudio=new Audio();centerAudio.addEventListener('statechange',syncWorship);
+  }
+  const ready=()=>{flushCenterClick();syncWorship()};
+  if(centerAudio.state!=='running')centerAudio.resume().then(ready).catch(syncWorshipControls);
+  else ready();
  }catch{}
 }
 function updateCenterSound(d){
@@ -724,6 +795,11 @@ function install(){
  '#page-synapse .syn-bubble-form label{display:block;margin:8px 0;color:#e5e9fa;font-size:13px;font-weight:600}',
  '#page-synapse .syn-bubble-form input,#page-synapse .syn-bubble-form textarea{display:block;box-sizing:border-box;width:100%;max-width:none;min-width:0;margin-top:4px;background:#101b35;color:#fff;border:1px solid #425579;border-radius:8px;padding:9px;font:inherit;font-size:16px}',
  '#page-synapse .syn-bubble-form textarea{resize:vertical;min-height:80px}',
+ '#page-synapse .syn-worship{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 10px;margin:0 0 8px;border:1px solid #7b6745;background:#272536;border-radius:12px;font-size:12px;color:#ffe0a4;flex:0 0 auto}',
+ '#page-synapse .syn-worship button{font-size:12px;background:#393244;border-color:#9f885b}',
+ '#page-synapse .syn-worship label{display:flex;gap:6px;align-items:center}',
+ '#page-synapse .syn-worship input[type="range"]{width:86px;min-width:0;max-width:110px;padding:0;accent-color:#ffd48a}',
+ '#page-synapse .syn-worship [data-worship-state]{font-size:11px}',
  '#page-synapse .syn-mission-hud{display:flex;flex-wrap:wrap;gap:7px;align-items:center;flex:0 0 auto;padding:8px 10px;margin:0 0 8px;border-radius:12px;border:1px solid #427c70;background:#152c32;color:#d0f6e7;font-size:12px}',
  '#page-synapse .syn-mission-hud button{background:#206452;border-color:#7ee2b8;color:#fff;font-weight:800;white-space:nowrap;min-height:40px}',
  '#page-synapse .syn-mission-hud strong{display:block;color:#b7efda;font-size:12px;margin-bottom:2px}',
@@ -770,6 +846,7 @@ function install(){
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
  '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><button type="button" data-do="skills">✦ Compétences</button><button type="button" data-do="skill-report">▤ Bilan</button><div><strong>Mode jeu vidéo · Missions &amp; compétences</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
+ '<div class="syn-worship"><button type="button" data-worship-toggle aria-pressed="true">Musique worship : active</button><label>Volume <input type="range" data-worship-volume min="0" max="100" value="30" aria-label="Volume de la musique worship"></label><span data-worship-state aria-live="polite">En attente de la bulle Jéhovah</span></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -790,7 +867,17 @@ function install(){
   soundButton.textContent=centerSoundEnabled?'Son du centre : actif':'Son du centre : coupé';
   if(centerSoundEnabled)prepareCenterAudio();
  });
- loadXp();loadMissions();loadSkills();
+ loadXp();loadMissions();loadSkills();loadWorship();
+ const musicToggle=page.querySelector('[data-worship-toggle]'),musicVolume=page.querySelector('[data-worship-volume]');
+ musicVolume.value=String(Math.round(worshipVolume*100));syncWorshipControls();
+ musicToggle.addEventListener('click',()=>{worshipEnabled=!worshipEnabled;saveWorship();if(worshipEnabled)prepareCenterAudio();syncWorship()});
+ musicVolume.addEventListener('input',()=>{worshipVolume=Number(musicVolume.value)/100;saveWorship();if(worshipVolume>0&&worshipEnabled)prepareCenterAudio();syncWorship();if(worshipBus)worshipGain(worshipVolume*.55)});
+ page.addEventListener('pointerdown',()=>{if(worshipEnabled)prepareCenterAudio()},{passive:true});
+ page.addEventListener('keydown',()=>{if(worshipEnabled)prepareCenterAudio()});
+ document.addEventListener('visibilitychange',syncWorship);
+ window.addEventListener('pagehide',stopWorship);
+ window.addEventListener('pageshow',syncWorship);
+ new MutationObserver(syncWorship).observe(page,{attributes:true,attributeFilter:['class']});
  document.addEventListener('click',guardBibleCanvasNavigation,true);
  const biblePage=$('#page-bible-canvas');
  if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
