@@ -44,7 +44,7 @@ function syncMissionPanel(active){
  const enabled=!!active&&!active.center&&active.id===section.dataset.missions;
  const label=$('[data-mission-focus]',section);
  if(label){const text=enabled?'Bulle active : tu peux valider tes missions.':'Amène la bille Moi dans cette bulle pour valider une mission.';if(label.textContent!==text)label.textContent=text;}
- for(const button of $('[data-mission-validate]',section))button.disabled=!enabled||!missionStorageOK;
+ for(const button of section.querySelectorAll('[data-mission-validate]'))button.disabled=!enabled||!missionStorageOK;
 }
 function pulseMission(){
  if(!stage||stage.classList.contains('syn-motion-paused')||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -136,6 +136,170 @@ function renderMissions(n){
   inspect(nodes.get(n.id)||n);msg('Mission enregistrée. Le critère de réussite guidera ta progression.');
  });
  missionElement('p','Les XP reflètent les missions déclarées accomplies, pas une mesure automatique de maîtrise ni de spiritualité.',section);
+}
+
+
+/* Competence paths: evidence, self-assessment, autonomy and spaced recall.
+ * Separate local store; no modification of the existing mind map or mission history. */
+const SKILL_STORE='second-brain-synapse-skills-v1';
+const SKILL_LEVELS=['Découverte','Compréhension','Application','Maîtrise'];
+const SKILL_CRITERIA=['Identifier le sujet et expliquer sa définition avec ses mots.','Expliquer les mécanismes, distinguer les notions et donner un exemple.','Résoudre un cas concret, justifier les choix et vérifier le résultat.','Réussir un nouveau défi sans aide, expliquer les erreurs possibles et transférer la compétence.'];
+const SKILL_METHODS=['Rappel actif','Explication orale / Feynman','Exercice pratique','Simulation / étude de cas','Lecture et synthèse'];
+let skillData=Object.create(null),skillStorageOK=true;
+function loadSkills(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(SKILL_STORE)||'{}');
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('invalid store');
+  skillData=Object.create(null);skillStorageOK=true;
+  for(const [key,items] of Object.entries(raw)){
+   if(!key.startsWith('b:')||!Array.isArray(items))continue;
+   skillData[key]=items.filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&Array.isArray(x.attempts)).map(x=>({id:x.id,title:x.title,purpose:String(x.purpose||''),criteria:Array.from({length:4},(_,i)=>String(x.criteria?.[i]||SKILL_CRITERIA[i])),createdAt:String(x.createdAt||''),attempts:x.attempts.filter(a=>a&&Number.isInteger(a.level)&&a.level>=0&&a.level<4&&typeof a.at==='string'&&Number.isFinite(a.score)&&a.score>=0&&a.score<=100&&['passed','retry'].includes(a.result)).map(a=>({...a,review:a.review===true}))}));
+  }
+ }catch{skillStorageOK=false;msg('Compétences : sauvegarde illisible, écriture suspendue.')}
+}
+function saveSkills(){if(!skillStorageOK)return false;try{localStorage.setItem(SKILL_STORE,JSON.stringify(skillData));return true}catch{msg('Impossible de sauvegarder les compétences.');return false}}
+function skills(n){return !n||n.center?[]:skillData[missionKey(n)]||[]}
+function skillStage(k){
+ let level=0;
+ for(let i=0;i<4;i++){
+  if(!k.attempts.some(a=>!a.review&&a.level===i&&a.result==='passed'))break;
+  level++;
+ }
+ return level;
+}
+function skillReview(k,now=Date.now()){
+ if(skillStage(k)===0)return null;
+ const last=k.attempts.filter(a=>a.result==='passed').slice().sort((a,b)=>b.at.localeCompare(a.at))[0];
+ if(!last)return null;
+ const due=Date.parse(last.at)+3*86400000;
+ return Number.isFinite(due)?{due,ready:now>=due,level:Math.max(0,skillStage(k)-1)}:null;
+}
+function skillFeedback(a){
+ if(a.result!=='passed')return a.challenge==='hard'?'Fractionne le problème en deux, revois un exemple puis réessaie.':'Repère l’erreur, reformule le principe et tente un nouvel exemple.';
+ if(a.challenge==='easy')return 'Augmente la complexité ou essaie un contexte différent, sans tes notes.';
+ if(a.challenge==='hard')return 'Consolide cet acquis avec un exercice similaire avant de poursuivre.';
+ return 'Garde ta méthode ; essaie maintenant un défi de niveau suivant, ou une révision différée.';
+}
+function skillPass(level,score,autonomy,criterion){return criterion&&score>=80&&(level!==3||autonomy==='alone')}
+function skillMetrics(items){
+ const attempts=items.flatMap(k=>k.attempts),regular=attempts.filter(a=>!a.review),reviews=attempts.filter(a=>a.review);
+ const passed=regular.filter(a=>a.result==='passed'),alone=passed.filter(a=>a.autonomy==='alone');
+ return {skills:items.length,mastered:items.filter(k=>skillStage(k)===4).length,attempts:regular.length,mean:regular.length?Math.round(regular.reduce((v,a)=>v+a.score,0)/regular.length):null,autonomy:passed.length?Math.round(alone.length/passed.length*100):null,reviews:reviews.length,retained:reviews.length?Math.round(reviews.filter(a=>a.result==='passed').length/reviews.length*100):null,minutes:attempts.reduce((v,a)=>v+(Number(a.minutes)||0),0)};
+}
+function skillButton(parent,text,onClick){const b=missionElement('button',text,parent);b.type='button';b.onclick=onClick;return b}
+function syncSkillPanel(active){
+ const section=panel&&!panel.hidden?panel.querySelector('[data-skills]'):null;if(!section)return;
+ const enabled=!!active&&!active.center&&active.id===section.dataset.skills&&skillStorageOK;
+ const hint=section.querySelector('[data-skill-focus]');
+ if(hint)hint.textContent=enabled?'Bulle active : tu peux enregistrer tes résultats.':'Déplace la bille Moi dans cette bulle pour enregistrer un résultat.';
+ section.querySelectorAll('[data-skill-submit]').forEach(b=>b.disabled=!enabled);
+}
+function openSkills(){
+ const active=attentionNode(edges.get(xp.edge),xp.t,nodes),selected=nodes.get(chosen);
+ if(active&&!active.center){inspect(active,'skills');return}
+ if(selected&&!selected.center){inspect(selected,'skills');return}
+ chosen=null;panel.replaceChildren();missionElement('h3','Arbres de compétences',panel);
+ skillButton(panel,'Fermer',()=>{panel.hidden=true;draw()});
+ missionElement('p','Choisis la bulle dans laquelle tu souhaites développer une compétence.',panel);
+ const list=missionElement('div',null,panel);list.className='syn-mission-chooser';
+ for(const n of graph.nodes.filter(n=>!n.center)){const m=skillMetrics(skills(n));skillButton(list,n.label+' · '+m.mastered+'/'+m.skills+' maîtrisées',()=>inspect(n,'skills'))}
+ if(!graph.nodes.some(n=>!n.center))missionElement('p','Crée ou charge une bulle dans ta carte pour commencer.',panel);
+ panel.hidden=false;panel.scrollTop=0;
+}
+function skillMetricRow(parent,name,value){
+ const row=missionElement('div',null,parent);row.className='syn-skill-metric';missionElement('span',name,row);missionElement('strong',String(value),row);
+}
+function openSkillReport(){
+ chosen=null;panel.replaceChildren();missionElement('h3','Bilan des apprentissages',panel);skillButton(panel,'Fermer',()=>{panel.hidden=true;draw()});
+ const section=missionElement('section',null,panel);section.className='syn-missions syn-skills';
+ const all=graph.nodes.filter(n=>!n.center).flatMap(n=>skills(n)),m=skillMetrics(all);
+ const ms=graph.nodes.filter(n=>!n.center).map(n=>missionStats(n));
+ skillMetricRow(section,'Missions accomplies',ms.reduce((v,x)=>v+x.done,0)+' / '+ms.reduce((v,x)=>v+x.total,0));
+ skillMetricRow(section,'Compétences maîtrisées (déclarées)',m.mastered+' / '+m.skills);
+ skillMetricRow(section,'Tentatives',m.attempts);
+ skillMetricRow(section,'Score moyen déclaré',m.mean===null?'—':m.mean+' %');
+ skillMetricRow(section,'Réussites sans aide',m.autonomy===null?'—':m.autonomy+' %');
+ skillMetricRow(section,'Rétention (révisions)',m.retained===null?'—':m.retained+' % · '+m.reviews+' tests');
+ skillMetricRow(section,'Temps déclaré',m.minutes+' min');
+ const due=all.filter(k=>skillReview(k)?.ready).length;
+ skillMetricRow(section,'Révisions suggérées à J+3',due);
+ missionElement('p','Ces chiffres reposent sur tes propres évaluations. Ils ne sont pas une note de cours ni une mesure spirituelle. Aucune pénalité de repos.',section);
+ const back=skillButton(section,'Choisir une compétence',openSkills);panel.hidden=false;panel.scrollTop=0;back.focus();
+}
+function renderSkillAttempt(parent,n,k,level,review=false){
+ const details=missionElement('details',null,parent);details.open=!review;
+ missionElement('summary',review?'Révision sans notes':'Préparer et évaluer le défi',details);
+ const form=missionElement('form',null,details);form.className='syn-bubble-form';
+ missionElement('p','Critère : '+k.criteria[level],form);
+ const method=missionField(form,'Méthode','select');missionSelect(method,SKILL_METHODS.map(v=>[v,v]));
+ const task=missionField(form,'Défi concret choisi','textarea','Ex. Expliquer le concept à voix haute sans mes notes.');
+ const evidence=missionField(form,'Résultat / preuve','textarea','Ex. 4/5 réponses correctes ; voici ce qui m’a posé problème.');
+ const score=missionField(form,'Score estimé (0 à 100)','input');score.type='number';score.min='0';score.max='100';score.step='1';score.placeholder='80';
+ const minutes=missionField(form,'Temps consacré en minutes (facultatif)','input');minutes.type='number';minutes.min='0';minutes.max='1440';minutes.required=false;
+ const autonomy=missionField(form,'Autonomie','select');missionSelect(autonomy,[['guided','Avec aide / notes'],['partial','Avec un peu d’aide'],['alone','Sans aide ni notes']]);
+ const challenge=missionField(form,'Difficulté ressentie','select');missionSelect(challenge,[['balanced','Adaptée'],['easy','Trop facile'],['hard','Trop difficile']]);
+ const criterion=missionField(form,'Critère de réussite atteint ?','select');missionSelect(criterion,[['no','Pas encore'],['yes','Oui, d’après ma vérification']]);
+ const feedback=missionField(form,'Ce qui a marché / à améliorer','textarea','Décris une réussite, une erreur et la prochaine action.');
+ const control=missionElement('button','Enregistrer le résultat',form);control.type='submit';control.dataset.skillSubmit='1';
+ const error=missionElement('p','',form);error.setAttribute('role','alert');
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!missionActive(n)){error.textContent='Amène la bille Moi dans cette bulle.';return}
+  if(!review&&skillStage(k)!==level){error.textContent='Le niveau a changé. Actualise le panneau.';return}
+  if(review&&!skillReview(k)?.ready){error.textContent='La prochaine révision J+3 n’est pas encore proposée.';return}
+  const value=Number(score.value);
+  if(!score.value||!Number.isFinite(value)||value<0||value>100||![task,evidence,feedback].every(x=>x.value.trim())){error.textContent='Complète le défi, le résultat, le score et le bilan.';return}
+  const passed=skillPass(level,value,autonomy.value,criterion.value==='yes');
+  const attempt={level,review,at:new Date().toISOString(),method:method.value,task:task.value.trim(),evidence:evidence.value.trim(),score:value,minutes:Math.min(1440,Math.max(0,Number(minutes.value)||0)),autonomy:autonomy.value,challenge:challenge.value,reflection:feedback.value.trim(),result:passed?'passed':'retry'};
+  k.attempts.push(attempt);
+  if(!saveSkills()){k.attempts.pop();error.textContent='Résultat non enregistré.';return}
+  inspect(nodes.get(n.id)||n,'skills');
+  if(passed)pulseMission();
+  msg((passed?'Étape validée selon ton évaluation. ':'Entraînement enregistré sans pénalité. ')+skillFeedback(attempt));
+ });
+}
+function renderSkills(n){
+ if(!n||n.center)return;
+ const section=missionElement('section',null,panel);section.className='syn-missions syn-skills';section.dataset.skills=n.id;
+ missionElement('h4','Arbre de compétences',section);
+ missionElement('p','Découvrir → comprendre → appliquer → maîtriser. Les étapes sont validées par tes résultats, pas par le temps passé.',section);
+ missionElement('p','',section).dataset.skillFocus='1';
+ const items=skills(n);
+ for(const k of items){
+  const item=missionElement('article',null,section);item.className='syn-mission-item';
+  missionElement('strong',k.title,item);missionElement('p',k.purpose,item);
+  const level=skillStage(k);
+  const path=missionElement('div',null,item);path.className='syn-skill-path';
+  for(let i=0;i<4;i++){
+   const step=missionElement('div',null,path);step.className='syn-skill-step';step.dataset.state=i<level?'passed':i===level?'current':'later';
+   missionElement('strong',(i<level?'✓ ':i===level?'→ ':'○ ')+SKILL_LEVELS[i],step);missionElement('p',k.criteria[i],step);
+  }
+  const last=k.attempts[k.attempts.length-1];
+  if(last){missionElement('p','Dernier résultat : '+last.score+' % · '+(last.result==='passed'?'validé':'à retravailler')+' · '+last.reflection,item);missionElement('p','Conseil : '+skillFeedback(last),item)}
+  if(level<4)renderSkillAttempt(item,n,k,level);
+  else missionElement('p','Parcours terminé selon tes critères. Vérifie la rétention sur un nouveau défi.',item);
+  const review=skillReview(k);
+  if(review){missionElement('p',review.ready?'Révision J+3 disponible : vérifie ce que tu retiens.':'Prochaine révision suggérée : '+new Date(review.due).toLocaleDateString('fr-CA'),item);if(review.ready)renderSkillAttempt(item,n,k,review.level,true)}
+  if(k.attempts.length){
+   const history=missionElement('details',null,item);missionElement('summary','Historique des essais ('+k.attempts.length+')',history);
+   for(const a of k.attempts.slice().reverse()){missionElement('p',new Date(a.at).toLocaleDateString('fr-CA')+' · '+(a.review?'Révision':SKILL_LEVELS[a.level])+' · '+a.score+' %\n'+a.task+'\n'+a.evidence+'\n'+a.reflection,history)}
+  }
+ }
+ const details=missionElement('details',null,section);details.open=!items.length;missionElement('summary','＋ Nouvelle compétence',details);
+ const form=missionElement('form',null,details);form.className='syn-bubble-form';
+ const title=missionField(form,'Compétence','input','Ex. Segmentation du marché');
+ const purpose=missionField(form,'Pourquoi la développer ?','textarea','Ex. Être capable de défendre mes décisions.');
+ const criteria=SKILL_CRITERIA.map((v,i)=>{const f=missionField(form,'Critère – '+SKILL_LEVELS[i],'textarea');f.value=v;return f});
+ const add=missionElement('button','Créer le parcours',form);add.type='submit';add.disabled=!skillStorageOK;
+ const error=missionElement('p','',form);error.setAttribute('role','alert');
+ form.addEventListener('submit',event=>{
+  event.preventDefault();if(![title,purpose,...criteria].every(f=>f.value.trim()))return;
+  const key=missionKey(n),prev=skillData[key]||[],id=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  skillData[key]=[...prev,{id,title:title.value.trim(),purpose:purpose.value.trim(),criteria:criteria.map(f=>f.value.trim()),createdAt:new Date().toISOString(),attempts:[]}];
+  if(!saveSkills()){skillData[key]=prev;error.textContent='Parcours non sauvegardé.';return}
+  inspect(nodes.get(n.id)||n,'skills');msg('Compétence créée. Commence par un défi de découverte.');
+ });
+ missionElement('p','Règle initiale, ajustable par le projet : critère atteint et score déclaré ≥80 %. La maîtrise demande une démonstration sans aide. Aucun XP spirituel.',section);
 }
 
 function tree(){
@@ -295,7 +459,7 @@ function syncAttentionDisplay(active){
  if(detail&&detail.textContent!==meaning)detail.textContent=meaning;
 }
 function draw(){
- if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();syncMissionPanel(active);syncMissionHud(active);svg.setAttribute('viewBox','0 0 '+w()+' '+h());
+ if(!svg)return;const active=attentionNode(edges.get(xp.edge),xp.t,nodes);syncAttentionDisplay(active);syncBibleCanvasAccess();syncMissionPanel(active);syncSkillPanel(active);syncMissionHud(active);svg.setAttribute('viewBox','0 0 '+w()+' '+h());
  if(!graph.nodes.length){const hint=$('[data-return-hint]',page);if(hint)hint.hidden=true;layer.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="#bbcae8">Aucune carte disponible</text>';return}
  let html='<g transform="translate('+camera.x+' '+camera.y+') scale('+camera.z+')">';
  for(const e of graph.edges)html+='<path d="'+path(e)+'" stroke="'+e.color+'" stroke-width="2.8" stroke-linecap="round" opacity="'+(e.id===xp.edge?'.85':'.3')+'" fill="none"/>';
@@ -306,6 +470,8 @@ function draw(){
   html+='<g data-node="'+i+'"'+(focused?' data-active-focus="1"':'')+' role="button" tabindex="0" opacity="'+opacity+'" style="cursor:pointer" aria-label="'+esc(n.label)+(focused?' — attention actuelle':'')+'">';
   if(focused)html+='<circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+15)+'" fill="'+color+'" opacity=".17"/><circle cx="'+n.x+'" cy="'+n.y+'" r="'+(r+7)+'" fill="none" stroke="'+color+'" stroke-width="1.5" opacity=".7"/>';
   const stats=missionStats(n);
+  const ks=skills(n), mastered=ks.filter(k=>skillStage(k)===4).length;
+  if(!n.center&&ks.length)html+='<text data-skill-count="1" x="'+n.x+'" y="'+(n.y-r-10)+'" fill="#b7a5ff" text-anchor="middle" font-size="9">'+mastered+'/'+ks.length+' comp.</text>';
   if(!n.center&&stats.total){
    const perimeter=2*Math.PI*(r+5);
    html+='<circle data-mission-ring="1" cx="'+n.x+'" cy="'+n.y+'" r="'+(r+5)+'" fill="none" stroke="#68809d" stroke-width="3" opacity=".65"/>';
@@ -436,14 +602,19 @@ function inspect(n,showMissions=false){
  if(n.link){try{const url=new URL(n.link);if(['http:','https:'].includes(url.protocol)){const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Ouvrir le lien associé';panel.append(a)}}catch{}}
  if(n.center){const bible=document.createElement('button');bible.type='button';bible.dataset.do='bible-canvas';panel.append(bible)}
  if(!n.center&&n.sourceId!=null){const edit=document.createElement('button');edit.type='button';edit.textContent='Modifier le sujet / description';edit.onclick=()=>editBubble(n);panel.append(edit)}
- if(!n.center)renderMissions(n);
+ if(!n.center){
+  const switcher=missionElement('div',null,panel);switcher.className='syn-skill-tabs';
+  skillButton(switcher,'🎯 Missions',()=>inspect(n,true));
+  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));
+  if(showMissions==='skills')renderSkills(n);else renderMissions(n);
+ }
  const add=document.createElement('button');add.type='button';add.textContent=n.center?'+ Ajouter une bulle':'+ Ajouter une sous-bulle';add.onclick=()=>editBubble(n,true);panel.append(add);
  const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;chosen=null;draw()};panel.append(close);
  panel.hidden=false;draw();panel.scrollTop=0;
- if(showMissions){const missions=$('[data-missions]',panel);if(missions){missions.scrollIntoView({block:'nearest'});const details=$('details:last-of-type',missions);if(details&&!$('.syn-mission-item',missions).length)details.open=true;}}
+ if(showMissions){const section=panel.querySelector(showMissions==='skills'?'[data-skills]':'[data-missions]');if(section){panel.scrollTop=Math.max(0,section.offsetTop-panel.offsetTop-8)}}
 }
 function exportXp(){
- const b=new Blob([JSON.stringify({version:2,type:'synapse-progression',progress:xp,missions:missionData,missionXP:missionPoints(),exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+ const b=new Blob([JSON.stringify({version:3,type:'synapse-progression',progress:xp,missions:missionData,skills:skillData,missionXP:missionPoints(),exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='synapse-progression.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
@@ -553,13 +724,23 @@ function install(){
  '#page-synapse .syn-bubble-form label{display:block;margin:8px 0;color:#e5e9fa;font-size:13px;font-weight:600}',
  '#page-synapse .syn-bubble-form input,#page-synapse .syn-bubble-form textarea{display:block;box-sizing:border-box;width:100%;max-width:none;min-width:0;margin-top:4px;background:#101b35;color:#fff;border:1px solid #425579;border-radius:8px;padding:9px;font:inherit;font-size:16px}',
  '#page-synapse .syn-bubble-form textarea{resize:vertical;min-height:80px}',
- '#page-synapse .syn-mission-hud{display:flex;gap:9px;align-items:center;flex:0 0 auto;padding:8px 10px;margin:0 0 8px;border-radius:12px;border:1px solid #427c70;background:#152c32;color:#d0f6e7;font-size:12px}',
+ '#page-synapse .syn-mission-hud{display:flex;flex-wrap:wrap;gap:7px;align-items:center;flex:0 0 auto;padding:8px 10px;margin:0 0 8px;border-radius:12px;border:1px solid #427c70;background:#152c32;color:#d0f6e7;font-size:12px}',
  '#page-synapse .syn-mission-hud button{background:#206452;border-color:#7ee2b8;color:#fff;font-weight:800;white-space:nowrap;min-height:40px}',
  '#page-synapse .syn-mission-hud strong{display:block;color:#b7efda;font-size:12px;margin-bottom:2px}',
  '#page-synapse .syn-panel-close{float:right;margin:0 0 7px 7px!important;font-size:12px}',
  '#page-synapse .syn-mission-chooser{display:grid;gap:5px;clear:both}',
  '#page-synapse .syn-mission-chooser button{text-align:left;margin:0}',
  '#page-synapse .syn-panel:has([data-missions]),#page-synapse .syn-panel:has(.syn-mission-chooser){max-height:85%;width:min(390px,calc(100% - 24px));overscroll-behavior:contain}',
+ '#page-synapse .syn-skill-tabs{display:flex;gap:5px;clear:both;margin:6px 0}',
+ '#page-synapse .syn-panel:has(.syn-skills){max-height:88%;width:min(430px,calc(100% - 24px));overscroll-behavior:contain}',
+ '#page-synapse .syn-skill-path{display:grid;gap:4px;margin:8px 0}',
+ '#page-synapse .syn-skill-step{border-left:3px solid #516079;background:#172139;padding:7px 9px;border-radius:4px}',
+ '#page-synapse .syn-skill-step[data-state="passed"]{border-color:#7ee2b8;background:#18332f}',
+ '#page-synapse .syn-skill-step[data-state="current"]{border-color:#b7a5ff;background:#27233f}',
+ '#page-synapse .syn-skill-step strong{color:#eef3ff}',
+ '#page-synapse .syn-skill-step p{margin:0}',
+ '#page-synapse .syn-skill-metric{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #43536b;font-size:12px}',
+ '#page-synapse .syn-skill-metric strong{color:#b7efda;text-align:right}',
  '#page-synapse .syn-missions{border-top:1px solid #58658e;margin-top:12px;padding-top:10px;overflow-wrap:anywhere}',
  '#page-synapse .syn-missions h4{font-size:14px;margin:0 0 6px;color:#c5f4df}',
  '#page-synapse .syn-missions progress{width:100%;height:9px;accent-color:#7ee2b8;margin:2px 0 8px}',
@@ -588,7 +769,7 @@ function install(){
  '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="new-bubble">＋ Nouvelle bulle</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
- '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><div><strong>Mode jeu vidéo · Missions &amp; progression</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
+ '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><button type="button" data-do="skills">✦ Compétences</button><button type="button" data-do="skill-report">▤ Bilan</button><div><strong>Mode jeu vidéo · Missions &amp; compétences</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -609,12 +790,12 @@ function install(){
   soundButton.textContent=centerSoundEnabled?'Son du centre : actif':'Son du centre : coupé';
   if(centerSoundEnabled)prepareCenterAudio();
  });
- loadXp();loadMissions();
+ loadXp();loadMissions();loadSkills();
  document.addEventListener('click',guardBibleCanvasNavigation,true);
  const biblePage=$('#page-bible-canvas');
  if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
-  const d=b.dataset.do;if(d==='missions')openMissions();if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
+  const d=b.dataset.do;if(d==='missions')openMissions();if(d==='skills')openSkills();if(d==='skill-report')openSkillReport();if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
  $('[data-search]',page).addEventListener('change',e=>{const s=e.target.value.trim().toLocaleLowerCase(),n=graph.nodes.find(x=>x.label.toLocaleLowerCase().includes(s));if(!s)return;if(!n){msg('Aucun résultat');return}
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
@@ -635,7 +816,7 @@ function install(){
  window.addEventListener('resize',()=>requestAnimationFrame(adjustStage));
  tab.addEventListener('click',()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===tab));$$('.page').forEach(x=>x.classList.toggle('active',x===page));requestAnimationFrame(()=>{refresh();adjustStage();window.scrollTo(0,0)})});
  const openHash=()=>{if(location.hash==='#synapse')tab.click()};window.addEventListener('hashchange',openHash);openHash();
- window.addEventListener('storage',e=>{if(e.key===MISSION_STORE){loadMissions();if(page.classList.contains('active')){const n=nodes.get(chosen);if(n&&!panel.hidden&&$('[data-missions]',panel))inspect(n);else draw()}}if(e.key===SOURCE&&page.classList.contains('active'))refresh()});
+ window.addEventListener('storage',e=>{if(e.key===SKILL_STORE){loadSkills();if(page.classList.contains('active')){const n=nodes.get(chosen);if(n&&!panel.hidden&&panel.querySelector('[data-skills]'))inspect(n,'skills');else draw()}}if(e.key===MISSION_STORE){loadMissions();if(page.classList.contains('active')){const n=nodes.get(chosen);if(n&&!panel.hidden&&$('[data-missions]',panel))inspect(n);else draw()}}if(e.key===SOURCE&&page.classList.contains('active'))refresh()});
  msg('Ouvre Synapse pour explorer ta carte.');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
