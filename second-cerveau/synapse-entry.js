@@ -126,6 +126,14 @@ function move(p){
  xp.edge=best.e.id;xp.t=best.t<.04?0:best.t>.96?1:best.t;
  score();save();draw();
 }
+const SYNAPSE_MEANING="Cette carte représente mon cheminement dans la vie.\n\nJe ne veux pas faire de l’argent, des biens matériels, du statut social, de la reconnaissance des hommes ou de mes ambitions personnelles le centre de mon existence.\n\nJe souhaite placer toute ma confiance en Jéhovah à travers Jésus-Christ.\n\nMes études, mon travail, mes projets et mes compétences sont des moyens, et non la finalité de mon existence.\n\nPeu importe où la bille « Moi » se déplace, je veux toujours revenir vers Jéhovah, ma source de paix et de direction.\n\nÉsaïe 26:3.";
+function showMeaning(){
+ chosen=null;panel.replaceChildren();
+ const title=document.createElement('h3');title.textContent='Sens de la carte Synapse';panel.append(title);
+ const note=document.createElement('p');note.textContent=SYNAPSE_MEANING;panel.append(note);
+ const close=document.createElement('button');close.type='button';close.textContent='Fermer';close.onclick=()=>{panel.hidden=true;$('[data-do="meaning"]',page)?.focus()};panel.append(close);
+ panel.hidden=false;close.focus();
+}
 function inspect(n){
  if(!n)return;
  chosen=n.id;panel.replaceChildren();
@@ -240,14 +248,14 @@ function install(){
  tab=document.createElement('button');tab.type='button';tab.className='tab';tab.dataset.page=PAGE;tab.textContent='🧠 Synapse';
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
- page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
- '<div class="syn-tools"><button data-do="home">◎ Centre</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
+ '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
  loadXp();
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
-  const d=b.dataset.do;if(d==='home')home();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
+  const d=b.dataset.do;if(d==='home')home();if(d==='meaning')showMeaning();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
  $('[data-search]',page).addEventListener('change',e=>{const s=e.target.value.trim().toLocaleLowerCase(),n=graph.nodes.find(x=>x.label.toLocaleLowerCase().includes(s));if(!s)return;if(!n){msg('Aucun résultat');return}
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
