@@ -130,6 +130,37 @@ function repairOverlappingNodes(){
 }
 
 $('addRoot').onclick=()=>{const wrap=$('canvasWrap'),cx=wrap.scrollLeft+wrap.clientWidth/2,cy=wrap.scrollTop+wrap.clientHeight/2,pos=findFreeNodePosition(cx,cy);const n={id:uid(),title:'Nouvelle racine',body:'',link:'',tags:[],x:pos.x,y:pos.y,children:[]};state.tree.children.push(n);selected=n.id;growCanvasForAll();save(false);renderMap();$('mapStatus').textContent='Nouvelle racine créée dans un espace libre.'};$('addChild').onclick=()=>{const p=findNode(selected);if(!p)return;const pos=findFreeNodePosition(Number(p.x)||650,Number(p.y)||430);const n={id:uid(),title:'Nouvelle sous-racine',body:'',link:'',tags:[],x:pos.x,y:pos.y,children:[]};p.children=p.children||[];p.children.push(n);selected=n.id;growCanvasForAll();save(false);renderMap();$('mapStatus').textContent='Nouvelle sous-racine créée dans un espace libre.'};let nodeAutosaveTimer=null;
+// Synapse shares the main map and its existing persistence; no separate copy of the tree.
+function editSynapseBubble({mode,id,parentId,title,body}){
+  title=String(title||'').trim();body=String(body||'').trim();
+  if(!title)return{ok:false,error:'Inscris un sujet pour cette bulle.'};
+  const entries=flattenTree(state.tree);
+  const uniqueNode=key=>{const matches=entries.filter(x=>String(x.node.id)===String(key));return matches.length===1?matches[0]:null};
+  const editing=mode==='edit';
+  if(!editing&&mode!=='create')return{ok:false,error:'Action inconnue.'};
+  const entry=editing?uniqueNode(id):parentId===null?entries[0]:uniqueNode(parentId);
+  if(!entry||editing&&entry.node===state.tree)return{ok:false,error:'Cette bulle est introuvable ou protégée. Actualise la carte.'};
+  if(!editing&&(entries.length>=401||entry.depth>=45))return{ok:false,error:'La limite de bulles ou de profondeur est atteinte.'};
+  const before={tree:clone(state.tree),meta:clone(state.meta||{}),updatedAt:state.updatedAt};
+  let node=entry.node;
+  try{
+    if(editing){node.title=title;node.body=body;}
+    else{
+      const parent=node,pos=findFreeNodePosition(Number(parent.x)||650,Number(parent.y)||430);
+      let id=uid();while(entries.some(x=>String(x.node.id)===String(id)))id=uid();
+      node={id,title,body,link:'',tags:[],x:pos.x,y:pos.y,children:[]};
+      parent.children=parent.children||[];parent.children.push(node);
+      growCanvasForAll();
+    }
+    if(!save(false))throw new Error('Sauvegarde impossible. Vérifie ton stockage et réessaie.');
+  }catch(error){
+    state.tree=before.tree;state.meta=before.meta;state.updatedAt=before.updatedAt;
+    return{ok:false,error:error?.message||'Modification non enregistrée.'};
+  }
+  selected=node.id;
+  try{renderMap();}catch(error){console.warn('Synapse : carte enregistrée, actualisation de la vue nécessaire.',error)}
+  return{ok:true,id:String(node.id)};
+}
 function updateSelectedFromEditor(){
   const n=findNode(selected);if(!n)return false;
   n.title=$('nodeTitle').value.trim()||'Sans titre';
