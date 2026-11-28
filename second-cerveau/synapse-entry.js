@@ -13,6 +13,7 @@ let graph={nodes:[],edges:[]},nodes=new Map(),edges=new Map();
 let xp={xp:0,returns:0,edge:null,t:.7,atCenter:false,away:true,furthest:0};
 let camera={x:0,y:0,z:1},stage,svg,layer,tab,page,panel,status,drag,ready=false,chosen=null;
 let pseudoFullscreen=false,previousPageOverflow='',previousScrollY=0,lastStageSize=null;
+let centerInside=false,centerClickPending=false,centerSoundEnabled=true,centerAudio=null;
 function tree(){
  try{const s=JSON.parse(localStorage.getItem(SOURCE)||'null');if(s?.tree?.children)return s.tree}catch{}
  try{if(typeof state!=='undefined'&&state?.tree?.children)return state.tree}catch{}
@@ -45,9 +46,11 @@ function w(){return Math.max(220,svg?.clientWidth||stage?.clientWidth||600)}
 function h(){return Math.max(270,svg?.clientHeight||stage?.clientHeight||480)}
 function refresh(){
  const r=tree();
+ centerClickPending=false;centerInside=false;
  if(!r){graph={nodes:[],edges:[]};nodes=new Map();edges=new Map();draw();msg('Carte introuvable. Charge tes données dans l’onglet Carte.');return}
  graph=convert(r);nodes=new Map(graph.nodes.map(n=>[n.id,n]));edges=new Map(graph.edges.map(e=>[e.id,e]));
  if(!edges.has(xp.edge)){xp.edge=graph.edges[0]?.id||null;xp.t=.7;xp.atCenter=false;xp.away=true;xp.furthest=0}
+ const currentEdge=edges.get(xp.edge);if(currentEdge){const p=pos(currentEdge,xp.t);centerInside=Math.hypot(p.x,p.y)<=41;}
  $('[data-count]',page).textContent=graph.nodes.length-1;$('[data-links]',page).textContent=graph.edges.length;
  if(!ready){home();ready=true}
  draw();save();msg('Vue synchronisée : connexions normales seulement.');
@@ -103,8 +106,37 @@ function fit(){
 }
 function zoom(v){const cx=w()/2,cy=h()/2,z=camera.z;camera.z=Math.max(.17,Math.min(2.6,z*v));camera.x=cx-(cx-camera.x)*camera.z/z;camera.y=cy-(cy-camera.y)*camera.z/z;draw()}
 function world(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-camera.x)/camera.z,y:(e.clientY-r.top-camera.y)/camera.z}}
+// A short, quiet click on entry, independent of XP and never repeated while inside.
+function flushCenterClick(){
+ if(!centerClickPending||!centerInside||!centerSoundEnabled||centerAudio?.state!=='running')return;
+ centerClickPending=false;
+ try{
+  const t=centerAudio.currentTime,osc=centerAudio.createOscillator(),gain=centerAudio.createGain();
+  osc.type='sine';osc.frequency.setValueAtTime(820,t);osc.frequency.exponentialRampToValueAtTime(340,t+.055);
+  gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.11,t+.005);gain.gain.exponentialRampToValueAtTime(.001,t+.075);
+  osc.connect(gain);gain.connect(centerAudio.destination);
+  osc.onended=()=>{osc.disconnect();gain.disconnect()};osc.start(t);osc.stop(t+.08);
+ }catch{}
+}
+function prepareCenterAudio(){
+ if(!centerSoundEnabled)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  if(!centerAudio||centerAudio.state==='closed')centerAudio=new Audio();
+  if(centerAudio.state!=='running')centerAudio.resume().then(flushCenterClick).catch(()=>{});
+  else flushCenterClick();
+ }catch{}
+}
+function updateCenterSound(d){
+ if(d>=46){centerInside=false;centerClickPending=false}
+ else if(d<=41&&!centerInside){
+  centerInside=true;
+  if(centerSoundEnabled){centerClickPending=true;flushCenterClick()}
+ }
+}
 function score(){
  const e=edges.get(xp.edge);if(!e)return;const p=pos(e,xp.t),d=Math.hypot(p.x,p.y);
+ updateCenterSound(d);
  xp.furthest=Math.max(xp.furthest||0,d);
  if(d>125){xp.away=true;xp.atCenter=false}
  if(d<42&&!xp.atCenter){
@@ -253,7 +285,7 @@ function install(){
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p></div><div class="syn-score"><span data-xp>0 XP</span><small data-level>Niveau 1</small></div></div>'+
- '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens et reviens à Jéhovah pour +10 XP. Touche une bulle pour lire sa note. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -267,6 +299,13 @@ function install(){
  setBackgroundMotion(!motionPreference.matches);
  motionButton.addEventListener('click',()=>setBackgroundMotion(stage.classList.contains('syn-motion-paused')));
  if(motionPreference.addEventListener)motionPreference.addEventListener('change',e=>setBackgroundMotion(!e.matches));
+ const soundButton=$('[data-do="center-sound"]',page);
+ soundButton.addEventListener('click',()=>{
+  centerSoundEnabled=!centerSoundEnabled;centerClickPending=false;
+  soundButton.setAttribute('aria-pressed',String(centerSoundEnabled));
+  soundButton.textContent=centerSoundEnabled?'Son du centre : actif':'Son du centre : coupé';
+  if(centerSoundEnabled)prepareCenterAudio();
+ });
  loadXp();
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
   const d=b.dataset.do;if(d==='home')home();if(d==='meaning')showMeaning();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
@@ -274,14 +313,14 @@ function install(){
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
   const ball=e.target.closest('[data-marble]'),nd=e.target.closest('[data-node]');
-  if(ball)drag={kind:'ball',id:e.pointerId};
+  if(ball){prepareCenterAudio();drag={kind:'ball',id:e.pointerId};}
   else if(nd){inspect(graph.nodes[+nd.dataset.node]);return}
   else drag={kind:'pan',id:e.pointerId,x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y};
   e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch{}});
  svg.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;
   if(drag.kind==='pan'){camera.x=drag.cx+e.clientX-drag.x;camera.y=drag.cy+e.clientY-drag.y;draw()}
   else move(world(e));});
- const release=e=>{if(drag&&drag.id===e.pointerId){drag=null;save()}};
+ const release=e=>{if(drag&&drag.id===e.pointerId){if(drag.kind==='ball'&&e.type==='pointerup')prepareCenterAudio();drag=null;save()}};
  svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);
  svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)},{passive:false});
  if('ResizeObserver' in window)new ResizeObserver(adjustStage).observe(stage);
