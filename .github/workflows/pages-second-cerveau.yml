@@ -79,7 +79,9 @@ jobs:
           grep -Fq 'syncBibleCanvasAccess()' public/synapse-entry.js
           grep -Fq 'aria-disabled' public/synapse-entry.js
           grep -Fq 'syn-bible-access' public/synapse-entry.js
-          grep -Fq 'synapse-entry.js?v=20261128-attention' public/index.html
+          grep -Fq 'synapse-entry.js?v=20261128-purpose' public/index.html
+          grep -Fq 'Une seule finalité : Jéhovah.' public/synapse-entry.js
+          grep -Fq 'Colossiens 3:23' public/synapse-entry.js
           grep -Fq 'attentionNode' public/synapse-entry.js
           grep -Fq 'data-active-focus' public/synapse-entry.js
           grep -Fq 'data-attention-label' public/synapse-entry.js
