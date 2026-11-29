@@ -1,0 +1,68 @@
+name: Verify Synapse audio in browser
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-synapse-audio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Install browser test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/audio-test" --no-save --no-package-lock playwright@1.57.0
+          "$RUNNER_TEMP/audio-test/node_modules/.bin/playwright" install chromium --with-deps
+      - name: Verify actual published app in Chromium
+        env:
+          TEST_DIR: ${{ runner.temp }}/audio-test
+        run: |
+          cat > "$TEST_DIR/check.cjs" <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const url='https://jonathan777888.github.io/jonathan-os/?audio-check='+Date.now()+'#synapse';
+          function wav(seconds,hz){
+            const rate=16000,n=rate*seconds,b=Buffer.alloc(44+n*2);
+            b.write('RIFF');b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);
+            for(let i=0;i<n;i++)b.writeInt16LE(Math.round(Math.sin(2*Math.PI*hz*i/rate)*5000),44+2*i);
+            return b;
+          }
+          (async()=>{
+            const browser=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+            const context=await browser.newContext({viewport:{width:412,height:850},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+            const page=await context.newPage();
+            await page.route('**/*',route=>{const u=new URL(route.request().url());return u.hostname==='jonathan777888.github.io'||u.protocol==='blob:'||u.protocol==='data:'?route.continue():route.abort()});
+            page.on('pageerror',e=>console.log('PAGE ERROR:',e.message));
+            await page.addInitScript(()=>{localStorage.setItem('second-brain-current',JSON.stringify({tree:{id:'root',title:'Test',x:0,y:0,children:[{id:'test-work',title:'Travail',x:260,y:0,children:[]}]}}));localStorage.setItem('second-brain-synapse-v5-progress',JSON.stringify({edge:'centre-test-work',t:0,atCenter:true,away:false,xp:0,returns:0,furthest:0}));});
+            await page.goto(url,{waitUntil:'domcontentloaded'});
+            await page.locator('#page-synapse [data-centre-bubble-file]').waitFor({state:'visible',timeout:30000});
+            await page.evaluate(()=>{localStorage.setItem('second-brain-current',JSON.stringify({tree:{id:'root',title:'Test',x:0,y:0,children:[{id:'test-work',title:'Travail',x:260,y:0,children:[]}]}}))});
+            await page.locator('#page-synapse [data-do="refresh"]').click();
+            const focus=await page.locator('[data-attention-label]').innerText();
+            console.log('Focus:',focus);
+            assert.match(focus,/Jéhovah/);
+            const picker=page.locator('[data-centre-bubble-file]');
+            await page.waitForFunction(()=>!document.querySelector('[data-centre-bubble-file]').disabled);
+            const snapshot=()=>page.evaluate(()=>({label:document.querySelector('[data-centre-bubble-name]')?.textContent,active:document.querySelector('[data-bubble-music-now]')?.textContent,status:document.querySelector('[data-native-audio-diagnosis]')?.textContent,notice:document.querySelector('[data-direct-music-notice]')?.textContent,audio:[...document.querySelectorAll('#page-synapse audio')].map(a=>({paused:a.paused,src:a.src,duration:a.duration,time:a.currentTime,error:a.error?.code}))}));
+            async function check(name,duration){
+              await picker.setInputFiles({name,mimeType:'audio/wav',buffer:wav(duration,duration===3?330:660)});
+              await page.waitForFunction(n=>document.querySelector('[data-centre-bubble-name]').textContent.includes(n),name,{timeout:15000});
+              await page.locator('[data-native-audio-activate]').click();
+              await page.waitForFunction(d=>[...document.querySelectorAll('#page-synapse audio')].some(a=>!a.paused&&Math.abs(a.duration-d)<0.1&&a.currentTime>0.2),duration,{timeout:15000});
+              const state=await snapshot();console.log('PASS:',name,JSON.stringify(state));assert.match(state.active,new RegExp(name.replace('.','\\.')));
+              return state;
+            }
+            const first=await check('test-one.wav',3),second=await check('test-two.wav',7);
+            assert.notEqual(first.audio.find(a=>!a.paused).src,second.audio.find(a=>!a.paused).src);
+            await page.reload({waitUntil:'domcontentloaded'});
+            await page.locator('[data-centre-bubble-file]').waitFor({state:'visible'});
+            await page.waitForFunction(()=>document.querySelector('[data-centre-bubble-name]').textContent.includes('test-two.wav'));
+            await page.locator('[data-native-audio-activate]').click();
+            await page.waitForFunction(()=>[...document.querySelectorAll('#page-synapse audio')].some(a=>!a.paused&&Math.abs(a.duration-7)<0.1&&a.currentTime>0.2),null,{timeout:15000});
+            console.log('PASS: reload persists replacement',JSON.stringify(await snapshot()));
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node "$TEST_DIR/check.cjs"
