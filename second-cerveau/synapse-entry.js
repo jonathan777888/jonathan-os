@@ -579,7 +579,7 @@ function syncWorshipControls(){
  const toggle=page.querySelector('[data-worship-toggle]'),label=page.querySelector('[data-worship-state]');
  const name=worshipEnabled?'Musique worship : active':'Musique worship : coupée';
  if(toggle&&toggle.textContent!==name){toggle.textContent=name;toggle.setAttribute('aria-pressed',String(worshipEnabled))}
- const statusText=!worshipEnabled?'Désactivée':!worshipVolume?'Volume coupé':!worshipAtCentre()?'En attente de la bulle Jéhovah':centerAudio?.state!=='running'?'Touche la carte pour autoriser le son':worshipBus?'♫ Ambiance instrumentale en cours':'En attente du son';
+ const statusText=!worshipEnabled?'Désactivée':!worshipVolume?'Volume coupé':!worshipAtCentre()?'En attente de la bulle Jéhovah':musicOverride(musicActive())?'Musique personnelle de Jéhovah prioritaire.':musicLive?.kind==='worship'&&musicLive.blocked?'Appuie sur Activer le son.':musicLive?.kind==='worship'&&nativeMusic&&!nativeMusic.paused?'♫ Ambiance instrumentale en cours':'En attente du son';
  if(label&&label.textContent!==statusText)label.textContent=statusText;
 }
 
@@ -719,14 +719,11 @@ function syncWorkControls(){
  if(reload){reload.hidden=!logged;reload.style.display=reload.hidden?'none':'';reload.disabled=workLoading}
  if(clear){clear.disabled=workLoading||!workRecord;clear.textContent=logged?'Retirer partout':'Retirer'}
  const active=attentionNode(edges.get(xp.edge),xp.t,nodes),target=graph.nodes.find(n=>workNode(n));
- let stateText=workError||(workLoading?'Chargement du fichier…':!workRecord?(logged?(workLegacyAvailable?'Synchronise le MP3 déjà importé.':'Aucune musique sur ce compte. Importe-la une seule fois.'):'Connecte ton compte pour synchroniser, ou importe en local.'):!target?'2. Choisis la bulle à associer.':!workEnabled?'Musique désactivée':!workVolume?'Volume coupé':!workAtBubble()?'3. Déplace Moi dans '+target.label+' (actuelle : '+(active?.label||'En chemin')+').':workNeedsGesture?'4. Appuie sur Activer le son (autorisation du navigateur).':workPlayer&&!workPlayer.paused&&!workPending?'♫ Lecture en boucle : '+workRecord.name:'Préparation de la lecture…');
+ let stateText=workError||(workLoading?'Chargement du fichier…':!workRecord?(logged?(workLegacyAvailable?'Synchronise le MP3 déjà importé.':'Aucune musique sur ce compte. Importe-la une seule fois.'):'Connecte ton compte pour synchroniser, ou importe en local.'):!target?'2. Choisis la bulle à associer.':!workEnabled?'Musique désactivée':!workVolume?'Volume coupé':!workAtBubble()?'3. Déplace Moi dans '+target.label+' (actuelle : '+(active?.label||'En chemin')+').':musicOverride(active)?'Musique personnelle de cette bulle prioritaire.':musicLive?.kind==='work'&&musicLive.blocked?'Appuie sur Activer le son.':musicLive?.kind==='work'&&nativeMusic&&!nativeMusic.paused&&!musicLive.pending?'♫ Lecture en boucle : '+workRecord.name:'En attente de lecture…');
  if(workNotice)stateText+=' '+workNotice;
  if(label&&label.textContent!==stateText)label.textContent=stateText;
 }
-function syncWorkAudio(gesture=false){
- if(workAllowed()&&workRecord&&!workError)startWorkAudio(gesture);else if(workPlayer&&(!workPlayer.paused||workPending||workNeedsGesture))stopWorkAudio();
- syncWorkControls();
-}
+function syncWorkAudio(gesture=false){stopWorkAudio();syncBubbleMusic(gesture);syncWorkControls()}
 async function importWorkTrack(file){
  if(!file||workLoading||workScope!==workAccount())return;
  if(file.size>30*1024*1024||file.size===0||(!file.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name))){workNotice='Choisis un fichier audio de 30 Mo maximum.';syncWorkControls();return}
@@ -787,11 +784,7 @@ async function musicWrite(scope,id,value){
  if(value)store.put(value,key);else store.delete(key);
  tx.oncomplete=()=>{db.close();resolve()};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error('Sauvegarde impossible'))}})
 }
-function stopBubbleMusic(){
- const m=musicLive;musicLive=null;if(!m)return;if(m.timer!=null)clearInterval(m.timer);
- if(m.audio){m.audio.pause();m.audio.removeAttribute('src');m.audio.load();m.audio.remove()}
- if(m.url)URL.revokeObjectURL(m.url);if(m.bus)try{m.bus.disconnect()}catch{}
-}
+
 async function loadBubbleMusic(){
  const scope=workAccount(),epoch=++musicEpoch;stopBubbleMusic();musicScope=scope;musicMap=new Map();musicLoading=true;musicBusy=false;musicNotice='';musicUI();
  try{const result=await musicRead(scope);if(epoch===musicEpoch&&scope===workAccount())musicMap=result}
@@ -799,28 +792,100 @@ async function loadBubbleMusic(){
  finally{if(epoch===musicEpoch&&scope===workAccount()){musicLoading=false;syncWorship();refreshMusicPanel()}}
 }
 function musicAccountChanged(){if(musicScope!==workAccount())loadBubbleMusic()}
-function musicTick(m){
- if(musicLive!==m)return;if(musicId(musicActive())!==m.id||musicKind(musicActive())!=='original'||centerAudio?.state!=='running'){stopBubbleMusic();return}
- const now=centerAudio.currentTime,d=m.style.interval;if(m.next<now-.15)m.next=now+.04;
- while(m.next<now+.3){const chord=WORSHIP_CHORDS[(m.index+m.style.offset)%WORSHIP_CHORDS.length].map(n=>n+m.style.shift),at=m.next;
- chord.slice(0,4).forEach((n,i)=>worshipVoice(m.bus,n,at,d-.35,i===0?.06:.035,true));
- [[1,3,4,2],[3,2,4,1],[2,4,3,1]][m.style.pattern].forEach((j,i)=>worshipVoice(m.bus,chord[j]+12,at+.35+i*d/5,Math.min(2.2,d/3),.055));m.next+=d;m.index++}
+/* One persistent native audio element for all soundtracks. Original ambient WAVs
+ * are rendered locally, so no Web Audio context is required for music playback. */
+let nativeMusic=null,nativeURL=null,nativeToken=0,nativeTesting=false,nativeTestTimeout=null,nativeTestResult='',nativeMuted=false;
+const originalCache=new Map();
+function originalWav(id,test=false){
+ const style=musicStyle(id),rate=16000,seconds=test?2:16,count=rate*seconds,bytes=new ArrayBuffer(44+count*2),view=new DataView(bytes);
+ const tag=(i,t)=>{for(let j=0;j<t.length;j++)view.setUint8(i+j,t.charCodeAt(j))};
+ tag(0,'RIFF');view.setUint32(4,36+count*2,true);tag(8,'WAVE');tag(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);tag(36,'data');view.setUint32(40,count*2,true);
+ const center=id==='centre',shift=center?0:style.shift,base=center?0:style.offset,patterns=[[1,3,4,2],[3,2,4,1],[2,4,3,1]],seq=patterns[center?0:style.pattern];
+ const freq=n=>440*Math.pow(2,(n-69)/12),chords=Array.from({length:4},(_,i)=>WORSHIP_CHORDS[(base+i)%WORSHIP_CHORDS.length].map(n=>freq(n+shift))),twopi=2*Math.PI;
+ for(let i=0;i<count;i++){
+  const t=i/rate;let sample;
+  if(test){const e=Math.min(1,t/.12,(seconds-t)/.18);sample=e*(.23*Math.sin(twopi*440*t)+.10*Math.sin(twopi*660*t))}
+  else {const bar=Math.min(3,Math.floor(t/4)),u=t-bar*4,f=chords[bar],env=Math.min(1,u/.5,(4-u)/.55);let pad=0;for(let j=0;j<4;j++)pad+=Math.sin(twopi*f[j]*u)*(j===0?.065:.036);
+   const step=Math.min(3,Math.floor(u)),v=u-step,h=f[seq[step]]*2,pluck=Math.min(1,v/.035)*Math.exp(-v*3.4);
+   sample=env*pad+pluck*(.14*Math.sin(twopi*h*v)+.025*Math.sin(twopi*h*2*v))}
+  const fade=test?1:Math.min(1,t/.08,(seconds-t)/.12);
+  view.setInt16(44+2*i,Math.round(Math.max(-1,Math.min(1,sample*fade))*32767),true)
+ }
+ return new Blob([bytes],{type:'audio/wav'});
+}
+function cachedOriginal(id){
+ if(!originalCache.has(id)){if(originalCache.size>=8)originalCache.delete(originalCache.keys().next().value);originalCache.set(id,originalWav(id))}
+ return originalCache.get(id)
+}
+function getNativeMusic(){
+ if(nativeMusic)return nativeMusic;
+ const a=document.createElement('audio');a.preload='auto';a.setAttribute('playsinline','');a.hidden=true;a.loop=true;page.append(a);nativeMusic=a;
+ for(const name of ['playing','pause','timeupdate','loadedmetadata','waiting','volumechange'])a.addEventListener(name,()=>{if(name==='playing'&&musicLive){musicLive.blocked=false;musicLive.error=''}musicUI()});
+ a.addEventListener('error',()=>{if(!a.error)return;if(musicLive)musicLive.error='Format audio illisible ou non pris en charge (code '+a.error.code+').';if(nativeTesting){nativeTestResult='Échec du test audio.';finishNativeTest()}musicUI()});
+ a.addEventListener('ended',()=>{if(nativeTesting){nativeTestResult='Test terminé : le lecteur a lu le son.';finishNativeTest()}});
+ return a
+}
+function releaseNativeMusic(){
+ ++nativeToken;
+ if(nativeMusic){nativeMusic.pause();nativeMusic.removeAttribute('src');nativeMusic.load()}
+ if(nativeURL){URL.revokeObjectURL(nativeURL);nativeURL=null}
+}
+function stopBubbleMusic(){
+ if(nativeTesting)return;
+ musicLive=null;releaseNativeMusic()
+}
+function finishNativeTest(){
+ if(!nativeTesting)return;nativeTesting=false;if(nativeTestTimeout!=null){clearTimeout(nativeTestTimeout);nativeTestTimeout=null}
+ releaseNativeMusic();musicLive=null;musicUI();syncBubbleMusic(false)
+}
+function playNative(gesture=false){
+ const m=musicLive,a=nativeMusic;if(!m||!a||m.pending||(!a.paused&&!a.ended)||m.error||(!gesture&&m.blocked))return;
+ const token=nativeToken;m.pending=true;m.blocked=false;
+ try{Promise.resolve(a.play()).then(()=>{if(token!==nativeToken||musicLive!==m)return;m.pending=false;m.blocked=false;musicUI()}).catch(e=>{if(token!==nativeToken||musicLive!==m)return;m.pending=false;m.blocked=true;if(e?.name==='NotSupportedError')m.error='Format audio non pris en charge.';musicUI()})}
+ catch{m.pending=false;m.blocked=true;musicUI()}
+}
+function nativeChoice(n){
+ const p=musicProfile(n);let kind=musicKind(n,p,!!workRecord&&workScope===workAccount()),v=musicVolume(n,p,kind);
+ if(kind==='worship'&&!worshipEnabled)kind='off';
+ if(kind==='work'&&!workEnabled)kind='off';
+ if(nativeMuted)kind='off';
+ return {n,p,kind,id:musicId(n),v,blob:kind==='file'?p.blob:kind==='work'?workRecord?.blob:null}
 }
 function syncBubbleMusic(gesture=false){
- const n=musicActive(),profile=musicProfile(n),kind=musicKind(n,profile),id=musicId(n),v=musicVolume(n,profile,kind);
- if(musicLoading||musicScope!==workAccount()||!id||!['file','original'].includes(kind)||!v){stopBubbleMusic();musicUI();return}
- if(musicLive&&(musicLive.id!==id||musicLive.kind!==kind||musicLive.profile!==profile))stopBubbleMusic();
+ if(!page||nativeTesting)return;
+ const c=nativeChoice(musicActive());
+ if(!c.id||c.kind==='off'||!c.v){if(musicLive)stopBubbleMusic();musicUI();return}
+ const old=musicLive,identity=c.kind==='work'?c.blob:c.p;
+ if(old&&(old.id!==c.id||old.kind!==c.kind||old.identity!==identity))stopBubbleMusic();
  if(!musicLive){
- const m={id,kind,profile,timer:null,audio:null,url:null,bus:null,pending:false,blocked:false,error:''};musicLive=m;
- if(kind==='file')try{m.url=URL.createObjectURL(profile.blob);m.audio=document.createElement('audio');m.audio.loop=true;m.audio.hidden=true;m.audio.setAttribute('playsinline','');m.audio.src=m.url;page.append(m.audio);m.audio.addEventListener('error',()=>{if(musicLive===m){m.error='Fichier audio illisible.';musicUI()}});m.audio.addEventListener('playing',()=>{if(musicLive!==m||musicId(musicActive())!==m.id)m.audio.pause();else{m.blocked=false;musicUI()}})}catch{m.error='Lecture indisponible.'}
+  try{const a=getNativeMusic();const blob=c.blob||cachedOriginal(c.id);if(!blob?.size)throw Error('Piste absente');
+   nativeURL=URL.createObjectURL(blob);musicLive={id:c.id,kind:c.kind,identity,pending:false,blocked:false,error:''};a.loop=true;a.volume=c.v;a.src=nativeURL;a.load()
+  }catch{musicNotice='Impossible de préparer cette piste.';musicUI();return}
  }
- const m=musicLive;
- if(kind==='file'&&m.audio){m.audio.volume=v;if(m.audio.paused&&!m.pending&&!m.error&&(gesture||!m.blocked)){m.pending=true;m.blocked=false;try{Promise.resolve(m.audio.play()).then(()=>{if(musicLive===m){m.pending=false;if(musicId(musicActive())!==m.id)stopBubbleMusic();musicUI()}}).catch(e=>{if(musicLive===m){m.pending=false;m.blocked=true;if(e?.name==='NotSupportedError')m.error='Format audio non pris en charge.';musicUI()}})}catch{m.pending=false;m.blocked=true}}}
- if(kind==='original'&&centerAudio?.state==='running'){if(m.bus)m.bus.gain.value=v*.55;else try{m.bus=centerAudio.createGain();m.bus.gain.value=v*.55;m.bus.connect(centerAudio.destination);m.style=musicStyle(id);m.next=centerAudio.currentTime+.05;m.index=0;musicTick(m);if(musicLive===m)m.timer=setInterval(()=>musicTick(m),240)}catch{stopBubbleMusic()}}
+ nativeMusic.volume=c.v;playNative(gesture);musicUI()
+}
+function testNativeSound(){
+ if(nativeTesting){nativeTestResult='Test arrêté.';finishNativeTest();return}
+ stopBubbleMusic();nativeTesting=true;nativeTestResult='Test audio en cours…';
+ try{const a=getNativeMusic();nativeURL=URL.createObjectURL(originalWav('test',true));a.src=nativeURL;a.loop=false;a.volume=.55;a.load();const token=nativeToken;
+  Promise.resolve(a.play()).then(()=>{if(nativeTesting&&token===nativeToken){nativeTestResult='Test : lecture autorisée.';musicUI()}}).catch(e=>{if(nativeTesting&&token===nativeToken){nativeTestResult='Test bloqué : '+(e?.name||'lecture refusée');finishNativeTest()}});
+  nativeTestTimeout=setTimeout(()=>{if(nativeTesting){nativeTestResult=a.currentTime>.1?'Test : lecture détectée.':'Test : aucun son lu.';finishNativeTest()}},6000)
+ }catch{nativeTestResult='Impossible de lancer le test audio.';finishNativeTest()}
  musicUI()
 }
+function activateNativeMusic(){nativeMuted=false;nativeTestResult='';syncBubbleMusic(true)}
+function muteNativeMusic(){nativeMuted=!nativeMuted;if(nativeTesting){nativeTestResult='Test arrêté.';finishNativeTest()}syncBubbleMusic(!nativeMuted)}
 function musicDescription(n){if(!n)return 'En chemin · silence';const p=musicProfile(n),kind=musicKind(n,p);return n.label+' · '+(kind==='file'?String(p.name||'MP3 personnel'):kind==='off'?'Silence':kind==='worship'?'Worship calme':kind==='work'?String(workRecord?.name||'Musique Travail'):'Ambiance instrumentale originale')}
-function musicUI(){if(!page)return;const a=page.querySelector('[data-bubble-music-now]'),b=panel?.querySelector('[data-bubble-music-status]'),text=musicLoading?'Chargement…':musicDescription(musicActive());if(a&&a.textContent!==text)a.textContent=text;if(b){const status=musicLive?.error||(musicLive?.blocked?'Appuie sur Activer le son.':musicNotice||text);if(b.textContent!==status)b.textContent=status}}
+function musicUI(){
+ if(!page)return;
+ const a=page.querySelector('[data-bubble-music-now]'),b=panel?.querySelector('[data-bubble-music-status]'),diagnosis=page.querySelector('[data-native-audio-diagnosis]'),mute=page.querySelector('[data-native-audio-mute]'),test=page.querySelector('[data-native-audio-test]');
+ const n=musicActive(),text=musicDescription(n),status=nativeTesting?'Test en cours':nativeMuted?'Son coupé':!n?'Moi est entre les bulles : silence':musicLive?.error|| (musicLive?.blocked?'Lecture bloquée : appuie sur Activer le son.':musicLive?.pending?'Ouverture du lecteur…':musicLive&&nativeMusic&&!nativeMusic.paused?'♫ Lecture · '+Math.floor(nativeMusic.currentTime||0)+' s':nativeChoice(n).kind==='off'||!nativeChoice(n).v?'Musique désactivée / volume nul':'Appuie sur Activer le son.');
+ if(a&&a.textContent!==text)a.textContent=text;
+ if(diagnosis){const d=status+(nativeTestResult?' · '+nativeTestResult:'');if(diagnosis.textContent!==d)diagnosis.textContent=d}
+ if(b){const d=musicNotice?musicNotice+' · '+status:status;if(b.textContent!==d)b.textContent=d}
+ if(mute){const v=nativeMuted?'Réactiver':'Couper le son';if(mute.textContent!==v)mute.textContent=v;mute.setAttribute('aria-pressed',String(nativeMuted))}
+ if(test){const v=nativeTesting?'Arrêter le test':'Tester le son';if(test.textContent!==v)test.textContent=v}
+}
 function refreshMusicPanel(){const sec=panel&&!panel.hidden?panel.querySelector('[data-bubble-music-settings]'):null;if(sec){const n=graph.nodes.find(x=>musicId(x)===sec.dataset.bubbleMusicSettings);if(n)openBubbleMusic(n)}}
 async function changeMusicProfile(n,record){
  if(!n||musicLoading||musicBusy||musicScope!==workAccount())return;const scope=musicScope,epoch=musicEpoch,id=musicId(n);musicBusy=true;musicNotice='';
@@ -843,13 +908,14 @@ function openBubbleMusic(n){
  if(mode.value==='auto'&&kind==='worship'){worshipVolume=vol;saveWorship();const i=page.querySelector('[data-worship-volume]');if(i)i.value=v.value;if(worshipBus)worshipGain(vol*.55)}
  if(mode.value==='auto'&&kind==='work'){workVolume=vol;saveWorkPrefs();if(workPlayer)workPlayer.volume=vol;const i=page.querySelector('[data-work-audio-volume]');if(i)i.value=v.value}
  changeMusicProfile(n,{...(p||{}),mode:mode.value,volume:vol})});
- skillButton(section,'▶ Activer le son',()=>{prepareCenterAudio();syncWorkAudio(true);syncBubbleMusic(true)});
+ skillButton(section,'▶ Activer le son',activateNativeMusic);
+ skillButton(section,'Tester le son',testNativeSound);
  const reset=skillButton(section,'Rétablir la musique par défaut',()=>{if(window.confirm('Rétablir la musique par défaut de cette bulle ?'))changeMusicProfile(n,null)});
  [mode,file,v,apply,reset].forEach(el=>el.disabled=musicLoading||musicBusy||musicScope!==workAccount());
  missionElement('p','La musique suit Moi. Tes nouveaux fichiers restent sur cet appareil, dans ton espace de compte. La musique Travail privée déjà synchronisée est conservée.',section);missionElement('p','',section).dataset.bubbleMusicStatus='1';musicUI()
 }
 
-function syncWorship(){if(worshipAllowed())startWorship();else stopWorship();syncWorshipControls();syncWorkAudio();syncBubbleMusic()}
+function syncWorship(){stopWorship();syncWorkAudio();syncWorshipControls()}
 
 function prepareCenterAudio(){
  if(!centerSoundEnabled&&!worshipEnabled&&musicKind(musicActive())!=='original')return;
@@ -1068,6 +1134,7 @@ function install(){
  '#page-synapse .syn-worship label{display:flex;gap:6px;align-items:center}',
  '#page-synapse .syn-worship input[type="range"]{width:86px;min-width:0;max-width:110px;padding:0;accent-color:#ffd48a}',
  '#page-synapse .syn-worship [data-worship-state]{font-size:11px}',
+ '#page-synapse .syn-native-audio-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}#page-synapse .syn-native-audio-controls button{padding:6px 9px;font-size:12px}#page-synapse [data-native-audio-diagnosis]{font-size:11px;color:#d0e7ff;overflow-wrap:anywhere}',
  '#page-synapse .syn-bubble-music-now{padding:8px 10px;margin:0 0 8px;border:1px solid #5a7197;border-radius:10px;background:#17253e;color:#dbe7ff;font-size:12px;overflow-wrap:anywhere}',
  '#page-synapse .syn-bubble-music label{display:block;margin:8px 0;font-size:13px;color:#e5e9fa}',
  '#page-synapse .syn-bubble-music input[type="file"]{max-width:100%;font-size:12px}',
@@ -1128,7 +1195,7 @@ function install(){
  '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><button type="button" data-do="skills">✦ Compétences</button><button type="button" data-do="skill-report">▤ Bilan</button><button type="button" data-do="bubble-music">♫ Musiques</button><div><strong>Mode jeu vidéo · Missions &amp; compétences</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
  '<div class="syn-worship"><button type="button" data-worship-toggle aria-pressed="true">Musique worship : active</button><label>Volume <input type="range" data-worship-volume min="0" max="100" value="30" aria-label="Volume de la musique worship"></label><span data-worship-state aria-live="polite">En attente de la bulle Jéhovah</span></div>'+
  '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><label>Bulle <select data-work-audio-target aria-label="Bulle associée à la musique Travail"><option value="">Automatique : Travail</option></select></label><label class="syn-work-upload">Importer MP3 Travail<input type="file" data-work-audio-file accept="audio/*,.mp3"></label><button type="button" data-work-audio-migrate hidden>Synchroniser le MP3 existant</button><button type="button" data-work-audio-refresh hidden>Actualiser la musique privée</button><button type="button" data-work-audio-play>▶ Activer le son</button><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
- '<div class="syn-bubble-music-now"><strong>♫ Ambiance active</strong> <span data-bubble-music-now>En chemin · silence</span></div>'+
+ '<div class="syn-bubble-music-now"><strong>♫ Ambiance active</strong> <span data-bubble-music-now>En chemin · silence</span><div class="syn-native-audio-controls"><button type="button" data-native-audio-activate>▶ Activer le son</button><button type="button" data-native-audio-test>Tester le son</button><button type="button" data-native-audio-mute aria-pressed="false">Couper le son</button><span data-native-audio-diagnosis role="status">Prêt à tester</span></div></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -1150,6 +1217,9 @@ function install(){
   if(centerSoundEnabled)prepareCenterAudio();
  });
  loadXp();loadMissions();loadSkills();loadWorship();loadWorkPrefs();loadBubbleMusic();
+ page.querySelector('[data-native-audio-activate]').addEventListener('click',activateNativeMusic);
+ page.querySelector('[data-native-audio-test]').addEventListener('click',testNativeSound);
+ page.querySelector('[data-native-audio-mute]').addEventListener('click',muteNativeMusic);
  const musicToggle=page.querySelector('[data-worship-toggle]'),musicVolume=page.querySelector('[data-worship-volume]');
  musicVolume.value=String(Math.round(worshipVolume*100));syncWorshipControls();
  musicToggle.addEventListener('click',()=>{worshipEnabled=!worshipEnabled;saveWorship();if(worshipEnabled)prepareCenterAudio();syncWorship()});
@@ -1170,8 +1240,8 @@ function install(){
  page.addEventListener('pointerdown',()=>{prepareCenterAudio();syncWorkAudio(true);syncBubbleMusic(true)},{passive:true});
  page.addEventListener('pointerup',()=>{syncWorkAudio(true);syncBubbleMusic(true)},{passive:true});
  page.addEventListener('keydown',()=>{prepareCenterAudio();syncWorkAudio(true);syncBubbleMusic(true)});
- document.addEventListener('visibilitychange',syncWorship);
- window.addEventListener('pagehide',()=>{stopWorship();stopWorkAudio();stopBubbleMusic()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&nativeTesting){nativeTesting=false;clearTimeout(nativeTestTimeout);nativeTestTimeout=null;stopBubbleMusic()}syncWorship()});
+ window.addEventListener('pagehide',()=>{stopWorship();stopWorkAudio();if(nativeTesting){nativeTesting=false;clearTimeout(nativeTestTimeout);nativeTestTimeout=null}stopBubbleMusic()});
  window.addEventListener('pageshow',syncWorship);
  new MutationObserver(syncWorship).observe(page,{attributes:true,attributeFilter:['class']});
  document.addEventListener('click',guardBibleCanvasNavigation,true);
