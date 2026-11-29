@@ -8,13 +8,13 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
       - name: Install browser test
         run: |
           npm install --prefix "$RUNNER_TEMP/audio-test" --no-save --no-package-lock playwright@1.57.0
-          "$RUNNER_TEMP/audio-test/node_modules/.bin/playwright" install chromium --with-deps
+          "$RUNNER_TEMP/audio-test/node_modules/.bin/playwright" install chromium
       - name: Verify actual published app in Chromium
         env:
           TEST_DIR: ${{ runner.temp }}/audio-test
