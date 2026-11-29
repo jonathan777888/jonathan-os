@@ -1,5 +1,5 @@
 name: Publish Second Cerveau
-# Relance du 29 novembre 2026 : selecteur visible et confirmation audio v2.
+# Audio v3 : remplacement immediat et lecture du MP3 selectionne.
 
 on:
   push:
@@ -80,7 +80,7 @@ jobs:
           grep -Fq 'syncBibleCanvasAccess()' public/synapse-entry.js
           grep -Fq 'aria-disabled' public/synapse-entry.js
           grep -Fq 'syn-bible-access' public/synapse-entry.js
-          grep -Fq 'synapse-entry.js?v=20261129-audio-picker-v2' public/index.html
+          grep -Fq 'synapse-entry.js?v=20261129-audio-picker-v3' public/index.html
           grep -Fq 'function editSynapseBubble' public/index.html
           grep -Fq 'function editBubble' public/synapse-entry.js
           grep -Fq 'function renderMissions' public/synapse-entry.js
