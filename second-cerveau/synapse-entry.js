@@ -761,9 +761,13 @@ async function clearWorkTrack(){
 const BUBBLE_MUSIC_PREFIX='synapse-music-v1:';
 let musicScope=null,musicEpoch=0,musicLoading=false,musicBusy=false,musicMap=new Map(),musicLive=null,musicNotice='';
 let pendingMusicUpload=null;
+const BACKGROUND_AUDIO_PREF='second-brain-synapse-background-audio-v1';
+let backgroundAudioEnabled=true;
+function loadBackgroundAudio(){try{backgroundAudioEnabled=localStorage.getItem(BACKGROUND_AUDIO_PREF)!=='off'}catch{}}
+function toggleBackgroundAudio(){backgroundAudioEnabled=!backgroundAudioEnabled;try{localStorage.setItem(BACKGROUND_AUDIO_PREF,backgroundAudioEnabled?'on':'off')}catch{}syncWorship();musicUI()}
 function musicId(n){return n?.center?'centre':n?'node:'+String(n.sourceId??n.id):null}
 function musicKey(scope,id){return BUBBLE_MUSIC_PREFIX+JSON.stringify([scope,id])}
-function musicActive(){return page?.classList.contains('active')&&!document.hidden?attentionNode(edges.get(xp.edge),xp.t,nodes):null}
+function musicActive(){return page?.classList.contains('active')&&(!document.hidden||backgroundAudioEnabled)?attentionNode(edges.get(xp.edge),xp.t,nodes):null}
 function musicProfile(n){return musicScope===workAccount()?musicMap.get(musicId(n))||null:null}
 function musicKind(n,p=musicProfile(n),legacy=!!workRecord){
  if(!n||p?.mode==='off')return 'off';
@@ -795,7 +799,8 @@ async function loadBubbleMusic(){
 function musicAccountChanged(){if(musicScope!==workAccount())loadBubbleMusic()}
 /* One persistent native audio element for all soundtracks. Original ambient WAVs
  * are rendered locally, so no Web Audio context is required for music playback. */
-let nativeMusic=null,nativeURL=null,nativeToken=0,nativeTesting=false,nativeTestTimeout=null,nativeTestResult='',nativeMuted=false;
+let nativeMusic=null,nativeURL=null,nativeToken=0,nativeTesting=false,nativeTestTimeout=null,nativeTestResult='',nativeMuted=false,nativePaused=false;
+let mediaSessionKey='',mediaSessionState='';
 const originalCache=new Map();
 function originalWav(id,test=false){
  const style=musicStyle(id),rate=16000,seconds=test?2:16,count=rate*seconds,bytes=new ArrayBuffer(44+count*2),view=new DataView(bytes);
@@ -818,9 +823,27 @@ function cachedOriginal(id){
  if(!originalCache.has(id)){if(originalCache.size>=8)originalCache.delete(originalCache.keys().next().value);originalCache.set(id,originalWav(id))}
  return originalCache.get(id)
 }
+function pauseNativeFromSystem(){
+ if(nativeTesting){nativeTestResult='Test arrêté.';nativePaused=true;finishNativeTest();return}
+ nativePaused=true;if(nativeMusic)nativeMusic.pause();musicUI()
+}
+function installMediaControls(){
+ const session=navigator.mediaSession;if(!session)return;
+ for(const [name,handler] of [['play',activateNativeMusic],['pause',pauseNativeFromSystem],['stop',()=>{nativeMuted=true;nativePaused=false;syncBubbleMusic()}]]){try{session.setActionHandler(name,handler)}catch{}}
+}
+function syncMediaSession(n){
+ try{
+  const session=navigator.mediaSession;if(!session)return;
+  const current=!!musicLive&&!!nativeMusic&&!nativeTesting;
+  const title=current?musicDescription(n):'',key=current?musicLive.id+'|'+title:'';
+  if(mediaSessionKey!==key){mediaSessionKey=key;if(typeof MediaMetadata!=='undefined')session.metadata=current?new MediaMetadata({title,artist:'Second Cerveau',album:'Synapse'}):null}
+  const next=current?(nativeMusic.paused?'paused':'playing'):'none';
+  if(mediaSessionState!==next){mediaSessionState=next;session.playbackState=next}
+ }catch{}
+}
 function getNativeMusic(){
  if(nativeMusic)return nativeMusic;
- const a=document.createElement('audio');a.preload='auto';a.setAttribute('playsinline','');a.hidden=true;a.loop=true;page.append(a);nativeMusic=a;
+ const a=document.createElement('audio');a.preload='auto';a.setAttribute('playsinline','');a.hidden=true;a.loop=true;page.append(a);nativeMusic=a;installMediaControls();
  for(const name of ['playing','pause','timeupdate','loadedmetadata','waiting','volumechange'])a.addEventListener(name,()=>{if(name==='playing'&&musicLive){musicLive.blocked=false;musicLive.error=''}musicUI()});
  a.addEventListener('error',()=>{if(!a.error)return;if(musicLive)musicLive.error='Format audio illisible ou non pris en charge (code '+a.error.code+').';if(nativeTesting){nativeTestResult='Échec du test audio.';finishNativeTest()}musicUI()});
  a.addEventListener('ended',()=>{if(nativeTesting){nativeTestResult='Test terminé : le lecteur a lu le son.';finishNativeTest()}});
@@ -830,6 +853,7 @@ function releaseNativeMusic(){
  ++nativeToken;
  if(nativeMusic){nativeMusic.pause();nativeMusic.removeAttribute('src');nativeMusic.load()}
  if(nativeURL){URL.revokeObjectURL(nativeURL);nativeURL=null}
+ syncMediaSession(null);
 }
 function stopBubbleMusic(){
  if(nativeTesting)return;
@@ -840,7 +864,7 @@ function finishNativeTest(){
  releaseNativeMusic();musicLive=null;musicUI();syncBubbleMusic(false)
 }
 function playNative(gesture=false){
- const m=musicLive,a=nativeMusic;if(!m||!a||m.pending||(!a.paused&&!a.ended)||m.error||(!gesture&&m.blocked))return;
+ const m=musicLive,a=nativeMusic;if(!m||!a||nativePaused||m.pending||(!a.paused&&!a.ended)||m.error||(!gesture&&m.blocked))return;
  const token=nativeToken;m.pending=true;m.blocked=false;
  try{Promise.resolve(a.play()).then(()=>{if(token!==nativeToken||musicLive!==m)return;m.pending=false;m.blocked=false;musicUI()}).catch(e=>{if(token!==nativeToken||musicLive!==m)return;m.pending=false;m.blocked=true;if(e?.name==='NotSupportedError')m.error='Format audio non pris en charge.';musicUI()})}
  catch{m.pending=false;m.blocked=true;musicUI()}
@@ -878,13 +902,15 @@ function testNativeSound(target){
  }catch{nativeTestResult='Impossible de lancer le test audio.';finishNativeTest()}
  musicUI()
 }
-function activateNativeMusic(){if(nativeTesting)finishNativeTest();nativeMuted=false;nativeTestResult='';syncBubbleMusic(true)}
-function muteNativeMusic(){nativeMuted=!nativeMuted;if(nativeTesting){nativeTestResult='Test arrêté.';finishNativeTest()}syncBubbleMusic(!nativeMuted)}
+function activateNativeMusic(){if(nativeTesting)finishNativeTest();nativeMuted=false;nativePaused=false;nativeTestResult='';syncBubbleMusic(true)}
+function muteNativeMusic(){nativeMuted=!nativeMuted;nativePaused=false;if(nativeTesting){nativeTestResult='Test arrêté.';finishNativeTest()}syncBubbleMusic(!nativeMuted)}
 function musicDescription(n){if(!n)return 'En chemin · silence';const p=musicProfile(n),kind=musicKind(n,p);return n.label+' · '+(kind==='file'?String(p.name||'MP3 personnel'):kind==='unavailable'?'MP3 indisponible — réimporte le fichier':kind==='off'?'Silence':kind==='worship'?'Worship calme':kind==='work'?String(workRecord?.name||'Musique Travail'):'Ambiance instrumentale originale')}
 function musicUI(){
  if(!page)return;
  const a=page.querySelector('[data-bubble-music-now]'),b=panel?.querySelector('[data-bubble-music-status]'),diagnosis=page.querySelector('[data-native-audio-diagnosis]'),mute=page.querySelector('[data-native-audio-mute]'),test=page.querySelector('[data-native-audio-test]');
- const n=musicActive(),text=musicDescription(n),status=nativeTesting?'Test en cours':nativeMuted?'Son coupé':!n?'Moi est entre les bulles : silence':musicLive?.error|| (musicLive?.blocked?'Lecture bloquée : appuie sur Activer le son.':musicLive?.pending?'Ouverture du lecteur…':musicLive&&nativeMusic&&!nativeMusic.paused?'♫ Lecture · '+Math.floor(nativeMusic.currentTime||0)+' / '+(Number.isFinite(nativeMusic.duration)?Math.round(nativeMusic.duration):'…')+' s':nativeChoice(n).kind==='unavailable'?'MP3 indisponible : sélectionne de nouveau ton fichier.':nativeChoice(n).kind==='off'||!nativeChoice(n).v?'Musique désactivée / volume nul':'Appuie sur Activer le son.');
+ const n=musicActive(),text=musicDescription(n),status=nativeTesting?'Test en cours':nativeMuted?'Son coupé':nativePaused?'En pause : appuie sur Activer le son.':!n?'Moi est entre les bulles : silence':musicLive?.error|| (musicLive?.blocked?'Lecture bloquée : appuie sur Activer le son.':musicLive?.pending?'Ouverture du lecteur…':musicLive&&nativeMusic&&!nativeMusic.paused?'♫ Lecture · '+Math.floor(nativeMusic.currentTime||0)+' / '+(Number.isFinite(nativeMusic.duration)?Math.round(nativeMusic.duration):'…')+' s':nativeChoice(n).kind==='unavailable'?'MP3 indisponible : sélectionne de nouveau ton fichier.':nativeChoice(n).kind==='off'||!nativeChoice(n).v?'Musique désactivée / volume nul':'Appuie sur Activer le son.');
+ syncMediaSession(n);
+ const bg=page.querySelector('[data-background-audio]');if(bg){const label=backgroundAudioEnabled?'♫ Arrière-plan : actif':'♫ Arrière-plan : coupé';if(bg.textContent!==label)bg.textContent=label;bg.setAttribute('aria-pressed',String(backgroundAudioEnabled))}
  if(a&&a.textContent!==text)a.textContent=text;
  if(diagnosis){const d=status+(nativeTestResult?' · '+nativeTestResult:'');if(diagnosis.textContent!==d)diagnosis.textContent=d}
  if(b){const d=musicNotice?musicNotice+' · '+status:status;if(b.textContent!==d)b.textContent=d}
@@ -906,7 +932,7 @@ async function changeMusicProfile(n,record){
  const isFile=record?.mode==='file';
  musicBusy=true;musicNotice='';
  if(isFile){
-  musicMap.set(id,record);nativeMuted=false;
+  musicMap.set(id,record);nativeMuted=false;nativePaused=false;
   if(n.center){worshipEnabled=true;saveWorship()}
   if(nativeTesting){nativeTesting=false;clearTimeout(nativeTestTimeout);nativeTestTimeout=null;musicLive=null;releaseNativeMusic()}
   if(musicActive()&&musicId(musicActive())===id){stopWorship();stopWorkAudio();stopBubbleMusic();syncBubbleMusic(true)}
@@ -1245,9 +1271,9 @@ function install(){
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
  '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><button type="button" data-do="skills">✦ Compétences</button><button type="button" data-do="skill-report">▤ Bilan</button><button type="button" data-do="bubble-music">♫ Musiques des bulles</button><div><strong>Mode jeu vidéo · Missions &amp; compétences</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
- '<div class="syn-worship"><button type="button" data-worship-toggle aria-pressed="true">Musique worship : active</button><label>Volume <input type="range" data-worship-volume min="0" max="100" value="30" aria-label="Volume de la musique worship"></label><label class="syn-centre-upload">♫ Changer le MP3 de Jéhovah <input type="file" data-centre-bubble-file accept="audio/*,.mp3" aria-label="Changer directement le MP3 de Jéhovah"></label><button type="button" data-change-centre-music>Choisir un autre fichier</button><button type="button" data-preview-centre-music>▶ Écouter mon MP3 Jéhovah (12 s)</button><strong data-centre-bubble-name aria-live="polite">Jéhovah · chargement</strong><small>Audio v3 · fichier personnel sur cet appareil</small><span data-worship-state aria-live="polite">En attente de la bulle Jéhovah</span></div>'+
+ '<div class="syn-worship"><button type="button" data-worship-toggle aria-pressed="true">Musique worship : active</button><label>Volume <input type="range" data-worship-volume min="0" max="100" value="30" aria-label="Volume de la musique worship"></label><label class="syn-centre-upload">♫ Changer le MP3 de Jéhovah <input type="file" data-centre-bubble-file accept="audio/*,.mp3" aria-label="Changer directement le MP3 de Jéhovah"></label><button type="button" data-change-centre-music>Choisir un autre fichier</button><button type="button" data-preview-centre-music>▶ Écouter mon MP3 Jéhovah (12 s)</button><strong data-centre-bubble-name aria-live="polite">Jéhovah · chargement</strong><small>Audio v5 · fichier personnel sur cet appareil</small><span data-worship-state aria-live="polite">En attente de la bulle Jéhovah</span></div>'+
  '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><label>Bulle <select data-work-audio-target aria-label="Bulle associée à la musique Travail"><option value="">Automatique : Travail</option></select></label><label class="syn-work-upload">Importer MP3 Travail<input type="file" data-work-audio-file accept="audio/*,.mp3"></label><button type="button" data-work-audio-migrate hidden>Synchroniser le MP3 existant</button><button type="button" data-work-audio-refresh hidden>Actualiser la musique privée</button><button type="button" data-work-audio-play>▶ Activer le son</button><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
- '<div class="syn-bubble-music-now"><strong>♫ Ambiance active</strong> <span data-bubble-music-now>En chemin · silence</span><div class="syn-native-audio-controls"><button type="button" data-change-active-music>♫ Changer la musique</button><input type="file" data-direct-bubble-file accept="audio/*,.mp3" hidden aria-label="Choisir un fichier audio pour la bulle"><button type="button" data-native-audio-activate>▶ Activer le son</button><button type="button" data-native-audio-test>Tester le son</button><button type="button" data-native-audio-mute aria-pressed="false">Couper le son</button><span data-native-audio-diagnosis role="status">Prêt à tester</span></div><div data-direct-music-notice aria-live="polite"></div></div>'+
+ '<div class="syn-bubble-music-now"><strong>♫ Ambiance active</strong> <span data-bubble-music-now>En chemin · silence</span><div class="syn-native-audio-controls"><button type="button" data-change-active-music>♫ Changer la musique</button><input type="file" data-direct-bubble-file accept="audio/*,.mp3" hidden aria-label="Choisir un fichier audio pour la bulle"><button type="button" data-native-audio-activate>▶ Activer le son</button><button type="button" data-native-audio-test>Tester le son</button><button type="button" data-native-audio-mute aria-pressed="false">Couper le son</button><button type="button" data-background-audio aria-pressed="true" title="Continuer la piste quand Synapse passe en arrière-plan">♫ Arrière-plan : actif</button><span data-native-audio-diagnosis role="status">Prêt à tester</span></div><div data-direct-music-notice aria-live="polite"></div></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -1268,10 +1294,11 @@ function install(){
   soundButton.textContent=centerSoundEnabled?'Son du centre : actif':'Son du centre : coupé';
   if(centerSoundEnabled)prepareCenterAudio();
  });
- loadXp();loadMissions();loadSkills();loadWorship();loadWorkPrefs();loadBubbleMusic();
+ loadXp();loadMissions();loadSkills();loadWorship();loadWorkPrefs();loadBackgroundAudio();loadBubbleMusic();
  page.querySelector('[data-native-audio-activate]').addEventListener('click',activateNativeMusic);
  page.querySelector('[data-native-audio-test]').addEventListener('click',()=>testNativeSound());
  page.querySelector('[data-native-audio-mute]').addEventListener('click',muteNativeMusic);
+ page.querySelector('[data-background-audio]').addEventListener('click',toggleBackgroundAudio);
  const musicToggle=page.querySelector('[data-worship-toggle]'),worshipVolumeInput=page.querySelector('[data-worship-volume]');
  worshipVolumeInput.value=String(Math.round(worshipVolume*100));syncWorshipControls();
  musicToggle.addEventListener('click',()=>{worshipEnabled=!worshipEnabled;saveWorship();if(worshipEnabled)prepareCenterAudio();syncWorship()});
@@ -1307,7 +1334,13 @@ function install(){
  page.addEventListener('pointerdown',()=>{prepareCenterAudio();syncWorkAudio(true);syncBubbleMusic(true)},{passive:true});
  page.addEventListener('pointerup',()=>{syncWorkAudio(true);syncBubbleMusic(true)},{passive:true});
  page.addEventListener('keydown',()=>{prepareCenterAudio();syncWorkAudio(true);syncBubbleMusic(true)});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&nativeTesting){nativeTesting=false;clearTimeout(nativeTestTimeout);nativeTestTimeout=null;stopBubbleMusic()}syncWorship()});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&nativeTesting){nativeTesting=false;clearTimeout(nativeTestTimeout);nativeTestTimeout=null;stopBubbleMusic()}
+  // Keep the existing native player and source alive while the browser is backgrounded.
+  // A deliberate pause or disabled background preference still wins.
+  if(document.hidden&&backgroundAudioEnabled&&musicLive&&!nativeTesting){stopWorship();stopWorkAudio();syncWorshipControls();musicUI();return}
+  syncWorship();
+ });
  window.addEventListener('pagehide',()=>{stopWorship();stopWorkAudio();if(nativeTesting){nativeTesting=false;clearTimeout(nativeTestTimeout);nativeTestTimeout=null}stopBubbleMusic()});
  window.addEventListener('pageshow',syncWorship);
  new MutationObserver(syncWorship).observe(page,{attributes:true,attributeFilter:['class']});
