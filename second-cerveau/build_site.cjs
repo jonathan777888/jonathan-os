@@ -28,7 +28,7 @@ for(const file of ['atelier-genie-logiciel.html','software-engineering-entry.js'
     const page=fs.readFileSync(target,'utf8');
     const closingTag=page.lastIndexOf('</body></html>');
     if(closingTag<0)throw Error('Missing final HTML closing tag: '+file);
-    fs.writeFileSync(target,page.slice(0,closingTag)+'<script src="./software-engineering-entry.js" defer></script><script src="./synapse-entry.js?v=20261129-audio-background-v5" defer></script>'+page.slice(closingTag));
+    fs.writeFileSync(target,page.slice(0,closingTag)+'<script src="./software-engineering-entry.js" defer></script><script src="./synapse-entry.js?v=20261129-audio-continuous-v6" defer></script>'+page.slice(closingTag));
   }
 }
 
