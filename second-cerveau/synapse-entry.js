@@ -1272,10 +1272,10 @@ function install(){
  page.querySelector('[data-native-audio-activate]').addEventListener('click',activateNativeMusic);
  page.querySelector('[data-native-audio-test]').addEventListener('click',()=>testNativeSound());
  page.querySelector('[data-native-audio-mute]').addEventListener('click',muteNativeMusic);
- const musicToggle=page.querySelector('[data-worship-toggle]'),musicVolume=page.querySelector('[data-worship-volume]');
- musicVolume.value=String(Math.round(worshipVolume*100));syncWorshipControls();
+ const musicToggle=page.querySelector('[data-worship-toggle]'),worshipVolumeInput=page.querySelector('[data-worship-volume]');
+ worshipVolumeInput.value=String(Math.round(worshipVolume*100));syncWorshipControls();
  musicToggle.addEventListener('click',()=>{worshipEnabled=!worshipEnabled;saveWorship();if(worshipEnabled)prepareCenterAudio();syncWorship()});
- musicVolume.addEventListener('input',()=>{worshipVolume=Number(musicVolume.value)/100;saveWorship();if(worshipVolume>0&&worshipEnabled)prepareCenterAudio();syncWorship();if(worshipBus)worshipGain(worshipVolume*.55)});
+ worshipVolumeInput.addEventListener('input',()=>{worshipVolume=Number(worshipVolumeInput.value)/100;saveWorship();if(worshipVolume>0&&worshipEnabled)prepareCenterAudio();syncWorship();if(worshipBus)worshipGain(worshipVolume*.55)});
  const workToggle=page.querySelector('[data-work-audio-toggle]'),workVolumeInput=page.querySelector('[data-work-audio-volume]'),workFile=page.querySelector('[data-work-audio-file]');
  workVolumeInput.value=String(Math.round(workVolume*100));syncWorkControls();loadWorkTrack();
  workToggle.addEventListener('click',()=>{workEnabled=!workEnabled;saveWorkPrefs();syncWorkAudio(true)});
