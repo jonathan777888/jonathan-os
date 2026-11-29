@@ -38,11 +38,10 @@ jobs:
             await page.addInitScript(()=>{localStorage.setItem('second-brain-current',JSON.stringify({tree:{id:'root',title:'Test',x:0,y:0,children:[{id:'test-work',title:'Travail',x:260,y:0,children:[]}]}}));localStorage.setItem('second-brain-synapse-v5-progress',JSON.stringify({edge:'centre-test-work',t:0,atCenter:true,away:false,xp:0,returns:0,furthest:0}));});
             await page.goto(url,{waitUntil:'domcontentloaded'});
             await page.locator('#page-synapse [data-centre-bubble-file]').waitFor({state:'visible',timeout:30000});
-            await page.evaluate(()=>{localStorage.setItem('second-brain-current',JSON.stringify({tree:{id:'root',title:'Test',x:0,y:0,children:[{id:'test-work',title:'Travail',x:260,y:0,children:[]}]}}))});
             await page.locator('#page-synapse [data-do="refresh"]').click();
             const focus=await page.locator('[data-attention-label]').innerText();
             console.log('Focus:',focus);
-            assert.match(focus,/Jéhovah/);
+            if(!/Jéhovah/.test(focus)){console.log('Map focus diagnostic:',await page.locator('#page-synapse').innerText());throw Error('Synthetic map did not initialize at centre')};
             const picker=page.locator('[data-centre-bubble-file]');
             await page.waitForFunction(()=>!document.querySelector('[data-centre-bubble-file]').disabled);
             const snapshot=()=>page.evaluate(()=>({label:document.querySelector('[data-centre-bubble-name]')?.textContent,active:document.querySelector('[data-bubble-music-now]')?.textContent,status:document.querySelector('[data-native-audio-diagnosis]')?.textContent,notice:document.querySelector('[data-direct-music-notice]')?.textContent,audio:[...document.querySelectorAll('#page-synapse audio')].map(a=>({paused:a.paused,src:a.src,duration:a.duration,time:a.currentTime,error:a.error?.code}))}));
