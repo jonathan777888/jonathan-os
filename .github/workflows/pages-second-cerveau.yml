@@ -82,6 +82,7 @@ jobs:
           grep -Fq 'syn-bible-access' public/synapse-entry.js
           grep -Fq 'synapse-entry.js?v=20261129-audio-continuous-v6' public/index.html
           grep -Fq 'function editSynapseBubble' public/index.html
+          grep -Fq 'window.editSynapseBubble=editSynapseBubble' public/index.html
           grep -Fq 'function editBubble' public/synapse-entry.js
           grep -Fq 'function renderMissions' public/synapse-entry.js
           grep -Fq 'function openMissions' public/synapse-entry.js
