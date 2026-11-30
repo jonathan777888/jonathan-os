@@ -161,6 +161,9 @@ function editSynapseBubble({mode,id,parentId,title,body}){
   try{renderMap();}catch(error){console.warn('Synapse : carte enregistrée, actualisation de la vue nécessaire.',error)}
   return{ok:true,id:String(node.id)};
 }
+// Public bridge for the separate Synapse view; the tree and save logic stay private.
+window.editSynapseBubble=editSynapseBubble;
+
 function updateSelectedFromEditor(){
   const n=findNode(selected);if(!n)return false;
   n.title=$('nodeTitle').value.trim()||'Sans titre';
