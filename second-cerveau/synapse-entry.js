@@ -12,6 +12,7 @@ const num=x=>Number.isFinite(x)?x:0;
 let graph={nodes:[],edges:[]},nodes=new Map(),edges=new Map(),parentEdges=new Map();
 let xp={xp:0,returns:0,edge:null,t:.7,atCenter:false,away:true,furthest:0};
 let camera={x:0,y:0,z:1},stage,svg,layer,tab,page,panel,status,drag,ready=false,chosen=null;
+let moveBubbles=false;
 let pseudoFullscreen=false,previousPageOverflow='',previousScrollY=0,lastStageSize=null;
 let centerInside=false,centerClickPending=false,centerSoundEnabled=true,centerAudio=null;
 
@@ -503,7 +504,24 @@ function fit(){
  camera.x=w()/2-(minx+maxx)/2*camera.z;camera.y=h()/2-(miny+maxy)/2*camera.z;draw();
 }
 function zoom(v){const cx=w()/2,cy=h()/2,z=camera.z;camera.z=Math.max(.17,Math.min(2.6,z*v));camera.x=cx-(cx-camera.x)*camera.z/z;camera.y=cy-(cy-camera.y)*camera.z/z;draw()}
-function world(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-camera.x)/camera.z,y:(e.clientY-r.top-camera.y)/camera.z}}
+function world(e){const r=svg.getBoundingClientRect();const matrix=svg.getScreenCTM?.();if(matrix&&typeof DOMPoint==='function'){try{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());return{x:(p.x-camera.x)/camera.z,y:(p.y-camera.y)/camera.z}}catch{}}return{x:(e.clientX-r.left-camera.x)/camera.z,y:(e.clientY-r.top-camera.y)/camera.z}}
+function setMoveBubbles(enabled){
+ moveBubbles=!!enabled;
+ const button=$('[data-do="move-bubbles"]',page);
+ if(button){button.setAttribute('aria-pressed',String(moveBubbles));button.textContent=moveBubbles?'✓ Terminer le déplacement':'↔ Déplacer les bulles'}
+ stage.classList.toggle('syn-move-bubbles',moveBubbles);
+ if(moveBubbles){panel.hidden=true;chosen=null}
+ msg(moveBubbles?'Mode déplacement : fais glisser une bulle. Jéhovah reste fixe.':'Mode exploration : déplace la bille Moi sur les liens.');
+ draw();
+}
+function finishBubbleDrag(d,cancelled){
+ const n=nodes.get(d.nodeId);if(!n)return;
+ if(cancelled||!d.moved){n.x=d.ox;n.y=d.oy;draw();return}
+ const x=n.x,y=n.y;
+ const result=typeof window.editSynapseBubble==='function'?window.editSynapseBubble({mode:'move',id:n.sourceId,x,y}):{ok:false,error:'Éditeur indisponible. Recharge la page.'};
+ if(!result?.ok){n.x=d.ox;n.y=d.oy;draw();msg(result?.error||'Position non enregistrée.');return}
+ refresh();msg('Position de « '+n.label+' » enregistrée.');
+}
 // A short, quiet click on entry, independent of XP and never repeated while inside.
 function flushCenterClick(){
  if(!centerClickPending||!centerInside||!centerSoundEnabled||centerAudio?.state!=='running')return;
@@ -1185,6 +1203,8 @@ function install(){
  '#page-synapse .syn-tools{display:flex;flex-wrap:wrap;gap:7px;padding:0 8px 9px;align-items:center}',
  '#page-synapse button{background:#1a2a48;border:1px solid #425579;border-radius:10px;padding:9px 12px;color:#eef4ff;cursor:pointer;font-weight:650}',
  '#page-synapse button:hover,#page-synapse button:focus-visible{background:#344a70}',
+ '#page-synapse [data-do="move-bubbles"][aria-pressed="true"]{background:#345e59;border-color:#80d6c0;color:#fff}',
+ '#page-synapse .syn-move-bubbles [data-node]{cursor:move!important}#page-synapse .syn-move-bubbles [data-node="0"]{cursor:not-allowed!important}#page-synapse .syn-move-bubbles [data-marble]{pointer-events:none}',
  '#page-synapse button[data-do="bible-canvas"]:not(:disabled){color:#ffdf9e;border-color:#c6a060;background:#3a3027}',
  '#page-synapse button[data-do="bible-canvas"]:disabled{opacity:1;cursor:not-allowed;color:#d4dfef;background:#1c2943;border-color:#50617c}',
  '#page-synapse .syn-bible-access{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border:1px solid #53627e;border-radius:12px;background:#15223b;color:#e2e8f5;font-size:12px}',
@@ -1276,7 +1296,7 @@ function install(){
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
  page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p><p class="syn-purpose">Une seule action à la fois. Plusieurs intentions possibles. Une seule finalité : Jéhovah.</p><p class="syn-scripture">« Tout ce que vous faites, travaillez-y de toute votre âme, comme pour Jéhovah et non pour les hommes. » — <a href="https://www.jw.org/fr/la-bible-et-vous/versets-bibliques/colossiens-3-23/" target="_blank" rel="noopener noreferrer">Colossiens 3:23</a> · Traduction du monde nouveau</p></div><div class="syn-score"><span data-xp>0 XP missions</span><small data-level>Niveau 1</small></div></div>'+
- '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="new-bubble">＋ Nouvelle bulle</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
+ '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="new-bubble">＋ Nouvelle bulle</button><button type="button" data-do="move-bubbles" aria-pressed="false">↔ Déplacer les bulles</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
  '<div class="syn-mission-hud"><button type="button" data-do="missions">🎯 Missions</button><button type="button" data-do="skills">✦ Compétences</button><button type="button" data-do="skill-report">▤ Bilan</button><button type="button" data-do="bubble-music">♫ Musiques des bulles</button><div><strong>Mode jeu vidéo · Missions &amp; compétences</strong><div data-mission-hud>Choisis une bulle pour créer tes missions.</div></div></div>'+
@@ -1357,20 +1377,29 @@ function install(){
  const biblePage=$('#page-bible-canvas');
  if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
-  const d=b.dataset.do;if(d==='missions')openMissions();if(d==='skills')openSkills();if(d==='skill-report')openSkillReport();if(d==='bubble-music')openBubbleMusic();if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
+  const d=b.dataset.do;if(d==='missions')openMissions();if(d==='skills')openSkills();if(d==='skill-report')openSkillReport();if(d==='bubble-music')openBubbleMusic();if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='move-bubbles')setMoveBubbles(!moveBubbles);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
  $('[data-search]',page).addEventListener('change',e=>{const s=e.target.value.trim().toLocaleLowerCase(),n=graph.nodes.find(x=>x.label.toLocaleLowerCase().includes(s));if(!s)return;if(!n){msg('Aucun résultat');return}
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
   const ball=e.target.closest('[data-marble]'),nd=e.target.closest('[data-node]');
-  if(ball){prepareCenterAudio();drag={kind:'ball',id:e.pointerId};}
+  if(moveBubbles&&nd){
+   const n=graph.nodes[+nd.dataset.node];if(!n||n.center){msg('Jéhovah reste au centre.');return}
+   if(n.sourceId==null){msg('Cette bulle ne peut pas être déplacée.');return}
+   const p=world(e);drag={kind:'node',id:e.pointerId,nodeId:n.id,ox:n.x,oy:n.y,px:p.x,py:p.y,moved:false};
+  }else if(ball&&!moveBubbles){prepareCenterAudio();drag={kind:'ball',id:e.pointerId};}
   else if(nd){inspect(graph.nodes[+nd.dataset.node]);return}
   else drag={kind:'pan',id:e.pointerId,x:e.clientX,y:e.clientY,cx:camera.x,cy:camera.y};
   e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch{}});
  svg.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;
   if(drag.kind==='pan'){camera.x=drag.cx+e.clientX-drag.x;camera.y=drag.cy+e.clientY-drag.y;draw()}
-  else move(world(e));});
- const release=e=>{if(drag&&drag.id===e.pointerId){if(drag.kind==='ball'&&e.type==='pointerup')prepareCenterAudio();drag=null;save()}};
- svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);
+  else if(drag.kind==='node'){
+   const n=nodes.get(drag.nodeId);if(!n)return;
+   const p=world(e),dx=p.x-drag.px,dy=p.y-drag.py;
+   if(!drag.moved&&Math.hypot(dx,dy)*camera.z<5)return;
+   drag.moved=true;n.x=drag.ox+dx;n.y=drag.oy+dy;draw();
+  }else move(world(e));});
+ const release=e=>{if(drag&&drag.id===e.pointerId){const d=drag;drag=null;if(d.kind==='node'){finishBubbleDrag(d,e.type!=='pointerup');return}if(d.kind==='ball'&&e.type==='pointerup')prepareCenterAudio();save()}};
+ svg.addEventListener('pointerup',release);svg.addEventListener('pointercancel',release);svg.addEventListener('lostpointercapture',release);
  svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)},{passive:false});
  if('ResizeObserver' in window)new ResizeObserver(adjustStage).observe(stage);
  document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement!==page&&pseudoFullscreen)exitOverlayFullscreen();updateFullscreenButton();requestAnimationFrame(adjustStage)});
