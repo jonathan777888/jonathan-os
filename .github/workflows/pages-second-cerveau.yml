@@ -80,9 +80,11 @@ jobs:
           grep -Fq 'syncBibleCanvasAccess()' public/synapse-entry.js
           grep -Fq 'aria-disabled' public/synapse-entry.js
           grep -Fq 'syn-bible-access' public/synapse-entry.js
-          grep -Fq 'synapse-entry.js?v=20261129-bubble-move-v8' public/index.html
+          grep -Fq 'synapse-entry.js?v=20261130-bubble-sound-v9' public/index.html
           grep -Fq 'function editSynapseBubble' public/index.html
           grep -Fq 'window.editSynapseBubble=editSynapseBubble' public/index.html
+          grep -Fq 'data-quick-music-change' public/synapse-entry.js
+          grep -Fq 'function syncQuickMusicPicker' public/synapse-entry.js
           grep -Fq 'function setMoveBubbles' public/synapse-entry.js
           grep -Fq 'function finishBubbleDrag' public/synapse-entry.js
           grep -Fq 'function editBubble' public/synapse-entry.js
