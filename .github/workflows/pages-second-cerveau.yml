@@ -239,6 +239,29 @@ jobs:
           print(f'Checked {len(parser.blocks)} inline scripts')
           PY
 
+      # Pilot only: stable root stays on its existing source branch.
+      - name: Checkout validated Synapse Cloud pilot
+        uses: actions/checkout@v4
+        with:
+          ref: 3c87c66382aa0cbfcb13bce345b1b6a97ae086d5
+          path: _synapse_pilot_source
+          persist-credentials: false
+
+      - name: Test and build Synapse Cloud pilot
+        run: |
+          node --test _synapse_pilot_source/second-cerveau/synapse-cloud/core.test.mjs
+          node --check _synapse_pilot_source/second-cerveau/synapse-cloud/browser.mjs
+          node --check _synapse_pilot_source/second-cerveau/synapse-entry.js
+          node _synapse_pilot_source/second-cerveau/build_site.cjs public/synapse-cloud-pilot
+          test -s public/synapse-cloud-pilot/index.html
+          test -s public/synapse-cloud-pilot/synapse-cloud/core.mjs
+          test -s public/synapse-cloud-pilot/synapse-cloud/browser.mjs
+          grep -Fq 'data-synapse-cloud-toggle' public/synapse-cloud-pilot/synapse-entry.js
+          grep -Fq 'synapseAudioConnection' public/synapse-cloud-pilot/index.html
+          # Verify the existing root does not include the opt-in pilot code.
+          ! grep -Fq 'data-synapse-cloud-toggle' public/synapse-entry.js
+          printf '%s\n' '3c87c66382aa0cbfcb13bce345b1b6a97ae086d5' > public/synapse-cloud-pilot/release.txt
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
