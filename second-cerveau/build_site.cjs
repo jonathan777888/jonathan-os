@@ -17,6 +17,9 @@ const closing=html.lastIndexOf('</body></html>');
 html=html.slice(0,closing)+modules+html.slice(closing);
 for(const file of ['index.html','app.html','local.html'])fs.writeFileSync(path.join(out,file),html);
 fs.copyFileSync(path.join(root,'transfer.html'),path.join(out,'transfer.html'));
+// Private audio synchronization modules (no personal data in the build).
+fs.mkdirSync(path.join(out,'synapse-cloud'),{recursive:true});
+for(const file of ['core.mjs','browser.mjs'])fs.copyFileSync(path.join(root,'synapse-cloud',file),path.join(out,'synapse-cloud',file));
 // Preserve the software engineering workspace, and add Synapse as an independent view.
 for(const file of ['atelier-genie-logiciel.html','software-engineering-entry.js','synapse-entry.js']){
   if(!fs.existsSync(path.join(root,file))) throw Error('Required software engineering module missing: '+file);

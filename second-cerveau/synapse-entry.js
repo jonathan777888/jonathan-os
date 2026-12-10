@@ -811,7 +811,9 @@ async function musicRead(scope){
 async function musicWrite(scope,id,value){
  const db=await workDB();return new Promise((resolve,reject)=>{
  const tx=db.transaction('tracks','readwrite'),store=tx.objectStore('tracks'),key=musicKey(scope,id);
- if(value)store.put(value,key);else store.delete(key);
+ const req=store.get(key);
+ req.onsuccess=()=>{try{if(scope!==workAccount())throw Error('Compte changé');if(req.result)store.put(req.result,'synapse-sync-archive-v1:'+JSON.stringify([scope,id,crypto.randomUUID()]));store.put(value||{mode:'auto',volume:.25},key);store.put(crypto.randomUUID(),'synapse-sync-stamp-v1:'+JSON.stringify([scope,id]));}catch{tx.abort()}};
+ req.onerror=()=>tx.abort();
  tx.oncomplete=()=>{db.close();resolve()};tx.onerror=tx.onabort=()=>{db.close();reject(tx.error||Error('Sauvegarde impossible'))}})
 }
 
@@ -822,6 +824,76 @@ async function loadBubbleMusic(){
  finally{if(epoch===musicEpoch&&scope===workAccount()){musicLoading=false;syncWorship();refreshMusicPanel()}}
 }
 function musicAccountChanged(){if(musicScope!==workAccount())loadBubbleMusic()}
+
+// Synapse Cloud is opt-in per authenticated account and device.
+// Keep original local audio intact; only use the separate versioned cloud namespace.
+let synCloudRunning=false,synCloudTimer=null;
+const synCloudConsent=scope=>'synapse-cloud-consent-v1:'+scope;
+function synCloudEnabled(scope=workAccount()){try{return scope!=='local'&&localStorage.getItem(synCloudConsent(scope))==='yes'}catch{return false}}
+function synCloudStatus(message){
+ const scope=workAccount(),enabled=synCloudEnabled(scope),toggle=page?.querySelector('[data-synapse-cloud-toggle]'),label=page?.querySelector('[data-synapse-cloud-status]');
+ if(toggle)toggle.textContent=enabled?'Suspendre Synapse Cloud':'Activer Synapse Cloud';
+ if(label)label.textContent=message||(scope==='local'?'Connecte ton compte e-mail.':enabled?'Synchronisation automatique activée sur cet appareil.':'Audio local · activation Cloud facultative.');
+}
+function scheduleSynCloud(delay=1500){
+ clearTimeout(synCloudTimer);
+ if(synCloudEnabled()&&!document.hidden)synCloudTimer=setTimeout(()=>syncSynapseCloud(),delay);
+}
+async function syncSynapseCloud(){
+ const scope=workAccount(),epoch=musicEpoch;
+ if(!synCloudEnabled(scope)||synCloudRunning||musicLoading||musicBusy||document.hidden||musicScope!==scope)return;
+ const current=()=>scope===workAccount()&&epoch===musicEpoch&&synCloudEnabled(scope);
+ synCloudRunning=true;synCloudStatus('Vérification de la bibliothèque privée…');
+ try{
+  const connection=await window.SecondBrainCloudV52.synapseAudioConnection();
+  if(!current()||connection.accountId!==scope)throw Error('Compte changé.');
+  const {syncLibrary}=await import('./synapse-cloud/browser.mjs');
+  const guardSync=id=>{if(!current())throw Error('Synchronisation suspendue.');connection.guardSync(id)};
+  const guard=async id=>{guardSync(id);await connection.guard(id);guardSync(id)};
+  const ids=[...graph.nodes.map(musicId),...musicMap.keys()].filter(Boolean);
+  const result=await syncLibrary({openDB:workDB,ids,accountId:scope,remote:connection.remote,guard,guardSync});
+  if(!current())return;
+  if(result.pull&&!musicBusy){const next=await musicRead(scope);if(current()&&!musicBusy){musicMap=next;syncWorship();refreshMusicPanel();musicUI()}}
+  synCloudStatus(result.conflict||result.errors||result['local-changed']?
+   'Cloud : '+result.push+' envoi(s), '+result.pull+' réception(s), '+result.conflict+' conflit(s), '+result.errors+' erreur(s). Versions conservées ; réessaie après vérification.':
+   'Cloud audio à jour · '+result.push+' envoi(s), '+result.pull+' réception(s).');
+ }catch{if(current())synCloudStatus('Cloud audio indisponible ou compte non initialisé. Les données locales restent disponibles.')}
+ finally{synCloudRunning=false}
+}
+async function copyLegacySynapseCloud(){
+ const scope=workAccount(),epoch=musicEpoch;
+ if(!synCloudEnabled(scope)||synCloudRunning||musicLoading||musicBusy||musicScope!==scope)return;
+ if(!window.confirm('Copier les musiques locales vers le compte connecté ? Les copies originales restent sur cet appareil. Vérifie ton compte e-mail.'))return;
+ synCloudRunning=true;
+ const current=()=>scope===workAccount()&&epoch===musicEpoch&&synCloudEnabled(scope);
+ try{
+  const c=await window.SecondBrainCloudV52.synapseAudioConnection();
+  const {copyLocal}=await import('./synapse-cloud/browser.mjs');
+  const guardSync=id=>{if(!current()||c.accountId!==scope)throw Error('Compte changé.');c.guardSync(id)};
+  const legacy=await musicRead('local');let copied=0;
+  for(const id of legacy.keys()){guardSync(scope);if(await copyLocal({openDB:workDB,scope,id,guardSync}))copied++}
+  if(current()&&!musicBusy){const next=await musicRead(scope);if(current()&&!musicBusy){musicMap=next;syncWorship();refreshMusicPanel();musicUI()}}
+  if(current())synCloudStatus(copied+' profil(s) local(aux) copié(s) sans écrasement.');
+ }catch{if(current())synCloudStatus('Copie arrêtée. Les originaux restent disponibles.')}
+ finally{synCloudRunning=false;if(current())scheduleSynCloud()}
+}
+function installSynapseCloud(){
+ const toggle=page.querySelector('[data-synapse-cloud-toggle]');
+ toggle.addEventListener('click',()=>{
+  const scope=workAccount();if(scope==='local'){synCloudStatus('Connecte d’abord ton compte e-mail.');return}
+  if(synCloudEnabled(scope)){localStorage.removeItem(synCloudConsent(scope));clearTimeout(synCloudTimer);synCloudStatus();return}
+  if(!window.confirm('Activer la sauvegarde privée des musiques de tes bulles pour ce compte ? Les versions précédentes sont conservées.'))return;
+  localStorage.setItem(synCloudConsent(scope),'yes');scheduleSynCloud(0);synCloudStatus();
+ });
+ page.querySelector('[data-synapse-cloud-now]').addEventListener('click',()=>syncSynapseCloud());
+ page.querySelector('[data-synapse-cloud-copy-local]').addEventListener('click',copyLegacySynapseCloud);
+ window.addEventListener('secondbrain:auth-change',()=>{synCloudStatus();scheduleSynCloud(3000)});
+ window.addEventListener('online',()=>scheduleSynCloud());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSynCloud()});
+ setInterval(()=>{if(page?.classList.contains('active'))syncSynapseCloud()},60000);
+ synCloudStatus();scheduleSynCloud();
+}
+
 /* One persistent native audio element for all soundtracks. Original ambient WAVs
  * are rendered locally, so no Web Audio context is required for music playback. */
 let nativeMusic=null,nativeURL=null,nativeToken=0,nativeTesting=false,nativeTestTimeout=null,nativeTestResult='',nativeMuted=false,nativePaused=false;
@@ -979,6 +1051,7 @@ function musicUI(){
 }
 function refreshMusicPanel(){const sec=panel&&!panel.hidden?panel.querySelector('[data-bubble-music-settings]'):null;if(sec){const n=graph.nodes.find(x=>musicId(x)===sec.dataset.bubbleMusicSettings);if(n)openBubbleMusic(n)}}
 async function changeMusicProfile(n,record){
+ record=record||{mode:'auto',volume:.25};
  if(!n||musicLoading||musicBusy||musicScope!==workAccount()){musicNotice='Compte ou bibliothèque en cours de chargement. Réessaie après le chargement.';musicUI();return}
  const scope=musicScope,epoch=musicEpoch,id=musicId(n),current=()=>epoch===musicEpoch&&scope===workAccount();
  const isFile=record?.mode==='file';
@@ -992,7 +1065,7 @@ async function changeMusicProfile(n,record){
  }
  musicUI();
  try{
-  await musicWrite(scope,id,record);if(!current())return;
+  await musicWrite(scope,id,record);if(!current())return;scheduleSynCloud();
   if(!isFile){if(record)musicMap.set(id,record);else musicMap.delete(id)}
   musicNotice=isFile?'Musique enregistrée : '+n.label+' · '+record.name+'.':'Réglage sauvegardé sur cet appareil.';
  }catch{
@@ -1042,7 +1115,7 @@ function openBubbleMusic(n){
  skillButton(section,'Tester la piste de cette bulle',()=>testNativeSound(n));
  const reset=skillButton(section,'Rétablir la musique par défaut',()=>{if(window.confirm('Rétablir la musique par défaut de cette bulle ?'))changeMusicProfile(n,null)});
  [mode,file,v,apply,reset,pick].forEach(el=>el.disabled=musicLoading||musicBusy||musicScope!==workAccount());
- missionElement('p','La musique suit Moi. Tes nouveaux fichiers restent sur cet appareil, dans ton espace de compte. La musique Travail privée déjà synchronisée est conservée.',section);missionElement('p','',section).dataset.bubbleMusicStatus='1';musicUI()
+ missionElement('p','La musique suit Moi. Les fichiers restent locaux par défaut ; Synapse Cloud permet une copie privée versionnée après activation. La musique Travail privée existante est conservée.',section);missionElement('p','',section).dataset.bubbleMusicStatus='1';musicUI()
 }
 
 function syncWorship(){stopWorship();syncWorkAudio();syncWorshipControls()}
@@ -1332,6 +1405,7 @@ function install(){
  '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><label>Bulle <select data-work-audio-target aria-label="Bulle associée à la musique Travail"><option value="">Automatique : Travail</option></select></label><label class="syn-work-upload">Remplacer MP3 Travail (compte / appareil)<input type="file" data-work-audio-file accept="audio/*,.mp3"></label><button type="button" data-work-audio-migrate hidden>Synchroniser le MP3 existant</button><button type="button" data-work-audio-refresh hidden>Actualiser la musique privée</button><button type="button" data-work-audio-play>▶ Activer le son</button><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
  '<div class="syn-bubble-music-now"><strong>♫ Ambiance active</strong> <span data-bubble-music-now>En chemin · silence</span><div class="syn-native-audio-controls"><button type="button" data-change-active-music>♫ Changer la musique</button><input type="file" data-direct-bubble-file accept="audio/*,.mp3" hidden aria-label="Choisir un fichier audio pour la bulle"><button type="button" data-native-audio-activate>▶ Activer le son</button><button type="button" data-native-audio-test>Tester le son</button><button type="button" data-native-audio-mute aria-pressed="false">Couper le son</button><button type="button" data-background-audio aria-pressed="true" title="Continuer la piste quand Synapse passe en arrière-plan">♫ Arrière-plan : actif</button><span data-native-audio-diagnosis role="status">Prêt à tester</span></div><div data-direct-music-notice aria-live="polite"></div><small>Pour continuer en arrière-plan, lance la lecture continue ou Active le son, et laisse le navigateur ouvert. Le test est un aperçu temporaire.</small></div>'+
  '<div class="syn-move-bar"><button type="button" data-do="move-bubbles" aria-pressed="false">↔ Déplacer les bulles</button><span data-move-hint aria-live="polite">Active ce mode pour réorganiser les bulles.</span><div class="syn-quick-music"><label for="syn-quick-music-target">♫ Son de la bulle :</label><select id="syn-quick-music-target" data-quick-music-target aria-label="Choisir la bulle dont le son doit changer"></select><button type="button" data-quick-music-change>♫ Changer de son</button><span data-quick-music-current aria-live="polite"></span><span data-quick-music-notice role="status" style="flex-basis:100%;overflow-wrap:anywhere"></span></div></div>'+
+ '<div class="syn-worship"><strong>Synapse Cloud · musiques privées</strong><button type="button" data-synapse-cloud-toggle>Activer Synapse Cloud</button><button type="button" data-synapse-cloud-now>Synchroniser maintenant</button><button type="button" data-synapse-cloud-copy-local>Copier les musiques locales</button><span data-synapse-cloud-status role="status"></span></div>'+
  '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
@@ -1352,7 +1426,7 @@ function install(){
   soundButton.textContent=centerSoundEnabled?'Son du centre : actif':'Son du centre : coupé';
   if(centerSoundEnabled)prepareCenterAudio();
  });
- loadXp();loadMissions();loadSkills();loadWorship();loadWorkPrefs();loadBackgroundAudio();loadBubbleMusic();
+ loadXp();loadMissions();loadSkills();loadWorship();loadWorkPrefs();loadBackgroundAudio();loadBubbleMusic();installSynapseCloud();
  page.querySelector('[data-native-audio-activate]').addEventListener('click',activateNativeMusic);
  page.querySelector('[data-native-audio-test]').addEventListener('click',()=>testNativeSound());
  page.querySelector('[data-native-audio-mute]').addEventListener('click',muteNativeMusic);

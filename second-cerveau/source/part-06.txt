@@ -588,7 +588,23 @@
     else throw Error('Opération audio inconnue.');
     check();if(r.error)throw r.error;return true;
   }
-  window.SecondBrainCloudV52={privateWorkAudio,snapshot,isSyncableKey,validateSnapshot,manualSync,signIn,requestEmailOtp,verifyEmailOtp,authorizeDrive,restoreExternalSnapshot,hasOtherAccountData,getSession,clearDriveToken,claimLocalData,getAccountId:()=>user?.id||null,reloadAfterRestore:()=>location.reload(),isRestorePending:()=>restorePending};
+  async function synapseAudioConnection(){
+    const id=user?.id,version=epoch;
+    function guardSync(accountId){
+      assertAccount(id,version);
+      const m=readMeta();
+      if(!client||accountId!==id||user?.is_anonymous||!m.initialized||m.userId!==id||pendingRemote)throw Error('Compte non initialisé ou conflit général.');
+    }
+    async function guard(accountId){
+      guardSync(accountId);const session=await getSession();guardSync(accountId);
+      if(session?.user?.id!==id||session.user?.is_anonymous)throw Error('Session privée indisponible.');
+    }
+    await guard(id);
+    const {makeSupabaseRemote}=await import('./synapse-cloud/core.mjs');
+    guardSync(id);
+    return {accountId:id,guard,guardSync,remote:makeSupabaseRemote(client,id,guard)};
+  }
+  window.SecondBrainCloudV52={synapseAudioConnection,privateWorkAudio,snapshot,isSyncableKey,validateSnapshot,manualSync,signIn,requestEmailOtp,verifyEmailOtp,authorizeDrive,restoreExternalSnapshot,hasOtherAccountData,getSession,clearDriveToken,claimLocalData,getAccountId:()=>user?.id||null,reloadAfterRestore:()=>location.reload(),isRestorePending:()=>restorePending};
   async function start(){
     document.title='Second Cerveau IA — V53';const pill=document.querySelector('.pill');if(pill)pill.textContent='Second Cerveau IA — V53';
     if($('versionStatus'))$('versionStatus').textContent='V53 · Code e-mail et synchronisation Supabase (Drive facultatif).';

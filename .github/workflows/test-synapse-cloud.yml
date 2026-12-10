@@ -1,0 +1,20 @@
+name: Synapse Cloud prototype tests
+on:
+  push:
+    branches:
+      - dev/synapse-cloud-safe-sync
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test second-cerveau/synapse-cloud/core.test.mjs
+      - run: node --check second-cerveau/synapse-cloud/browser.mjs && node --check second-cerveau/synapse-entry.js
+      - run: node second-cerveau/build_site.cjs /tmp/synapse-cloud-build
+      - run: test -s /tmp/synapse-cloud-build/synapse-cloud/core.mjs && test -s /tmp/synapse-cloud-build/synapse-cloud/browser.mjs
