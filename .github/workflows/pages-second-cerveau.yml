@@ -243,7 +243,7 @@ jobs:
       - name: Checkout validated Synapse Cloud pilot
         uses: actions/checkout@v4
         with:
-          ref: 3c87c66382aa0cbfcb13bce345b1b6a97ae086d5
+          ref: 4556ec79d4e26d2b78e4b5af728611b53854c6ac
           path: _synapse_pilot_source
           persist-credentials: false
 
@@ -258,9 +258,11 @@ jobs:
           test -s public/synapse-cloud-pilot/synapse-cloud/browser.mjs
           grep -Fq 'data-synapse-cloud-toggle' public/synapse-cloud-pilot/synapse-entry.js
           grep -Fq 'synapseAudioConnection' public/synapse-cloud-pilot/index.html
+          grep -Fq 'data-synapse-cloud-recover' public/synapse-cloud-pilot/synapse-entry.js
+          grep -Fq 'cloud-recovery-v2' public/synapse-cloud-pilot/index.html
           # Verify the existing root does not include the opt-in pilot code.
           ! grep -Fq 'data-synapse-cloud-toggle' public/synapse-entry.js
-          printf '%s\n' '3c87c66382aa0cbfcb13bce345b1b6a97ae086d5' > public/synapse-cloud-pilot/release.txt
+          printf '%s\n' '4556ec79d4e26d2b78e4b5af728611b53854c6ac' > public/synapse-cloud-pilot/release.txt
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
