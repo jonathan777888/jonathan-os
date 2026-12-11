@@ -43,7 +43,7 @@ async function verify(blob, profile) {
 // local.read -> {record,base,stamp}; local.finish must atomically compare stamp,
 // verify the account, update the checkpoint, and optionally write a downloaded record.
 // Existing local records are never deleted by this engine.
-export async function syncBubble({bubbleId, accountId, local, remote, guard}) {
+export async function syncBubble({bubbleId, accountId, local, remote, guard, restoreOnly=false}) {
   if (!idPattern.test(bubbleId) || !accountPattern.test(accountId)) throw Error('Invalid identity');
   await guard(accountId);
   const entry = await local.read(bubbleId);
@@ -52,7 +52,11 @@ export async function syncBubble({bubbleId, accountId, local, remote, guard}) {
   if (row && (!Number.isSafeInteger(row.revision) || row.revision < 1 || row.revision >= 2147483647)) throw Error('Invalid revision');
   const incoming = row ? normalize(row.profile) : null;
   if (row && incoming === null) throw Error('Invalid cloud record');
+  // Recovery does not overwrite existing profiles or upload changes.
+  // Do not acknowledge a different remote revision against an existing local record.
+  if (restoreOnly && current !== null) return {status:equal(current,incoming)?'same':'conflict'};
   const action = plan(current,incoming,entry.base ?? null);
+  if (restoreOnly && action !== 'pull') return {status:action==='same'?'same':'conflict'};
   await guard(accountId);
   if (action === 'conflict') return {status:'conflict'};
   if (action === 'push') {
@@ -70,7 +74,7 @@ export async function syncBubble({bubbleId, accountId, local, remote, guard}) {
   return {status:acknowledged ? action : 'local-changed'};
 }
 // Uses the existing authenticated browser client, never a service-role key.
-export function makeSupabaseRemote(client, accountId, guard) {
+export function makeSupabaseRemote(client, accountId, guard, {readOnly=false}={}) {
   if (!accountPattern.test(accountId)) throw Error('Invalid account');
   const table = 'synapse_audio_revisions', bucket = client.storage.from('synapse-private-audio-v1');
   const check = () => guard(accountId);
@@ -81,6 +85,21 @@ export function makeSupabaseRemote(client, accountId, guard) {
     return verify(r.data,p);
   }
   return {
+    // Enumerate only actual cloud audio records, including ones whose bubbles
+    // are not loaded in the current map. Stable ordering and explicit pagination.
+    async listIds() {
+      const ids=new Set(),pageSize=500;
+      for(let offset=0;offset<50000;offset+=pageSize){
+        await check();
+        const r=await client.from(table).select('bubble_id').eq('user_id',accountId)
+          .order('bubble_id',{ascending:true}).order('revision',{ascending:true}).range(offset,offset+pageSize-1);
+        await check();if(r.error)throw r.error;
+        if(!Array.isArray(r.data))throw Error('Invalid audio index');
+        for(const row of r.data){if(!idPattern.test(row.bubble_id))throw Error('Invalid audio index');ids.add(row.bubble_id)}
+        if(r.data.length<pageSize)return [...ids];
+      }
+      throw Error('Audio history exceeds index limit');
+    },
     async latest(id) {
       if (!idPattern.test(id)) throw Error('Invalid bubble');
       await check(); const r = await client.from(table).select('revision,profile').eq('user_id',accountId).eq('bubble_id',id).order('revision',{ascending:false}).limit(1).maybeSingle(); await check();
@@ -88,6 +107,7 @@ export function makeSupabaseRemote(client, accountId, guard) {
     },
     async download(p) { return download(p); },
     async upload(p,blob) {
+      if(readOnly)throw Error('Recovery cannot upload');
       await verify(blob,p); await check();
       const r = await bucket.upload(path(p),blob,{upsert:false,contentType:p.mime,cacheControl:'0'}); await check();
       // A duplicate content hash is safe only if the existing bytes verify.
@@ -95,6 +115,7 @@ export function makeSupabaseRemote(client, accountId, guard) {
       else await download(p);
     },
     async append(id,revision,profile) {
+      if(readOnly)throw Error('Recovery cannot append');
       if (!idPattern.test(id) || !Number.isSafeInteger(revision) || revision < 1 || revision > 2147483647) throw Error('Invalid revision');
       await check(); const r = await client.from(table).insert({user_id:accountId,bubble_id:id,revision,profile:normalize(profile)}); await check();
       if (r.error?.code === '23505') return false;

@@ -588,21 +588,24 @@
     else throw Error('Opération audio inconnue.');
     check();if(r.error)throw r.error;return true;
   }
-  async function synapseAudioConnection(){
+  async function synapseAudioConnection(forceReadOnly=false){
     const id=user?.id,version=epoch;
+    const canWrite=()=>{const m=readMeta();return !!(m.initialized&&m.userId===id&&!pendingRemote)};
+    const readOnly=forceReadOnly===true||!canWrite();
     function guardSync(accountId){
+      // Recovery is independent of unresolved map conflicts, but never account ownership.
       assertAccount(id,version);
-      const m=readMeta();
-      if(!client||accountId!==id||user?.is_anonymous||!m.initialized||m.userId!==id||pendingRemote)throw Error('Compte non initialisé ou conflit général.');
+      if(!client||accountId!==id||user?.is_anonymous)throw Error('Session privée indisponible.');
+      if(!readOnly&&!canWrite())throw Error('Compte non initialisé ou conflit général.');
     }
     async function guard(accountId){
       guardSync(accountId);const session=await getSession();guardSync(accountId);
       if(session?.user?.id!==id||session.user?.is_anonymous)throw Error('Session privée indisponible.');
     }
     await guard(id);
-    const {makeSupabaseRemote}=await import('./synapse-cloud/core.mjs');
+    const {makeSupabaseRemote}=await import('./synapse-cloud/core.mjs?v=2');
     guardSync(id);
-    return {accountId:id,guard,guardSync,remote:makeSupabaseRemote(client,id,guard)};
+    return {accountId:id,readOnly,guard,guardSync,remote:makeSupabaseRemote(client,id,guard,{readOnly})};
   }
   window.SecondBrainCloudV52={synapseAudioConnection,privateWorkAudio,snapshot,isSyncableKey,validateSnapshot,manualSync,signIn,requestEmailOtp,verifyEmailOtp,authorizeDrive,restoreExternalSnapshot,hasOtherAccountData,getSession,clearDriveToken,claimLocalData,getAccountId:()=>user?.id||null,reloadAfterRestore:()=>location.reload(),isRestorePending:()=>restorePending};
   async function start(){

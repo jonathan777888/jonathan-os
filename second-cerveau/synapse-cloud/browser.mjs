@@ -1,4 +1,4 @@
-import { syncBubble } from './core.mjs';
+import { syncBubble } from './core.mjs?v=2';
 
 export const stampKey=(scope,id)=>'synapse-sync-stamp-v1:'+JSON.stringify([scope,id]);
 const baseKey=(scope,id)=>'synapse-sync-base-v1:'+JSON.stringify([scope,id]);
@@ -59,15 +59,20 @@ export async function copyLocal({openDB,scope,id,guardSync}){
     },abort);
   });
 }
-export async function syncLibrary({openDB,ids,accountId,remote,guard,guardSync}){
+export async function syncLibrary({openDB,ids,accountId,remote,guard,guardSync,restoreOnly=false,onProgress=()=>{}}){
   const local=makeLocal({openDB,scope:accountId,guardSync});
   const result={same:0,push:0,pull:0,conflict:0,'local-changed':0,errors:0};
-  for(const bubbleId of new Set(ids)){
+  await guard(accountId);
+  const remoteIds=await remote.listIds();
+  const all=[...new Set(restoreOnly?remoteIds:[...remoteIds,...ids])];
+  let completed=0;onProgress(completed,all.length);
+  for(const bubbleId of all){
     await guard(accountId);
     try{
-      const r=await syncBubble({bubbleId,accountId,local,remote,guard});
+      const r=await syncBubble({bubbleId,accountId,local,remote,guard,restoreOnly});
       result[r.status]++;
     }catch{result.errors++}
+    onProgress(++completed,all.length);
   }
-  return result;
+  return {...result,total:all.length};
 }

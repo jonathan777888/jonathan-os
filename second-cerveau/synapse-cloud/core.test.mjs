@@ -38,3 +38,30 @@ test('changed local stamp is reported',async()=>{
 test('account guard prevents local and remote writes',async()=>{
  const f=fixture({record:A,guard:async()=>{throw Error('Account changed')}});await assert.rejects(syncBubble(f.args));assert.equal(f.get().writes,0);assert.equal(f.get().finished,0);
 });
+
+test('read-only recovery fills a missing local file without uploading',async()=>{
+ const blob=new Blob(['fiction'],{type:'audio/mpeg'});
+ const p=await describe({mode:'file',volume:.4,name:'sample.mp3',blob});
+ const f=fixture({row:{revision:1,profile:p},blob});
+ const r=await syncBubble({...f.args,restoreOnly:true});
+ assert.equal(r.status,'pull');assert.equal(f.get().writes,0);assert.equal(f.get().uploads,0);assert.equal(await f.get().replacement.blob.text(),'fiction');
+});
+test('read-only recovery does not overwrite an existing different profile',async()=>{
+ const f=fixture({record:A,base:A,row:{revision:2,profile:B}});
+ assert.equal((await syncBubble({...f.args,restoreOnly:true})).status,'conflict');
+ assert.equal(f.get().finished,0);assert.equal(f.get().writes,0);
+});
+test('read-only recovery does not upload a local-only profile',async()=>{
+ const f=fixture({record:A});
+ assert.equal((await syncBubble({...f.args,restoreOnly:true})).status,'conflict');
+ assert.equal(f.get().writes,0);assert.equal(f.get().finished,0);
+});
+test('read-only identical existing profile needs no writes',async()=>{
+ const f=fixture({record:A,row:{revision:1,profile:A}});
+ assert.equal((await syncBubble({...f.args,restoreOnly:true})).status,'same');assert.equal(f.get().finished,0);
+});
+test('read-only recovery rejects corrupt blob before local write',async()=>{
+ const p=await describe({mode:'file',volume:.4,name:'sample.mp3',blob:new Blob(['fiction'],{type:'audio/mpeg'})});
+ const f=fixture({row:{revision:1,profile:p},blob:new Blob(['corrupt'],{type:'audio/mpeg'})});
+ await assert.rejects(syncBubble({...f.args,restoreOnly:true}));assert.equal(f.get().finished,0);
+});
