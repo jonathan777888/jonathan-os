@@ -243,7 +243,7 @@ jobs:
       - name: Checkout validated Synapse Cloud pilot
         uses: actions/checkout@v4
         with:
-          ref: 4556ec79d4e26d2b78e4b5af728611b53854c6ac
+          ref: 9c6105e8741cf8026a4e20d3eb031ed8607ccb5d
           path: _synapse_pilot_source
           persist-credentials: false
 
@@ -262,7 +262,44 @@ jobs:
           grep -Fq 'cloud-recovery-v2' public/synapse-cloud-pilot/index.html
           # Verify the existing root does not include the opt-in pilot code.
           ! grep -Fq 'data-synapse-cloud-toggle' public/synapse-entry.js
-          printf '%s\n' '4556ec79d4e26d2b78e4b5af728611b53854c6ac' > public/synapse-cloud-pilot/release.txt
+          printf '%s\n' '9c6105e8741cf8026a4e20d3eb031ed8607ccb5d' > public/synapse-cloud-pilot/release.txt
+
+      - name: Test custom map title persistence on both builds
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const assert = require('node:assert/strict');
+          for (const base of ['public', 'public/synapse-cloud-pilot']) {
+            const html = fs.readFileSync(base + '/index.html', 'utf8');
+            const first = html.indexOf('function normalize(s,addDefaults=false){');
+            const last = html.indexOf('const MAP_MIN_W=', first);
+            assert.ok(first >= 0 && last > first, 'Map normalization functions missing');
+            const ctx = {
+              initialTree:{title:'Default',children:[]},
+              APP_VERSION:'13', SCHEMA_VERSION:13,
+              normalizeReviews:x=>x||{},
+              norm:x=>String(x).toLowerCase(),
+              uid:()=> 'test',
+              clone:x=>JSON.parse(JSON.stringify(x))
+            };
+            vm.createContext(ctx);
+            vm.runInContext(html.slice(first,last),ctx);
+            for (const addDefaults of [false,true]) {
+              for (const title of ['Custom title','Another title']) {
+                const s = {tree:{id:'jesus',title,children:[{id:'child',title:'Child',children:[]}]},relations:[{from:'jesus',to:'child'}]};
+                const saved = JSON.parse(JSON.stringify(ctx.normalize(s,addDefaults)));
+                const loaded = ctx.normalize(saved,addDefaults);
+                assert.equal(loaded.tree.title,title);
+                assert.equal(loaded.tree.id,'jesus');
+                assert.equal(loaded.tree.children.find(n=>n.id==='child').title,'Child');
+                assert.equal(loaded.relations[0].from,'jesus');
+              }
+              assert.equal(ctx.normalize({tree:{title:'',children:[]}},addDefaults).tree.title,'Default');
+            }
+            console.log('Root title persistence verified: '+base);
+          }
+          JS
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
