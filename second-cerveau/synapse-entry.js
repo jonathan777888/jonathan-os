@@ -1161,10 +1161,26 @@ function updateFullscreenButton(){
  const button=$('[data-do="fullscreen"]',page);
  if(!button)return;
  const active=fullscreenActive();
+ const wasActive=page.classList.contains('syn-full-active');
+ page.classList.toggle('syn-full-active',active);
+ if(!active){
+   page.classList.remove('syn-full-settings-open');
+   const settings=$('[data-do="fullscreen-settings"]',page);
+   if(settings)settings.setAttribute('aria-expanded','false');
+ }
+ if(active&&!wasActive)requestAnimationFrame(()=>{if(fullscreenActive()){adjustStage();fit();$('[data-do="fullscreen-exit"]',page)?.focus({preventScroll:true})}});
+ if(!active&&wasActive)button.focus({preventScroll:true});
  button.textContent=active?'⤢ Quitter le plein écran':'⛶ Plein écran';
  button.setAttribute('aria-pressed',String(active));
  button.setAttribute('aria-label',active?'Quitter le mode plein écran de Synapse':'Afficher Synapse en plein écran');
  button.title=active?'Revenir à la taille normale (Échap)':'Agrandir la carte Synapse';
+}
+function toggleFullscreenSettings(){
+ if(!fullscreenActive())return;
+ const open=page.classList.toggle('syn-full-settings-open');
+ const settings=$('[data-do="fullscreen-settings"]',page);
+ if(settings)settings.setAttribute('aria-expanded',String(open));
+ requestAnimationFrame(adjustStage);
 }
 function enterOverlayFullscreen(){
  if(pseudoFullscreen)return;
@@ -1319,11 +1335,21 @@ function install(){
  '#page-synapse:fullscreen .syn-foot,#page-synapse.syn-full-overlay .syn-foot{flex:0 0 auto;max-height:65px;overflow:auto;margin:0}',
  '@media(max-width:760px){#page-synapse:fullscreen .syn-h p,#page-synapse.syn-full-overlay .syn-h p{display:none}#page-synapse:fullscreen .syn-foot,#page-synapse.syn-full-overlay .syn-foot{padding:5px;font-size:11px;max-height:50px}#page-synapse:fullscreen .syn-tools,#page-synapse.syn-full-overlay .syn-tools{gap:5px}}',
  '@media(max-width:760px){#page-synapse{padding:5px}#page-synapse .syn-stage{min-height:420px;height:62dvh}#page-synapse button{padding:9px}#page-synapse .syn-tools{gap:5px}#page-synapse input{max-width:none}}'
+,
+ "#page-synapse .syn-full-toolbar{display:none}",
+ "#page-synapse .syn-full-controls{display:contents}",
+ "#page-synapse.syn-full-active{box-sizing:border-box!important}",
+ "#page-synapse.syn-full-active .syn-full-toolbar{display:flex;flex:0 0 auto;gap:6px;align-items:center;flex-wrap:wrap;padding:0 0 7px}",
+ "#page-synapse.syn-full-active .syn-full-toolbar button{font-size:12px;padding:8px;min-height:34px}",
+ "#page-synapse.syn-full-active .syn-full-controls{display:none}",
+ "#page-synapse.syn-full-active.syn-full-settings-open .syn-full-controls{display:block;flex:0 1 auto;min-height:0;max-height:44%;overflow:auto;overscroll-behavior:contain;margin-bottom:6px}",
+ "#page-synapse.syn-full-active .syn-stage{flex:1 1 0!important;min-height:0!important;height:auto!important;width:100%;box-sizing:border-box}",
+ "#page-synapse.syn-full-active .syn-foot{display:none}"
  ].join('');document.head.append(css);
  tab=document.createElement('button');tab.type='button';tab.className='tab';tab.dataset.page=PAGE;tab.textContent='🧠 Synapse';
  const anchor=$('.tab[data-page="map"]',nav);anchor?anchor.insertAdjacentElement('afterend',tab):nav.append(tab);
  page=document.createElement('section');page.className='page';page.id='page-'+PAGE;
- page.innerHTML='<div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p><p class="syn-purpose">Une seule action à la fois. Plusieurs intentions possibles. Une seule finalité : Jéhovah.</p><p class="syn-scripture">« Tout ce que vous faites, travaillez-y de toute votre âme, comme pour Jéhovah et non pour les hommes. » — <a href="https://www.jw.org/fr/la-bible-et-vous/versets-bibliques/colossiens-3-23/" target="_blank" rel="noopener noreferrer">Colossiens 3:23</a> · Traduction du monde nouveau</p></div><div class="syn-score"><span data-xp>0 XP missions</span><small data-level>Niveau 1</small></div></div>'+
+ page.innerHTML='<div class="syn-full-toolbar"><button type="button" data-do="fullscreen-exit" aria-label="Quitter le plein écran">Quitter</button><button type="button" data-do="fit">Tout voir</button><button type="button" data-do="fullscreen-settings" aria-controls="syn-full-controls" aria-expanded="false">Paramètres</button></div><div class="syn-full-controls" id="syn-full-controls"><div class="syn-h"><div><h2>✦ SYNAPSE — Carte neuronale</h2><p>Jéhovah au centre · les connexions symbolisent Jésus-Christ · Moi voyage sur les liens normaux.</p><p>Ma confiance repose sur Jéhovah, et non sur l’argent, les biens ou la reconnaissance des hommes. — Ésaïe 26:3</p><p class="syn-purpose">Une seule action à la fois. Plusieurs intentions possibles. Une seule finalité : Jéhovah.</p><p class="syn-scripture">« Tout ce que vous faites, travaillez-y de toute votre âme, comme pour Jéhovah et non pour les hommes. » — <a href="https://www.jw.org/fr/la-bible-et-vous/versets-bibliques/colossiens-3-23/" target="_blank" rel="noopener noreferrer">Colossiens 3:23</a> · Traduction du monde nouveau</p></div><div class="syn-score"><span data-xp>0 XP missions</span><small data-level>Niveau 1</small></div></div>'+
  '<div class="syn-tools"><button data-do="home">◎ Centre</button><button type="button" data-do="new-bubble">＋ Nouvelle bulle</button><button type="button" data-do="move-bubbles" aria-pressed="false">↔ Déplacer les bulles</button><button type="button" data-do="meaning">Sens de la carte</button><button data-do="fit">▣ Tout voir</button><button data-do="plus">＋</button><span data-zoom>100 %</span><button data-do="minus">－</button><button data-do="refresh">↻ Actualiser</button><button type="button" data-do="motion" aria-pressed="true">Fond animé : actif</button><button type="button" data-do="center-sound" aria-pressed="true">Son du centre : actif</button><button type="button" data-do="fullscreen" aria-pressed="false" aria-label="Afficher Synapse en plein écran">⛶ Plein écran</button><input data-search type="search" placeholder="Rechercher une idée…" aria-label="Rechercher une idée"><button data-do="export">Exporter XP</button></div>'+
  '<div class="syn-bible-access" data-bible-access><div><strong>Étude biblique · Synapse</strong><div data-bible-state>Ramène la bille Moi dans Jéhovah pour étudier la Bible.</div></div><button type="button" data-do="bible-canvas" aria-disabled="true" disabled>🔒 Bible Canvas verrouillé</button></div>'+
  '<div class="syn-attention"><span>Attention actuelle :</span><strong data-attention-label aria-live="polite">En chemin</strong><span data-attention-detail>Une seule intention à la fois, pour Jéhovah.</span></div>'+
@@ -1332,7 +1358,7 @@ function install(){
  '<div class="syn-worship syn-work-audio"><button type="button" data-work-audio-toggle aria-pressed="true">Musique Travail : active</button><label>Volume <input type="range" data-work-audio-volume min="0" max="100" value="35" aria-label="Volume de la musique Travail"></label><label>Bulle <select data-work-audio-target aria-label="Bulle associée à la musique Travail"><option value="">Automatique : Travail</option></select></label><label class="syn-work-upload">Remplacer MP3 Travail (compte / appareil)<input type="file" data-work-audio-file accept="audio/*,.mp3"></label><button type="button" data-work-audio-migrate hidden>Synchroniser le MP3 existant</button><button type="button" data-work-audio-refresh hidden>Actualiser la musique privée</button><button type="button" data-work-audio-play>▶ Activer le son</button><button type="button" data-work-audio-clear>Retirer</button><span data-work-audio-state aria-live="polite">Importe ton MP3 pour activer la musique Travail.</span></div>'+
  '<div class="syn-bubble-music-now"><strong>♫ Ambiance active</strong> <span data-bubble-music-now>En chemin · silence</span><div class="syn-native-audio-controls"><button type="button" data-change-active-music>♫ Changer la musique</button><input type="file" data-direct-bubble-file accept="audio/*,.mp3" hidden aria-label="Choisir un fichier audio pour la bulle"><button type="button" data-native-audio-activate>▶ Activer le son</button><button type="button" data-native-audio-test>Tester le son</button><button type="button" data-native-audio-mute aria-pressed="false">Couper le son</button><button type="button" data-background-audio aria-pressed="true" title="Continuer la piste quand Synapse passe en arrière-plan">♫ Arrière-plan : actif</button><span data-native-audio-diagnosis role="status">Prêt à tester</span></div><div data-direct-music-notice aria-live="polite"></div><small>Pour continuer en arrière-plan, lance la lecture continue ou Active le son, et laisse le navigateur ouvert. Le test est un aperçu temporaire.</small></div>'+
  '<div class="syn-move-bar"><button type="button" data-do="move-bubbles" aria-pressed="false">↔ Déplacer les bulles</button><span data-move-hint aria-live="polite">Active ce mode pour réorganiser les bulles.</span><div class="syn-quick-music"><label for="syn-quick-music-target">♫ Son de la bulle :</label><select id="syn-quick-music-target" data-quick-music-target aria-label="Choisir la bulle dont le son doit changer"></select><button type="button" data-quick-music-change>♫ Changer de son</button><span data-quick-music-current aria-live="polite"></span><span data-quick-music-notice role="status" style="flex-basis:100%;overflow-wrap:anywhere"></span></div></div>'+
- '<div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
+ '</div><div class="syn-stage"><svg role="img" aria-label="Carte neuronale et bille Moi à déplacer"><g class="syn-layer"></g></svg><div class="syn-return-hint" data-return-hint hidden>↶ Reviens vers Jéhovah par Jésus-Christ</div><aside class="syn-panel" hidden></aside></div>'+
  '<p class="syn-foot">Déplace la bille <strong>Moi</strong> le long des liens. Touche une bulle pour préparer ses missions ; valide-les lorsque tu es dedans. Reviens au centre librement, sans score spirituel. <span data-count>0</span> idées · <span data-links>0</span> connexions normales · interconnexions masquées. <span class="syn-status" role="status" aria-live="polite"></span></p>';
  app.append(page);stage=$('.syn-stage',page);svg=$('svg',stage);layer=$('.syn-layer',stage);panel=$('.syn-panel',stage);status=$('.syn-status',page);
  const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1409,7 +1435,7 @@ function install(){
  const biblePage=$('#page-bible-canvas');
  if(biblePage)new MutationObserver(()=>{if(biblePage.classList.contains('active')&&!canOpenBibleCanvas())tab.click()}).observe(biblePage,{attributes:true,attributeFilter:['class']});
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(!b)return;
-  const d=b.dataset.do;if(d==='missions')openMissions();if(d==='skills')openSkills();if(d==='skill-report')openSkillReport();if(d==='bubble-music')openBubbleMusic();if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='move-bubbles')setMoveBubbles(!moveBubbles);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen')toggleFullscreen();if(d==='export')exportXp()});
+  const d=b.dataset.do;if(d==='missions')openMissions();if(d==='skills')openSkills();if(d==='skill-report')openSkillReport();if(d==='bubble-music')openBubbleMusic();if(d==='home')home();if(d==='new-bubble')editBubble(nodes.get('centre'),true);if(d==='move-bubbles')setMoveBubbles(!moveBubbles);if(d==='meaning')showMeaning();if(d==='bible-canvas')openBibleCanvas();if(d==='fit')fit();if(d==='plus')zoom(1.2);if(d==='minus')zoom(1/1.2);if(d==='refresh')refresh();if(d==='fullscreen'||d==='fullscreen-exit')toggleFullscreen();if(d==='fullscreen-settings')toggleFullscreenSettings();if(d==='export')exportXp()});
  $('[data-search]',page).addEventListener('change',e=>{const s=e.target.value.trim().toLocaleLowerCase(),n=graph.nodes.find(x=>x.label.toLocaleLowerCase().includes(s));if(!s)return;if(!n){msg('Aucun résultat');return}
   camera.z=Math.max(camera.z,.83);camera.x=w()/2-n.x*camera.z;camera.y=h()/2-n.y*camera.z;inspect(n)});
  svg.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;
