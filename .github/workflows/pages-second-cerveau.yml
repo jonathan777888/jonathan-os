@@ -243,7 +243,7 @@ jobs:
       - name: Checkout validated Synapse Cloud pilot
         uses: actions/checkout@v4
         with:
-          ref: 9c6105e8741cf8026a4e20d3eb031ed8607ccb5d
+          ref: 6a2ca25ee6c68f88ebec7189c07a03383cb83787
           path: _synapse_pilot_source
           persist-credentials: false
 
@@ -262,7 +262,19 @@ jobs:
           grep -Fq 'cloud-recovery-v2' public/synapse-cloud-pilot/index.html
           # Verify the existing root does not include the opt-in pilot code.
           ! grep -Fq 'data-synapse-cloud-toggle' public/synapse-entry.js
-          printf '%s\n' '9c6105e8741cf8026a4e20d3eb031ed8607ccb5d' > public/synapse-cloud-pilot/release.txt
+          printf '%s\n' '6a2ca25ee6c68f88ebec7189c07a03383cb83787' > public/synapse-cloud-pilot/release.txt
+
+      - name: Verify fullscreen fix and refresh Synapse script cache
+        run: |
+          for base in public public/synapse-cloud-pilot; do
+            grep -Fq 'data-do="fullscreen-exit"' "$base/synapse-entry.js"
+            grep -Fq 'function toggleFullscreenSettings' "$base/synapse-entry.js"
+            grep -Fq 'flex:1 1 0!important' "$base/synapse-entry.js"
+            for file in index.html app.html local.html; do
+              sed -i 's/synapse-entry.js?v=20261130-bubble-sound-v10-cloud-recovery-v2"/synapse-entry.js?v=20261130-bubble-sound-v10-cloud-recovery-v2-fullscreen-v1"/g; s/synapse-entry.js?v=20261130-bubble-sound-v10"/synapse-entry.js?v=20261130-bubble-sound-v10-fullscreen-v1"/g' "$base/$file"
+              grep -Eq 'synapse-entry\.js\?v=[^"]+fullscreen-v1"' "$base/$file"
+            done
+          done
 
       - name: Test custom map title persistence on both builds
         run: |
