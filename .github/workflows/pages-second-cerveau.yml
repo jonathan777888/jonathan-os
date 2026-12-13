@@ -243,7 +243,7 @@ jobs:
       - name: Checkout validated Synapse Cloud pilot
         uses: actions/checkout@v4
         with:
-          ref: 6a2ca25ee6c68f88ebec7189c07a03383cb83787
+          ref: 5f7c97fc83a2bc31494a8c5745036e76f271aa78
           path: _synapse_pilot_source
           persist-credentials: false
 
@@ -262,7 +262,58 @@ jobs:
           grep -Fq 'cloud-recovery-v2' public/synapse-cloud-pilot/index.html
           # Verify the existing root does not include the opt-in pilot code.
           ! grep -Fq 'data-synapse-cloud-toggle' public/synapse-entry.js
-          printf '%s\n' '6a2ca25ee6c68f88ebec7189c07a03383cb83787' > public/synapse-cloud-pilot/release.txt
+          printf '%s\n' '5f7c97fc83a2bc31494a8c5745036e76f271aa78' > public/synapse-cloud-pilot/release.txt
+
+      - name: Test explicit private cloud restore
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const assert = require('node:assert/strict');
+          const html = fs.readFileSync('public/synapse-cloud-pilot/index.html', 'utf8');
+          const start = html.indexOf('<script id="cloudSyncV52">');
+          const end = html.indexOf('</script>', start);
+          assert.ok(start >= 0 && end > start);
+          const script = html.slice(start + '<script id="cloudSyncV52">'.length, end);
+          new vm.Script(script);
+          assert.ok(script.includes('cloudRestoreNowV52'));
+          const first = script.indexOf('  async function restoreFromCloud(){');
+          const last = script.indexOf('  async function manualSync(){', first);
+          assert.ok(first >= 0 && last > first);
+          const restore = script.slice(first, last);
+          async function runCase(mode) {
+            const calls = [];
+            const row = {payload:{'second-brain-current':'{}','second-brain-synapse-v5-progress':JSON.stringify({xp:12,returns:34})}};
+            const ctx = {
+              user:mode==='signed-out'?null:{id:'test-user',email:'test@example.invalid'},
+              epoch:1,syncing:mode==='busy',restorePending:false,pushTimer:null,
+              signIn:()=>calls.push('sign-in'),
+              refuseOtherAccountSync:()=>mode==='other-account',
+              clearTimeout:()=>{},
+              status:()=>{},
+              fetchRemote:async()=>{calls.push('read');return mode==='empty'?null:row},
+              assertAccount:(id,epoch)=>{assert.equal(id,'test-user');assert.equal(epoch,1);if(mode==='changed-account')throw Error('Account changed')},
+              validateSnapshot:()=>calls.push('validate'),
+              confirm:message=>{calls.push('confirm');assert.ok(message.includes('12')&&message.includes('34'));return mode!=='cancel'},
+              applyRemote:r=>{assert.equal(r,row);calls.push('restore')},
+              pushNow:()=>{throw Error('Restore must never upload')}
+            };
+            vm.createContext(ctx);
+            vm.runInContext(restore,ctx);
+            await ctx.restoreFromCloud();
+            return calls;
+          }
+          (async()=>{
+            assert.deepEqual(await runCase('ok'),['read','validate','confirm','restore']);
+            assert.deepEqual(await runCase('cancel'),['read','validate','confirm']);
+            assert.deepEqual(await runCase('empty'),['read']);
+            assert.deepEqual(await runCase('changed-account'),['read']);
+            assert.deepEqual(await runCase('other-account'),[]);
+            assert.deepEqual(await runCase('busy'),[]);
+            assert.deepEqual(await runCase('signed-out'),['sign-in']);
+            console.log('Explicit cloud restore safety checks passed');
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
 
       - name: Verify fullscreen fix and refresh Synapse script cache
         run: |
