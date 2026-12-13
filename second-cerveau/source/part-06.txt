@@ -337,20 +337,20 @@
     const box=document.createElement('div');box.id='secondBrainCloudV52';box.className='panel';
     box.innerHTML='<div class="cloud-head-v52"><div><h3>Compte e-mail & synchronisation Supabase</h3><p>Connecte-toi avec le compte existant. Le premier envoi exige ton accord. Aucun compte supplémentaire ne sera créé automatiquement.</p></div><span class="cloud-badge-v52" id="cloudBadgeV52">Non connecté</span></div>'+
       '<div id="cloudOtpLoginV53"><label for="cloudLoginEmailV53">Ton adresse e-mail<input type="email" autocomplete="email" id="cloudLoginEmailV53" placeholder="adresse@gmail.com" maxlength="254"></label><button class="btn primary" type="button" id="cloudSendCodeV53">Recevoir un code</button><div id="cloudOtpVerifyV53" hidden><label for="cloudOtpCodeV53">Code reçu par e-mail<input type="text" inputmode="numeric" autocomplete="one-time-code" id="cloudOtpCodeV53" placeholder="Code à 6 chiffres" maxlength="8"></label><button class="btn primary" type="button" id="cloudVerifyCodeV53">Vérifier le code</button></div><p class="cloud-otp-help-v53">Le courriel doit contenir un code à usage unique. Vérifie le modèle e-mail Supabase si tu reçois uniquement un lien. La sauvegarde Drive est facultative.</p></div>'+
-      '<div class="cloud-user-v52"><span class="cloud-email-v52" id="cloudEmailV52" hidden></span><button type="button" class="btn primary" id="cloudSyncNowV52" hidden>Synchroniser maintenant</button><button type="button" class="btn" id="cloudSignOutV52" hidden>Se déconnecter</button></div>'+
+      '<div class="cloud-user-v52"><span class="cloud-email-v52" id="cloudEmailV52" hidden></span><button type="button" class="btn primary" id="cloudSyncNowV52" hidden>Synchroniser maintenant</button><button type="button" class="btn" id="cloudRestoreNowV52" hidden>Récupérer mes données du cloud</button><button type="button" class="btn" id="cloudSignOutV52" hidden>Se déconnecter</button></div>'+
       '<div class="cloud-conflict-v52" id="cloudConflictV52" hidden><strong>Deux versions de tes données ont été détectées</strong><p>Choisis celle que tu veux garder. Une copie locale sera conservée avant une restauration.</p><div class="actions"><button type="button" class="btn primary" id="cloudUseCloudV52">Utiliser les données du cloud</button><button type="button" class="btn" id="cloudUseDeviceV52">Utiliser les données de cet appareil</button></div></div><div class="cloud-status-v52" id="cloudStatusV52" role="status">Entre ton adresse e-mail pour recevoir un code de connexion.</div>';
     page.insertBefore(box,page.firstChild);
     $('cloudSendCodeV53').onclick=requestEmailOtp;$('cloudVerifyCodeV53').onclick=verifyEmailOtp;
     $('cloudOtpCodeV53').addEventListener('keydown',e=>{if(e.key==='Enter')verifyEmailOtp()});
     $('cloudLoginEmailV53').addEventListener('keydown',e=>{if(e.key==='Enter')requestEmailOtp()});
-    $('cloudSyncNowV52').onclick=manualSync;$('cloudSignOutV52').onclick=signOut;
+    $('cloudSyncNowV52').onclick=manualSync;$('cloudRestoreNowV52').onclick=restoreFromCloud;$('cloudSignOutV52').onclick=signOut;
     $('cloudUseCloudV52').onclick=()=>{if(pendingRemote&&confirm('Restaurer la version du cloud ? Une copie locale sera conservée avant remplacement.'))applyRemote(pendingRemote)};
     $('cloudUseDeviceV52').onclick=()=>{if(pendingRemote&&confirm('Remplacer la version du cloud par les données de cet appareil ?'))pushNow('Version de cet appareil envoyée au cloud.',true,pendingRemote.updated_at)};
   }
   function renderAuth(){
     if(!$('cloudOtpLoginV53'))return;
     $('cloudOtpLoginV53').hidden=!!user;
-    $('cloudEmailV52').hidden=!user;$('cloudSyncNowV52').hidden=!user;$('cloudSignOutV52').hidden=!user;
+    $('cloudEmailV52').hidden=!user;$('cloudSyncNowV52').hidden=!user;$('cloudRestoreNowV52').hidden=!user;$('cloudSignOutV52').hidden=!user;
     $('cloudEmailV52').textContent=user?.email||'';
     if(user){pendingOtpEmail=null;$('cloudOtpCodeV53').value='';$('cloudOtpVerifyV53').hidden=true}
     status(user?'Compte connecté. Vérification de la synchronisation Supabase…':'Entre ton adresse e-mail pour recevoir un code de connexion.');
@@ -531,6 +531,26 @@
         showConflict(remote,'Le cloud contient une autre version. Vérifie-la et confirme la restauration avant de remplacer les données de cet appareil.');
       }else if(localDirty(m))await pushNow();else status('Tout est à jour.','ok');
     }catch(e){status('Vérification du cloud interrompue : '+e.message,'warn')}
+  }
+  // Explicit pull: never uploads the current device snapshot and works even
+  // when the local metadata claims the device and cloud are in sync.
+  async function restoreFromCloud(){
+    if(!user)return signIn();
+    if(syncing||restorePending||refuseOtherAccountSync()){status('Une opération est déjà en cours ou le compte ne correspond pas. Recharge et vérifie le compte.','warn');return}
+    const id=user.id,version=epoch;
+    clearTimeout(pushTimer);syncing=true;status('Lecture de ta sauvegarde privée…');
+    try{
+      const remote=await fetchRemote();assertAccount(id,version);
+      if(!remote?.payload||!remote.payload['second-brain-current'])throw Error('Aucune carte sauvegardée sur ce compte.');
+      validateSnapshot(remote.payload);
+      let details='';
+      try{const p=JSON.parse(remote.payload['second-brain-synapse-v5-progress']||'{}');details=' XP : '+(Number.isSafeInteger(p.xp)?p.xp:'—')+' ; retours au centre : '+(Number.isSafeInteger(p.returns)?p.returns:'—')+'.'}catch{}
+      if(!confirm('Récupérer les données du cloud du compte '+(user.email||'connecté')+' ?'+details+' Une copie locale de sécurité sera conservée avant le remplacement. Aucun envoi vers le cloud ne sera effectué.')){
+        status('Restauration annulée. Données inchangées.','warn');return;
+      }
+      assertAccount(id,version);applyRemote(remote);
+    }catch(e){status('Récupération interrompue : '+e.message,'warn')}
+    finally{syncing=false}
   }
   async function manualSync(){if(!user)return signIn();if(pendingRemote){status('Choisis d’abord quelle version tu veux conserver.','warn');return}await reconcile(true)}
   function markDirty(){
