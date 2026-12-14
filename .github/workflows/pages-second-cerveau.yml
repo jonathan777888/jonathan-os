@@ -364,6 +364,50 @@ jobs:
           }
           JS
 
+      - name: Checkout Engineer Academy from the publishing commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: _academy_source
+          persist-credentials: false
+
+      - name: Integrate Engineer Academy into Synapse engineering bubbles
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const game = '_academy_source/second-cerveau/synapse-engineer-academy.html';
+          assert.ok(fs.readFileSync(game,'utf8').includes("frame.setAttribute('sandbox','allow-scripts')"));
+          const needle = " const note=document.createElement('p');note.textContent=n.body||'Aucune note associée.';panel.append(note);";
+          const isEngineering = label => /software|sofware|g[eé]nie logiciel|ing[eé]nierie logicielle|dev[\s-]*ops?/i.test(label);
+          for (const label of ['Software Engineering and DevOps','Software engeneering and devop','Génie logiciel & DevOps','DevOps']) assert.ok(isEngineering(label));
+          for (const label of ['Jéhovah','Études','Travail']) assert.ok(!isEngineering(label));
+          const addition = [
+            " if(!n.center&&("+isEngineering.toString()+")(String(n.label||''))){",
+            "  const academy=document.createElement('a');academy.href=new URL('./synapse-engineer-academy.html',document.baseURI).href;academy.target='_blank';academy.rel='noopener noreferrer';academy.textContent='▶ Engineer Academy · 30 missions';academy.dataset.engineerAcademy='1';",
+            "  academy.style.cssText='display:block;padding:12px 14px;margin:8px 0;border-radius:10px;background:#183a35;color:#e5fff5;font-weight:700;text-align:center;text-decoration:none;';panel.append(academy);",
+            " }"
+          ].join('\n');
+          for (const base of ['public','public/synapse-cloud-pilot']) {
+            fs.copyFileSync(game,base+'/synapse-engineer-academy.html');
+            const file = base+'/synapse-entry.js';
+            const original = fs.readFileSync(file,'utf8');
+            assert.equal(original.split(needle).length,2,'Unique bubble detail anchor: '+base);
+            const updated = original.replace(needle,()=>needle+'\n'+addition);
+            fs.writeFileSync(file,updated);
+            for (const page of ['index.html','app.html','local.html']) {
+              const p=base+'/'+page;
+              const html=fs.readFileSync(p,'utf8');
+              assert.ok(html.includes('fullscreen-v1"'));
+              fs.writeFileSync(p,html.replace(/(synapse-entry\.js\?v=[^"]+fullscreen-v1)"/g,'$1-academy-v1"'));
+            }
+            console.log('Academy bubble installed: '+base);
+          }
+          JS
+          node --check public/synapse-entry.js
+          node --check public/synapse-cloud-pilot/synapse-entry.js
+          test -s public/synapse-cloud-pilot/synapse-engineer-academy.html
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
