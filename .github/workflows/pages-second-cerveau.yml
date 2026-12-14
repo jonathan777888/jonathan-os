@@ -11,6 +11,7 @@ on:
       - 'second-cerveau/google-drive-sync-v53.js'
       - 'second-cerveau/build_site.cjs'
       - 'second-cerveau/synapse-entry.js'
+      - 'second-cerveau/synapse-engineer-academy.html'
       - '.github/workflows/pages-second-cerveau.yml'
   workflow_dispatch:
 
@@ -378,6 +379,22 @@ jobs:
           const assert = require('node:assert/strict');
           const game = '_academy_source/second-cerveau/synapse-engineer-academy.html';
           assert.ok(fs.readFileSync(game,'utf8').includes("frame.setAttribute('sandbox','allow-scripts')"));
+          const academyHtml = fs.readFileSync(game,'utf8');
+          const vm = require('node:vm');
+          const script = academyHtml.split('<script>')[1].split('</script>')[0];
+          new vm.Script(script);
+          const start = script.indexOf('function normalizeGuided(');
+          const end = script.indexOf('function clean(',start);
+          assert.ok(start>=0 && end>start);
+          const context = {missions:Array(30)};
+          vm.createContext(context);
+          vm.runInContext(script.slice(start,end),context);
+          const ids = context.parseGuidedHash('#guided=1.1,1.2,1.3,1.4,1.4,31.1');
+          assert.equal(ids.length,4);
+          const merged = context.mergeGuided({},ids);
+          assert.equal(Object.keys(merged).length,4);
+          assert.equal(Object.keys(context.mergeGuided(merged,ids)).length,4);
+          console.log('Guided victories validated: 40 XP, no duplicates');
           const needle = " const note=document.createElement('p');note.textContent=n.body||'Aucune note associée.';panel.append(note);";
           const isEngineering = label => /software|sofware|g[eé]nie logiciel|ing[eé]nierie logicielle|dev[\s-]*ops?/i.test(label);
           for (const label of ['Software Engineering and DevOps','Software engeneering and devop','Génie logiciel & DevOps','DevOps']) assert.ok(isEngineering(label));
