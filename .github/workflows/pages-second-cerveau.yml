@@ -381,7 +381,7 @@ jobs:
           assert.ok(fs.readFileSync(game,'utf8').includes("frame.setAttribute('sandbox','allow-scripts')"));
           const academyHtml = fs.readFileSync(game,'utf8');
           const vm = require('node:vm');
-          const script = academyHtml.split('<script>')[1].split('</script>')[0];
+          const script = academyHtml.slice(academyHtml.indexOf('<script>')+'<script>'.length,academyHtml.lastIndexOf('</script>'));
           new vm.Script(script);
           const start = script.indexOf('function normalizeGuided(');
           const end = script.indexOf('function clean(',start);
