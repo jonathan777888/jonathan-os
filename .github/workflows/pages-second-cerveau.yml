@@ -14,6 +14,7 @@ on:
       - 'second-cerveau/synapse-engineer-academy.html'
       - 'second-cerveau/kaizen-dashboard.js'
       - 'second-cerveau/synapse-archives.js'
+      - 'second-cerveau/synapse-minimal.js'
       - 'second-cerveau/integrate-kaizen.cjs'
       - '.github/workflows/pages-second-cerveau.yml'
   workflow_dispatch:
