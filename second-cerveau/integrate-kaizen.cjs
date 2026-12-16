@@ -40,23 +40,29 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.copyFileSync(archiveSrc,path.join(base,'synapse-archives.js'));
  const syn=path.join(base,'synapse-entry.js');let s=fs.readFileSync(syn,'utf8');
  s=once(s,'function draw(){',bridge+'function draw(){');
- s=once(s,'academyRenderScore(n,note);','academyRenderScore(n,note);if(!n.center){window.SynapseArchive?.button(panel,n);window.SynapseKaizen?.bubble(panel,n);}');
- const archiveBridge="window.SynapseArchiveBridge={refresh:()=>{if(!page?.classList.contains('active'))return;chosen=null;panel.hidden=true;refresh()},history:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive?.history(panel,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()}};\n";
+ s=once(s,'academyRenderScore(n,note);','academyRenderScore(n,note);if(!n.center)window.SynapseKaizen?.bubble(panel,n);');
+ s=once(s,"  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));","  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));window.SynapseArchive.button(switcher,n);");
+ const archiveBridge="window.SynapseArchiveBridge={refresh:()=>{if(!page?.classList.contains('active'))return;chosen=null;panel.hidden=true;refresh()},history:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive.history(panel,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()},choose:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive.choose(panel,graph.nodes,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()}};\n";
  s=once(s,'function draw(){',archiveBridge+'function draw(){');
  s=once(s,' graph=convert(r);nodes=new Map',' const fullGraph=convert(r);graph=window.SynapseArchive?.filter(fullGraph)||fullGraph;nodes=new Map');
  s=once(s,"if(!edges.has(xp.edge)){xp.edge=graph.edges[0]?.id||null;xp.t=.7;xp.atCenter=false;xp.away=true;xp.furthest=0}","if(!edges.has(xp.edge)){const wasArchived=fullGraph.edges.some(e=>e.id===xp.edge);xp.edge=graph.edges[0]?.id||null;xp.t=wasArchived?0:.7;xp.atCenter=wasArchived;xp.away=!wasArchived;xp.furthest=0}");
- s=once(s,'<button data-do="home">◎ Centre</button>','<button data-do="home">◎ Centre</button><button type="button" data-do="archive-history">📦 Historique</button>');
- s=once(s,"if(d==='missions')openMissions();","if(d==='archive-history')window.SynapseArchiveBridge?.history();if(d==='missions')openMissions();");
+ s=once(s,'<button data-do="home">◎ Centre</button>','<button data-do="home">◎ Centre</button><button type="button" data-do="archive-choose">📦 Archiver une bulle</button><button type="button" data-do="archive-history">Historique</button>');
+ s=once(s,"if(d==='missions')openMissions();","if(d==='archive-choose')window.SynapseArchiveBridge.choose();if(d==='archive-history')window.SynapseArchiveBridge.history();if(d==='missions')openMissions();");
 
- new vm.Script(s);fs.writeFileSync(syn,s);
+ // Bundle archive module before Synapse, removing the dependency on a second script loading.
+ const bundled=fs.readFileSync(archiveSrc,'utf8')+'\n;\n'+s;
+ new vm.Script(bundled);
+ fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);
+ assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
  for(const name of ['index.html','app.html','local.html']){
   const p=path.join(base,name);let h=fs.readFileSync(p,'utf8');
   // The app contains HTML snippets inside JavaScript strings; use the actual final body tag.
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
-  h=h.slice(0,body)+'<script src="./synapse-archives.js?v=1" defer></script><script src="./kaizen-dashboard.js?v=2" defer></script>'+h.slice(body);
-  h=h.replace(/(synapse-entry\.js\?v=[^"]+academy-private-rewards-v5)"/g,'$1-kaizen-v2-archives-v1"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=2')&&h.includes('synapse-archives.js?v=1'));fs.writeFileSync(p,h);
+  h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=2" defer></script>'+h.slice(body);
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-archives-v2.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=2')&&h.includes('synapse-entry-archives-v2.js"'));fs.writeFileSync(p,h);
+  if(name==='index.html')fs.writeFileSync(path.join(base,'synapse-archives-v2.html'),h);
  }
  const academy=path.join(base,'synapse-engineer-academy.html');let h=fs.readFileSync(academy,'utf8');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');

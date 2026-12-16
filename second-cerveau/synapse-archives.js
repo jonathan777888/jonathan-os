@@ -55,7 +55,8 @@ function btn(parent,label,fn){const b=el('button',label,parent);b.type='button';
 function date(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString('fr-CA'):'Date inconnue'}
 function notice(message){window.alert(message)}
 function archive(n){
- if(!n||n.center||n.sourceId==null)return;
+ if(!n||n.center)return;
+ if(n.sourceId==null){notice('Cette bulle ne possède pas d’identifiant sauvegardé. Rien n’a été modifié.');return}
  const id=String(n.sourceId),records=get(),tree=read(SOURCE)?.tree;
  if(blocked()||records===null){notice('Archives indisponibles : vérifie tes données et ton compte.');return}
  if(activeIds(records).has(id))return;
@@ -70,9 +71,22 @@ function archive(n){
  }catch(e){notice(e.message||'Archivage impossible. Aucune suppression effectuée.')}
 }
 function renderButton(panel,n){
- if(!n||n.center||n.sourceId==null||blocked())return;
- const b=btn(panel,'✓ Objectif atteint · Archiver',()=>archive(n));
+ if(!n||n.center)return;
+ const b=btn(panel,'📦 Archiver',()=>archive(n));
+ b.title='Objectif atteint : masquer cette bulle sans supprimer ses données';
  b.style.cssText='border-color:#d5b16f;background:#3b3426;color:#ffe5b1;font-weight:800';
+}
+function choose(panel,nodes,close){
+ const top=btn(panel,'✕ Fermer',close);top.className='syn-panel-close';
+ el('h3','Archiver un objectif atteint',panel);
+ el('p','Choisis la bulle à masquer. Aucune donnée ne sera supprimée.',panel);
+ if(blocked()){el('p','Vérifie ton compte ou la restauration avant de modifier tes archives.',panel);return}
+ const active=nodes.filter(n=>!n.center&&n.sourceId!=null);
+ if(!active.length){el('p','Aucune bulle active à archiver.',panel);return}
+ const search=el('input',null,panel);search.type='search';search.placeholder='Rechercher une bulle';search.setAttribute('aria-label','Rechercher une bulle');
+ const list=el('div',null,panel);
+ function drawList(){list.replaceChildren();const term=search.value.trim().toLocaleLowerCase();for(const n of active.filter(n=>String(n.label).toLocaleLowerCase().includes(term))){const b=btn(list,'📦 '+n.label,()=>archive(n));b.style.cssText='display:block;text-align:left;width:100%;margin:5px 0;white-space:normal'}}
+ search.addEventListener('input',drawList);drawList();
 }
 function history(panel,close){
  panel.dataset.synArchiveHistory='1';
@@ -116,7 +130,7 @@ function open(){
 window.SynapseArchive={
  filter:g=>filterGraph(g,activeIds(get()||[])),
  hiddenTree:tree=>hiddenTreeIds(tree,activeIds(get()||[])),
- button:renderButton,history,open
+ button:renderButton,choose,history,open
 };
 window.addEventListener('storage',e=>{if((e.key===KEY||e.key===null)&&!blocked()&&document.querySelector('#page-synapse.active'))window.SynapseArchiveBridge?.refresh()});
 })();
