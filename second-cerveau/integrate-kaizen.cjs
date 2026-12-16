@@ -24,7 +24,10 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  new vm.Script(s);fs.writeFileSync(syn,s);
  for(const name of ['index.html','app.html','local.html']){
   const p=path.join(base,name);let h=fs.readFileSync(p,'utf8');
-  h=once(h,'</body>','<script src="./kaizen-dashboard.js?v=1" defer></script></body>');
+  // The app contains HTML snippets inside JavaScript strings; use the actual final body tag.
+  const body=h.lastIndexOf('</body>');
+  assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
+  h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=1" defer></script>'+h.slice(body);
   h=h.replace(/(synapse-entry\.js\?v=[^"]+academy-private-rewards-v5)"/g,'$1-kaizen-v1"');
   assert.ok(h.includes('kaizen-dashboard.js?v=1'));fs.writeFileSync(p,h);
  }
