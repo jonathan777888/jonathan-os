@@ -2,6 +2,25 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
 const src=path.join(__dirname,'kaizen-dashboard.js');
 const code=fs.readFileSync(src,'utf8');new vm.Script(code);
+const archiveSrc=path.join(__dirname,'synapse-archives.js');
+new vm.Script(fs.readFileSync(archiveSrc,'utf8'));
+const ar=require(archiveSrc);
+const graph={nodes:[{id:'centre',center:true},{id:'a',sourceId:'a'},{id:'b',sourceId:'b'},{id:'c',sourceId:'c'}],edges:[{id:'ca',a:'centre',b:'a'},{id:'ab',a:'a',b:'b'},{id:'cc',a:'centre',b:'c'}]};
+assert.deepEqual(ar.filterGraph(graph,new Set(['a'])).nodes.map(n=>n.id),['centre','c']);
+assert.equal(ar.filterGraph(graph,new Set(['a'])).edges.length,1);
+assert.equal(ar.filterGraph(graph,new Set(['b'])).nodes.length,3);
+assert.equal(graph.nodes.length,4);
+assert.equal(ar.filterGraph(graph,new Set(['centre'])).nodes.length,4);
+const tree={id:'root',children:[{id:'a',title:'A',children:[{id:'b',title:'B'}]},{id:'c',title:'C'}]};
+assert.deepEqual([...ar.hiddenTreeIds(tree,new Set(['a']))],['a','b']);
+assert.deepEqual(ar.branchOf(tree,'a').map(n=>n.id),['a','b']);
+assert.equal(ar.branchOf(tree,'root').length,0);
+const record={id:'a',title:'A',archivedAt:'2026-12-16T12:00:00Z',restoredAt:null,branch:ar.branchOf(tree,'a')};
+const restored=ar.restore([record],'a','2026-12-16T13:00:00Z');
+assert.equal(ar.activeIds(restored).size,0);
+assert.equal(ar.activeIds([record]).size,1);
+assert.deepEqual(ar.parse(JSON.stringify({version:1,records:restored})),restored);
+assert.throws(()=>ar.parse('{"version":1,"records":[{}]}'));
 const kz=require(src);
 assert.equal(kz.stageOf({attempts:[{level:0,result:'passed',score:90}]}),1);
 assert.equal(kz.stageOf({attempts:[{level:1,result:'passed',score:90}]}),0);
@@ -18,18 +37,26 @@ function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a
 const bridge="window.SynapseKaizenAcademy={progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
  fs.copyFileSync(src,path.join(base,'kaizen-dashboard.js'));
+ fs.copyFileSync(archiveSrc,path.join(base,'synapse-archives.js'));
  const syn=path.join(base,'synapse-entry.js');let s=fs.readFileSync(syn,'utf8');
  s=once(s,'function draw(){',bridge+'function draw(){');
- s=once(s,'academyRenderScore(n,note);','academyRenderScore(n,note);if(!n.center)window.SynapseKaizen?.bubble(panel,n);');
+ s=once(s,'academyRenderScore(n,note);','academyRenderScore(n,note);if(!n.center){window.SynapseArchive?.button(panel,n);window.SynapseKaizen?.bubble(panel,n);}');
+ const archiveBridge="window.SynapseArchiveBridge={refresh:()=>{if(!page?.classList.contains('active'))return;chosen=null;panel.hidden=true;refresh()},history:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive?.history(panel,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()}};\n";
+ s=once(s,'function draw(){',archiveBridge+'function draw(){');
+ s=once(s,' graph=convert(r);nodes=new Map',' const fullGraph=convert(r);graph=window.SynapseArchive?.filter(fullGraph)||fullGraph;nodes=new Map');
+ s=once(s,"if(!edges.has(xp.edge)){xp.edge=graph.edges[0]?.id||null;xp.t=.7;xp.atCenter=false;xp.away=true;xp.furthest=0}","if(!edges.has(xp.edge)){const wasArchived=fullGraph.edges.some(e=>e.id===xp.edge);xp.edge=graph.edges[0]?.id||null;xp.t=wasArchived?0:.7;xp.atCenter=wasArchived;xp.away=!wasArchived;xp.furthest=0}");
+ s=once(s,'<button data-do="home">◎ Centre</button>','<button data-do="home">◎ Centre</button><button type="button" data-do="archive-history">📦 Historique</button>');
+ s=once(s,"if(d==='missions')openMissions();","if(d==='archive-history')window.SynapseArchiveBridge?.history();if(d==='missions')openMissions();");
+
  new vm.Script(s);fs.writeFileSync(syn,s);
  for(const name of ['index.html','app.html','local.html']){
   const p=path.join(base,name);let h=fs.readFileSync(p,'utf8');
   // The app contains HTML snippets inside JavaScript strings; use the actual final body tag.
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
-  h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=1" defer></script>'+h.slice(body);
-  h=h.replace(/(synapse-entry\.js\?v=[^"]+academy-private-rewards-v5)"/g,'$1-kaizen-v1"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=1'));fs.writeFileSync(p,h);
+  h=h.slice(0,body)+'<script src="./synapse-archives.js?v=1" defer></script><script src="./kaizen-dashboard.js?v=2" defer></script>'+h.slice(body);
+  h=h.replace(/(synapse-entry\.js\?v=[^"]+academy-private-rewards-v5)"/g,'$1-kaizen-v2-archives-v1"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=2')&&h.includes('synapse-archives.js?v=1'));fs.writeFileSync(p,h);
  }
  const academy=path.join(base,'synapse-engineer-academy.html');let h=fs.readFileSync(academy,'utf8');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');

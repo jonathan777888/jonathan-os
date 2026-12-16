@@ -13,6 +13,7 @@ on:
       - 'second-cerveau/synapse-entry.js'
       - 'second-cerveau/synapse-engineer-academy.html'
       - 'second-cerveau/kaizen-dashboard.js'
+      - 'second-cerveau/synapse-archives.js'
       - 'second-cerveau/integrate-kaizen.cjs'
       - '.github/workflows/pages-second-cerveau.yml'
   workflow_dispatch:

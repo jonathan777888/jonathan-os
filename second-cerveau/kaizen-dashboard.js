@@ -48,7 +48,8 @@ function session(){try{return localStorage.getItem(AUTH)}catch{return null}}
 function data(){
  const source=read(SOURCE),m=read(MISSION),s=read(SKILL),xp=read(XP),ladder=read(LADDER);
  let entries=null;try{entries=journal(read(KEY))}catch{}
- return {items:collect(source?.tree,m,s),entries,missing:!source?.tree||m===undefined||s===undefined,xp:object(xp)?xp:null,ladder:object(ladder)?ladder:null,academy:window.SynapseKaizenAcademy?.progress?.()||null};
+ const hidden=window.SynapseArchive?.hiddenTree(source?.tree)||new Set();
+ return {items:collect(source?.tree,m,s).map(x=>({...x,archived:hidden.has(x.id)})),entries,missing:!source?.tree||m===undefined||s===undefined,xp:object(xp)?xp:null,ladder:object(ladder)?ladder:null,academy:window.SynapseKaizenAcademy?.progress?.()||null};
 }
 function el(tag,text,parent,cls){const x=document.createElement(tag);if(text!==null&&text!==undefined)x.textContent=text;if(cls)x.className=cls;if(parent)parent.append(x);return x}
 function button(parent,label,cb){const b=el('button',label,parent);b.type='button';b.addEventListener('click',cb);return b}
@@ -75,21 +76,22 @@ function render(force=false){
  status.textContent=d.missing?'Certaines données de progression sont indisponibles sur cet appareil.':d.entries===null?'Le journal ne peut pas être lu ; aucune écriture ne sera effectuée.':'Progression lue dans les données de cet appareil. Les trophées privés proviennent du compte connecté.';
  metrics.replaceChildren();
  const a=d.academy;
+ const archiveCard=card(metrics,'Objectifs archivés',String(items.filter(x=>x.archived).length),'Conservés dans ton historique, hors des objectifs actifs.');button(archiveCard,'Consulter les archives',()=>window.SynapseArchive?.open());
  const ac=card(metrics,'Engineer Academy',a?a.rank:'Non évalué',a?a.passed+'/30 missions · '+a.independent+' indépendantes · '+a.labs+'/'+a.labTotal+' travaux pratiques':'Ouvre l’académie pour retrouver tes acquis.');
  if(a){bar(ac,a.passed,30);el('p',a.guided+' étapes guidées · '+a.guided*10+' XP guidés (distincts des missions)',ac)}
  link(ac,'Ouvrir Engineer Academy','./synapse-engineer-academy.html');
- const mc=card(metrics,'Missions Synapse',done+' / '+total,'Missions enregistrées dans les bulles');bar(mc,done,total);
- const sc=card(metrics,'Compétences',mastered+' / '+skillTotal,'Compétences dont tous les niveaux sont validés');bar(sc,mastered,skillTotal);
+ const mc=card(metrics,'Missions Synapse',done+' / '+total,'Missions enregistrées, archives comprises');bar(mc,done,total);
+ const sc=card(metrics,'Compétences',mastered+' / '+skillTotal,'Compétences maîtrisées, archives comprises');bar(sc,mastered,skillTotal);
  const lc=card(metrics,'Parcours personnel',d.ladder?(d.ladder.finished?'25':String(Math.min(24,nonneg(d.ladder.current))))+' / 25':'Non chargé','Marches de ton parcours existant · stockage de cet appareil');if(d.ladder)bar(lc,d.ladder.finished?25:Math.min(24,nonneg(d.ladder.current)),25);
  card(metrics,'Retours au centre',d.xp?String(nonneg(d.xp.returns)):'Non chargé','Historique de Synapse, pas une mesure de ta valeur spirituelle.');
  const cycles=entries.filter(completed),today=day();
  card(metrics,'Kaizen',cycles.length+' cycles',cycles.filter(e=>e.date===today).length+' aujourd’hui · '+new Set(cycles.map(e=>e.date)).size+' jours documentés');
  select.replaceChildren();const op=el('option','Amélioration générale',select);op.value='general';
- for(const item of items){const o=el('option',item.title,select);o.value='b:'+item.id}
+ for(const item of items.filter(x=>!x.archived)){const o=el('option',item.title,select);o.value='b:'+item.id}
  if([...select.options].some(o=>o.value===active))select.value=active;
  rows.replaceChildren();
- if(!items.length)el('p','Aucune bulle disponible. Restaure ta carte Synapse ou crée une bulle.',rows);
- for(const item of items){
+ if(!items.some(x=>!x.archived))el('p','Aucune bulle active. Tu peux réactiver un objectif dans les archives ou créer une nouvelle bulle.',rows);
+ for(const item of items.filter(x=>!x.archived)){
   const c=el('article',null,rows,'kz-card');el('strong',item.title,c);el('p','Niveau à travailler : '+item.level,c);
   el('p','Missions : '+item.done+'/'+item.total+' · Compétences maîtrisées : '+item.mastered+'/'+item.skills,c);bar(c,item.done,item.total);
   el('p',item.next?'Prochaine mission : '+item.next:item.skillNext?'Compétence à travailler : '+item.skillNext:'Choisis un petit progrès concret.',c);
@@ -151,7 +153,7 @@ function install(){
  const label=el('label','Bulle concernée',editor);select=el('select',null,label);select.addEventListener('change',startEditor);
  fields={};for(const [k,title,hint] of [['plan','1. Planifier','Quel petit changement veux-tu faire ?'],['action','2. Agir','Qu’as-tu réellement fait ?'],['result','3. Vérifier','Quel résultat as-tu constaté ?'],['next','4. Ajuster','Que feras-tu ensuite ?']]){const l=el('label',title,editor);const field=el('textarea',null,l);field.placeholder=hint;field.maxLength=1000;fields[k]=field}
  button(editor,'Enregistrer le cycle',saveCycle);button(editor,'Nouveau cycle',()=>loadEditor(null));el('p','Un cycle est terminé lorsque les quatre étapes sont renseignées. Les cycles sont autodéclarés ; ils ne remplacent pas les tests de compétence.',editor);
- el('h3','Progression par bulle',page);el('p','Le niveau affiché est le prochain niveau à travailler parmi les compétences enregistrées, pas une note sur ta personne.',page);rows=el('div',null,page,'kz-grid');
+ el('h3','Progression des bulles actives',page);el('p','Le niveau affiché est le prochain niveau à travailler parmi les compétences enregistrées, pas une note sur ta personne.',page);rows=el('div',null,page,'kz-grid');
  el('h3','Mes trophées privés déjà gagnés',page);privateBox=el('div',null,page);
  el('h3','Mes défis et trophées de progression',page);trophyBox=el('div',null,page,'kz-grid');
  el('h3','Mes sept derniers jours et mon journal',page);history=el('div',null,page);
