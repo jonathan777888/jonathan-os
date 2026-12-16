@@ -1,0 +1,168 @@
+/* Synapse Kaizen — dashboard over existing progress; no changes to source records. */
+(() => {
+'use strict';
+const KEY='second-brain-kaizen-v1', SOURCE='second-brain-current', MISSION='second-brain-synapse-missions-v1', SKILL='second-brain-synapse-skills-v1', XP='second-brain-synapse-v5-progress', LADDER='spiritual-ladder-local-v1', AUTH='sb-wuhbalxjpcfemsxdnggp-auth-token';
+const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const nonneg=v=>Number.isSafeInteger(v)&&v>=0?v:0;
+const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+function stageOf(k){
+ let n=0;
+ const attempts=Array.isArray(k?.attempts)?k.attempts:[];
+ while(n<4&&attempts.some(a=>a&&a.review!==true&&a.level===n&&a.result==='passed'&&Number.isFinite(a.score)&&a.score>=80&&(n!==3||a.autonomy==='alone')))n++;
+ return n;
+}
+const LEVELS=['Découverte','Compréhension','Application','Maîtrise','Maîtrise validée'];
+function collect(tree,missions,skills){
+ const items=[],seen=new Set();
+ function visit(node,depth){
+  if(!object(node)||depth>45||items.length>=400)return;
+  const id=String(node.id??'');
+  if(id&&!seen.has(id)){
+   seen.add(id);
+   const m=Array.isArray(missions?.['b:'+id])?missions['b:'+id].filter(x=>x&&typeof x.id==='string'):[];
+   const s=Array.isArray(skills?.['b:'+id])?skills['b:'+id].filter(x=>x&&typeof x.id==='string'&&Array.isArray(x.attempts)):[];
+   const stages=s.map(stageOf),done=m.filter(x=>x.done===true).length;
+   items.push({id,title:String(node.title||'Idée'),done,total:m.length,skills:s.length,mastered:stages.filter(x=>x===4).length,level:stages.length?LEVELS[Math.min(...stages)]:'Non évalué',next:m.find(x=>x.done!==true)?.title||'',skillNext:s.find(x=>stageOf(x)<4)?.title||''});
+  }
+  if(Array.isArray(node.children))for(const child of node.children)visit(child,depth+1);
+ }
+ if(Array.isArray(tree?.children))for(const node of tree.children)visit(node,0);
+ return items;
+}
+function journal(raw){
+ if(raw===null)return [];
+ if(!object(raw)||raw.version!==1||!Array.isArray(raw.entries))throw Error('Journal illisible');
+ return raw.entries.filter(e=>object(e)&&typeof e.id==='string'&&typeof e.bubble==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&['plan','action','result','next'].every(k=>typeof e[k]==='string'));
+}
+const completed=e=>['plan','action','result','next'].every(k=>e[k].trim().length>0);
+function achievements(entries){
+ const done=entries.filter(completed),days=new Set(done.map(e=>e.date)).size;
+ return [{name:'Premier petit pas',earned:done.length>=1,description:'1 cycle Kaizen documenté'},{name:'Régularité',earned:days>=3,description:'3 jours distincts avec un cycle documenté'},{name:'Amélioration continue',earned:days>=7,description:'7 jours distincts avec un cycle documenté'}];
+}
+if(typeof module==='object'&&module.exports){module.exports={stageOf,collect,journal,completed,achievements,day};return}
+const $=(q,r=document)=>r.querySelector(q);
+let tab,page,select,fields,editor,status,metrics,rows,history,trophyBox,privateBox,privateSession,privateUpdated=0,editing='',lastData='';
+function read(k){try{const raw=localStorage.getItem(k);return raw===null?null:JSON.parse(raw)}catch{return undefined}}
+function blocked(){try{return Boolean(window.SecondBrainCloudV52?.hasOtherAccountData?.()||window.SecondBrainCloudV52?.isRestorePending?.())}catch{return true}}
+function session(){try{return localStorage.getItem(AUTH)}catch{return null}}
+function data(){
+ const source=read(SOURCE),m=read(MISSION),s=read(SKILL),xp=read(XP),ladder=read(LADDER);
+ let entries=null;try{entries=journal(read(KEY))}catch{}
+ return {items:collect(source?.tree,m,s),entries,missing:!source?.tree||m===undefined||s===undefined,xp:object(xp)?xp:null,ladder:object(ladder)?ladder:null,academy:window.SynapseKaizenAcademy?.progress?.()||null};
+}
+function el(tag,text,parent,cls){const x=document.createElement(tag);if(text!==null&&text!==undefined)x.textContent=text;if(cls)x.className=cls;if(parent)parent.append(x);return x}
+function button(parent,label,cb){const b=el('button',label,parent);b.type='button';b.addEventListener('click',cb);return b}
+function card(parent,label,value,detail){const c=el('article',null,parent,'kz-card');el('small',label,c);el('strong',value,c);if(detail)el('p',detail,c);return c}
+function bar(parent,done,total){if(!total)return;const p=el('progress',null,parent);p.max=total;p.value=done;p.setAttribute('aria-label',done+' sur '+total)}
+function link(parent,label,url){const a=el('a',label,parent,'kz-link');a.href=url;return a}
+function renderPrivate(force=false){
+ if(!privateBox)return;
+ const raw=session();
+ if(blocked()){privateBox.replaceChildren();privateSession=undefined;privateUpdated=0;el('p','Restaure les données de ton compte avant de consulter les trophées.',privateBox);return}
+ if(!force&&privateSession===raw&&Date.now()-privateUpdated<30000)return;
+ privateSession=raw;privateUpdated=Date.now();
+ privateBox.replaceChildren();
+ const bridge=window.SynapseKaizenAcademy;
+ if(bridge?.rewards)bridge.rewards(privateBox);else el('p','Trophées privés : ouvre Engineer Academy pour consulter les récompenses.',privateBox);
+}
+function render(force=false){
+ if(!page||!page.classList.contains('active'))return;
+ if(blocked()){metrics.replaceChildren();rows.replaceChildren();history.replaceChildren();trophyBox.replaceChildren();privateBox.replaceChildren();select.replaceChildren();editor.hidden=true;lastData='';status.textContent='Données en attente de restauration ou appartenant à un autre compte. Aucun changement possible.';return}
+ editor.hidden=false;
+ const d=data(),stamp=JSON.stringify(d);
+ if(!force&&lastData===stamp){renderPrivate();return}lastData=stamp;
+ const active=select.value||'general',items=d.items,entries=d.entries||[],total=items.reduce((n,x)=>n+x.total,0),done=items.reduce((n,x)=>n+x.done,0),skillTotal=items.reduce((n,x)=>n+x.skills,0),mastered=items.reduce((n,x)=>n+x.mastered,0);
+ status.textContent=d.missing?'Certaines données de progression sont indisponibles sur cet appareil.':d.entries===null?'Le journal ne peut pas être lu ; aucune écriture ne sera effectuée.':'Progression lue dans les données de cet appareil. Les trophées privés proviennent du compte connecté.';
+ metrics.replaceChildren();
+ const a=d.academy;
+ const ac=card(metrics,'Engineer Academy',a?a.rank:'Non évalué',a?a.passed+'/30 missions · '+a.independent+' indépendantes · '+a.labs+'/'+a.labTotal+' travaux pratiques':'Ouvre l’académie pour retrouver tes acquis.');
+ if(a){bar(ac,a.passed,30);el('p',a.guided+' étapes guidées · '+a.guided*10+' XP guidés (distincts des missions)',ac)}
+ link(ac,'Ouvrir Engineer Academy','./synapse-engineer-academy.html');
+ const mc=card(metrics,'Missions Synapse',done+' / '+total,'Missions enregistrées dans les bulles');bar(mc,done,total);
+ const sc=card(metrics,'Compétences',mastered+' / '+skillTotal,'Compétences dont tous les niveaux sont validés');bar(sc,mastered,skillTotal);
+ const lc=card(metrics,'Parcours personnel',d.ladder?(d.ladder.finished?'25':String(Math.min(24,nonneg(d.ladder.current))))+' / 25':'Non chargé','Marches de ton parcours existant · stockage de cet appareil');if(d.ladder)bar(lc,d.ladder.finished?25:Math.min(24,nonneg(d.ladder.current)),25);
+ card(metrics,'Retours au centre',d.xp?String(nonneg(d.xp.returns)):'Non chargé','Historique de Synapse, pas une mesure de ta valeur spirituelle.');
+ const cycles=entries.filter(completed),today=day();
+ card(metrics,'Kaizen',cycles.length+' cycles',cycles.filter(e=>e.date===today).length+' aujourd’hui · '+new Set(cycles.map(e=>e.date)).size+' jours documentés');
+ select.replaceChildren();const op=el('option','Amélioration générale',select);op.value='general';
+ for(const item of items){const o=el('option',item.title,select);o.value='b:'+item.id}
+ if([...select.options].some(o=>o.value===active))select.value=active;
+ rows.replaceChildren();
+ if(!items.length)el('p','Aucune bulle disponible. Restaure ta carte Synapse ou crée une bulle.',rows);
+ for(const item of items){
+  const c=el('article',null,rows,'kz-card');el('strong',item.title,c);el('p','Niveau à travailler : '+item.level,c);
+  el('p','Missions : '+item.done+'/'+item.total+' · Compétences maîtrisées : '+item.mastered+'/'+item.skills,c);bar(c,item.done,item.total);
+  el('p',item.next?'Prochaine mission : '+item.next:item.skillNext?'Compétence à travailler : '+item.skillNext:'Choisis un petit progrès concret.',c);
+  button(c,'Préparer un petit pas',()=>{select.value='b:'+item.id;startEditor();editor.scrollIntoView({block:'start',behavior:'smooth'})});
+ }
+ history.replaceChildren();
+ const week=el('div',null,history,'kz-week');
+ for(let i=6;i>=0;i--){const date=new Date();date.setDate(date.getDate()-i);const k=day(date),count=cycles.filter(e=>e.date===k).length;const cell=el('div',null,week,'kz-day'+(count?' kz-done':''));el('small',date.toLocaleDateString('fr-CA',{weekday:'short'}),cell);el('strong',String(count),cell);el('small',k.slice(5),cell)}
+ const recent=entries.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
+ for(const e of recent){const c=el('article',null,history,'kz-card');el('strong',(completed(e)?'✓ ':'En cours · ')+e.date+' · '+(items.find(x=>'b:'+x.id===e.bubble)?.title||'Amélioration générale'),c);el('p',e.plan||'Objectif à préciser',c);if(e.next)el('p','Prochain ajustement : '+e.next,c);button(c,'Revoir ce cycle',()=>{if([...select.options].some(o=>o.value===e.bubble))select.value=e.bubble;loadEditor(e);editor.scrollIntoView({block:'start',behavior:'smooth'})})}
+ trophyBox.replaceChildren();
+ for(const t of achievements(entries))card(trophyBox,t.earned?'🏆 Gagné · Kaizen (autodéclaré)':'🔒 À gagner',t.name,t.description);
+ if(a)for(const [n,verse,required] of [['Maîtrise de soi','Galates 5:22-23',1],['Persévérance','Jacques 1:4',5],['Sagesse','Proverbes 2:6',10],['Humilité','Proverbes 22:4',20],['Diligence','Proverbes 21:5',30]])card(trophyBox,a.passed>=required?'🏆 Gagné · missions Academy':'🔒 Academy',n,verse+' · '+a.passed+'/'+required+' missions validées');
+ renderPrivate(force);
+}
+function loadEditor(e){
+ editing=e?.id||'';for(const k of Object.keys(fields))fields[k].value=e?.[k]||'';
+ editor.dataset.date=e?.date||day();$('.kz-editor-date',editor).textContent='Cycle du '+editor.dataset.date;
+}
+function startEditor(){const d=data();const found=d.entries?.find(e=>e.date===day()&&e.bubble===select.value);loadEditor(found)}
+function saveCycle(){
+ if(blocked()){status.textContent='Écriture bloquée : vérifie le compte et la restauration.';return}
+ let entries;
+ try{entries=journal(read(KEY))}catch{status.textContent='Journal illisible : aucune écriture effectuée.';return}
+ const prior=entries.find(e=>e.id===editing);
+ const e={id:prior?.id||'kz-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),date:prior?.date||day(),bubble:prior?.bubble||select.value||'general'};
+ for(const k of Object.keys(fields))e[k]=fields[k].value.trim().slice(0,1000);
+ if(!e.plan){status.textContent='Écris d’abord une petite amélioration concrète.';fields.plan.focus();return}
+ const next=entries.filter(x=>x.id!==e.id).concat(e);
+ try{localStorage.setItem(KEY,JSON.stringify({version:1,entries:next}));editing=e.id;render(true);status.textContent=completed(e)?'Cycle documenté. Les récompenses Kaizen ont été recalculées.':'Cycle sauvegardé en cours. Reviens le compléter après ton action.'}catch{status.textContent='Sauvegarde impossible : vérifie le stockage ou le compte.'}
+}
+function open(id){
+ if(!page)install();if(!page)return;
+ window.SynapseKaizenAcademy?.leaveFullscreen?.();
+ for(const t of document.querySelectorAll('.tab'))t.classList.toggle('active',t===tab);
+ for(const p of document.querySelectorAll('.page'))p.classList.toggle('active',p===page);
+ lastData='';render(true);if(id&&[...select.options].some(o=>o.value==='b:'+id))select.value='b:'+id;startEditor();window.scrollTo(0,0);
+}
+function bubble(panel,node){
+ if(!panel||!node||node.center||blocked())return;
+ const id=String(node.sourceId??node.id),item=data().items.find(x=>x.id===id);
+ const box=el('section',null,null,'kz-bubble');el('strong','Kaizen · '+(item?.level||'Non évalué'),box);
+ el('p',item?item.done+'/'+item.total+' missions · '+item.mastered+'/'+item.skills+' compétences maîtrisées':'Définis un petit progrès dans cette bulle.',box);
+ button(box,'Mon prochain petit pas',()=>open(id));panel.append(box);
+}
+function install(){
+ if(page)return;
+ const nav=$('nav.tabs'),app=$('.app');if(!nav||!app)return;
+ const style=el('style',null,document.head);style.textContent=
+ '#page-kaizen{color:var(--ink,#172c28);padding:clamp(10px,2vw,22px)}#page-kaizen .kz-head{background:#153b36;color:#e8fff3;border-radius:18px;padding:22px;margin-bottom:14px}#page-kaizen .kz-head h2{color:#fff;font-size:clamp(22px,4vw,32px);margin:0 0 6px}#page-kaizen .kz-head p{margin:6px 0;color:#d6ebe3}#page-kaizen .kz-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:10px;margin:12px 0}#page-kaizen .kz-card{border:1px solid var(--line,#cbd8d0);background:var(--soft,#f5faf7);border-radius:14px;padding:13px;min-width:0;overflow-wrap:anywhere}#page-kaizen .kz-card strong{display:block;font-size:17px;margin:4px 0}#page-kaizen .kz-card small,#page-kaizen .kz-card p{font-size:12px;line-height:1.5;margin:5px 0}#page-kaizen h3{margin:23px 0 8px}#page-kaizen progress{width:100%;accent-color:#26846b;height:9px}#page-kaizen button,#page-kaizen .kz-link{display:inline-block;padding:10px 12px;min-height:42px;border:1px solid #5c8979;border-radius:10px;background:#e7f3eb;color:#163f34;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;margin-top:7px}#page-kaizen label{display:block;font-weight:700;font-size:13px;margin:10px 0}#page-kaizen textarea,#page-kaizen select{display:block;width:100%;box-sizing:border-box;background:var(--card,#fff);color:var(--ink,#172c28);border:1px solid #9db2a6;border-radius:9px;padding:10px;font:inherit;margin-top:5px}#page-kaizen textarea{min-height:65px;resize:vertical}#page-kaizen .kz-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}#page-kaizen .kz-day{border:1px solid #b0c4ba;border-radius:8px;text-align:center;padding:7px 2px;font-size:12px;overflow:hidden}#page-kaizen .kz-day strong{display:block;font-size:19px}#page-kaizen .kz-day small{display:block;font-size:10px}#page-kaizen .kz-done{background:#d5f0de;color:#184936}.kz-bubble{border:1px solid #64b29a;border-radius:10px;padding:10px;margin:8px 0;background:#153a35;color:#d8fff0}.kz-bubble p{font-size:12px;margin:5px 0}#page-kaizen [hidden]{display:none!important}';
+ tab=el('button','↗ Kaizen',nav,'tab');tab.type='button';tab.dataset.page='kaizen';tab.addEventListener('click',()=>open());
+ page=el('section',null,app,'page');page.id='page-kaizen';
+ const head=el('div',null,page,'kz-head');el('h2','SYNAPSE · KAIZEN',head);el('p','Un petit progrès à la fois. Observer, agir, vérifier, ajuster.',head);el('p','Une seule intention à la fois ; Jéhovah reste le centre de ta carte.',head);
+ const actions=el('div',null,head);button(actions,'Actualiser mon bilan',()=>render(true));button(actions,'Retour à Synapse',()=>$('.tab[data-page="synapse"]')?.click());
+ status=el('p','',page);status.setAttribute('role','status');
+ el('h3','Mon tableau de bord',page);metrics=el('div',null,page,'kz-grid');
+ el('h3','Mon prochain petit pas · cycle PDCA',page);
+ editor=el('div',null,page,'kz-card');el('p','',editor,'kz-editor-date');
+ const label=el('label','Bulle concernée',editor);select=el('select',null,label);select.addEventListener('change',startEditor);
+ fields={};for(const [k,title,hint] of [['plan','1. Planifier','Quel petit changement veux-tu faire ?'],['action','2. Agir','Qu’as-tu réellement fait ?'],['result','3. Vérifier','Quel résultat as-tu constaté ?'],['next','4. Ajuster','Que feras-tu ensuite ?']]){const l=el('label',title,editor);const field=el('textarea',null,l);field.placeholder=hint;field.maxLength=1000;fields[k]=field}
+ button(editor,'Enregistrer le cycle',saveCycle);button(editor,'Nouveau cycle',()=>loadEditor(null));el('p','Un cycle est terminé lorsque les quatre étapes sont renseignées. Les cycles sont autodéclarés ; ils ne remplacent pas les tests de compétence.',editor);
+ el('h3','Progression par bulle',page);el('p','Le niveau affiché est le prochain niveau à travailler parmi les compétences enregistrées, pas une note sur ta personne.',page);rows=el('div',null,page,'kz-grid');
+ el('h3','Mes trophées privés déjà gagnés',page);privateBox=el('div',null,page);
+ el('h3','Mes défis et trophées de progression',page);trophyBox=el('div',null,page,'kz-grid');
+ el('h3','Mes sept derniers jours et mon journal',page);history=el('div',null,page);
+ el('p','Le journal utilise le stockage Second Cerveau existant. La synchronisation dépend de ton compte et de l’état de ton cloud. Aucune donnée personnelle n’est ajoutée au dépôt public.',page);
+ const tools=$('#page-synapse .syn-tools');if(tools)button(tools,'↗ Tableau de bord Kaizen',()=>open());
+ window.addEventListener('storage',()=>{if(page.classList.contains('active'))render(true);else if(privateSession!==session()){privateBox.replaceChildren();privateSession=undefined;privateUpdated=0}});
+ window.addEventListener('focus',()=>{if(page.classList.contains('active'))render(true)});
+ window.addEventListener('hashchange',()=>{if(location.hash==='#kaizen')open()});
+ setInterval(()=>{if(privateSession!==undefined&&privateSession!==session()){privateBox.replaceChildren();privateSession=undefined;privateUpdated=0}if(page.classList.contains('active'))render()},2500);
+ if(location.hash==='#kaizen')open();
+}
+window.SynapseKaizen={open,bubble};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();

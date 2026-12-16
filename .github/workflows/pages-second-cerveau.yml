@@ -12,6 +12,8 @@ on:
       - 'second-cerveau/build_site.cjs'
       - 'second-cerveau/synapse-entry.js'
       - 'second-cerveau/synapse-engineer-academy.html'
+      - 'second-cerveau/kaizen-dashboard.js'
+      - 'second-cerveau/integrate-kaizen.cjs'
       - '.github/workflows/pages-second-cerveau.yml'
   workflow_dispatch:
 
@@ -444,6 +446,9 @@ jobs:
           node --check public/synapse-entry.js
           node --check public/synapse-cloud-pilot/synapse-entry.js
           test -s public/synapse-cloud-pilot/synapse-engineer-academy.html
+
+      - name: Integrate and test Synapse Kaizen dashboard
+        run: node _academy_source/second-cerveau/integrate-kaizen.cjs
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
