@@ -75,7 +75,12 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=2" defer></script>'+h.slice(body);
   h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-minimal-v1.js"');
   assert.ok(h.includes('kaizen-dashboard.js?v=2')&&h.includes('synapse-entry-minimal-v1.js"'));fs.writeFileSync(p,h);
-  if(name==='index.html'){fs.writeFileSync(path.join(base,'mon-niveau.html'),h);fs.writeFileSync(path.join(base,'synapse-archives-v2.html'),h);fs.writeFileSync(path.join(base,'synapse-minimal.html'),h);}
+  assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
+  if(name==='index.html'){
+   for(const alias of ['echelle.html','mon-niveau.html','synapse-archives-v2.html','synapse-minimal.html']){
+    fs.writeFileSync(path.join(base,alias),h);
+   }
+  }
  }
  const academy=path.join(base,'synapse-engineer-academy.html');let h=fs.readFileSync(academy,'utf8');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');

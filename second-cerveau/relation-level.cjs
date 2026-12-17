@@ -10,13 +10,17 @@ function mountLevel(readStatus, retry) {
   style.textContent = [
     '#page-jesus-relation .rel-shell{grid-template-columns:minmax(0,1fr)}',
     '#page-jesus-relation .rel-shell>*{min-width:0}',
-    '#relation-estimate{scroll-margin:12px;margin-top:14px;background:#f2f9f3;color:#183c2a;border-radius:14px;padding:15px;overflow-wrap:anywhere;position:relative}',
-    '#relation-estimate h3{font:inherit;font-weight:750;font-size:14px;margin:0;color:#385e48}',
-    '#relation-estimate strong{display:block;font-size:clamp(22px,5vw,29px);line-height:1.2;margin:6px 0}',
-    '#relation-estimate .progression{display:block;font-size:16px;line-height:1.4;font-weight:650}',
-    '#relation-estimate small{display:block;font-size:13px;line-height:1.5;margin-top:5px;color:#42604e}',
-    '#relation-estimate button{margin-top:10px;min-height:44px;background:#24543b;color:white;border:0;border-radius:10px;padding:10px 15px;font-weight:bold;cursor:pointer}',
-    '#relation-estimate button[hidden]{display:none}',
+    '.sb-estimate{scroll-margin:12px;margin-top:14px;background:#f2f9f3;color:#183c2a;border-radius:14px;padding:15px;overflow-wrap:anywhere;position:relative}',
+    '.sb-estimate h3{font:inherit;font-weight:750;font-size:14px;margin:0;color:#385e48}',
+    '.sb-estimate strong{display:block;font-size:clamp(22px,5vw,29px);line-height:1.2;margin:6px 0}',
+    '.sb-estimate .progression{display:block;font-size:16px;line-height:1.4;font-weight:650}',
+    '.sb-estimate small{display:block;font-size:13px;line-height:1.5;margin-top:5px;color:#42604e}',
+    '.sb-estimate button{margin-top:10px;min-height:44px;background:#24543b;color:white;border:0;border-radius:10px;padding:10px 15px;font-weight:bold;cursor:pointer}',
+    '.sb-estimate button[hidden]{display:none}',
+    '#spiritualLadderCard{margin-top:16px;scroll-margin-top:12px;min-width:0}',
+    '#spiritualLadderCard h2{font-size:clamp(19px,4vw,23px);margin:0;line-height:1.25}',
+    '#ladder-estimate{border:1px solid #c9e0d0}',
+    '#spiritualLadderCard .level-more{display:inline-flex;align-items:center;min-height:44px;padding:0;margin:6px 0 -6px;color:#24543b;background:none;border:0;font:inherit;font-weight:700;cursor:pointer}',
     '@media(max-width:700px){#page-jesus-relation .rel-toolbar>div{min-width:0;flex-wrap:wrap}',
     '#page-jesus-relation .rel-nutrient-head+.rel-table-wrap .rel-table{min-width:0}',
     '#page-jesus-relation .rel-nutrient-head+.rel-table-wrap :is(tbody,tr,td){display:block;min-width:0;width:100%;box-sizing:border-box}',
@@ -24,27 +28,49 @@ function mountLevel(readStatus, retry) {
     '#page-jesus-relation .rel-nutrient-head+.rel-table-wrap .rel-answer{box-sizing:border-box;font-size:16px}}'
   ].join('');
   document.head.appendChild(style);
-  const card = document.createElement('section');
-  card.id = 'relation-estimate';
-  card.tabIndex = -1;
-  card.setAttribute('aria-labelledby','relation-estimate-title');
-  card.innerHTML = '<h3 id="relation-estimate-title">Mon niveau estimé</h3>'+
-    '<div aria-live="polite"><strong></strong><span class="progression"></span><small></small></div>'+
-    '<button type="button" hidden></button>';
-  host.querySelector('h2').after(card);
-  const title = card.querySelector('strong'), detail = card.querySelector('span');
-  const info = card.querySelector('small'), button = card.querySelector('button');
-  let returning = false;
+  // Both views use one assessment from the existing authenticated read.
+  function makeCard(id) {
+    const card = document.createElement('section');
+    card.id = id;
+    card.className = 'sb-estimate';
+    card.tabIndex = -1;
+    card.setAttribute('aria-labelledby',id+'-title');
+    card.innerHTML = '<h3 id="'+id+'-title">Mon niveau estimé</h3>'+
+      '<div aria-live="polite"><strong></strong><span class="progression"></span><small></small></div>'+
+      '<button type="button" hidden></button>';
+    return {card,title:card.querySelector('strong'),detail:card.querySelector('span'),
+      info:card.querySelector('small'),button:card.querySelector('button')};
+  }
+  const relation = makeCard('relation-estimate');
+  const ladder = makeCard('ladder-estimate');
+  host.querySelector('h2').after(relation.card);
+  const section = document.createElement('section');
+  section.className = 'card section-card';
+  section.id = 'spiritualLadderCard';
+  section.tabIndex = -1;
+  section.setAttribute('aria-labelledby','level-map-heading');
+  section.innerHTML = '<h2 id="level-map-heading">Échelle de progression spirituelle et personnelle</h2>';
+  section.appendChild(ladder.card);
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'level-more';
+  more.textContent = 'Ma relation avec Jésus →';
+  more.onclick = () => reveal(relation);
+  section.appendChild(more);
+  let returning = null;
   const frame = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
-  function reveal() {
-    tab.click();
+  function reveal(view) {
+    const map = view === ladder;
+    const destination = map ? document.querySelector('button.tab[data-page="map"]') : tab;
+    destination?.click();
     frame(() => {
-      card.focus({preventScroll:true});
-      card.scrollIntoView({block:'center',behavior:'instant'});
+      const target = map ? section : relation.card;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'center',behavior:'instant'});
     });
   }
-  function login() {
-    returning = true;
+  function login(view) {
+    returning = view;
     document.querySelector('button.tab[data-page="backup"]')?.click();
     frame(() => {
       const field = document.getElementById('cloudLoginEmailV53');
@@ -53,12 +79,14 @@ function mountLevel(readStatus, retry) {
     });
   }
   function draw(value, next, message, action, handler) {
-    title.textContent = value;
-    detail.textContent = next;
-    info.textContent = message;
-    button.textContent = action || '';
-    button.hidden = !action;
-    button.onclick = handler || null;
+    for (const view of [relation,ladder]) {
+      view.title.textContent = value;
+      view.detail.textContent = next;
+      view.info.textContent = message;
+      view.button.textContent = action || '';
+      view.button.hidden = !action;
+      view.button.onclick = handler ? () => handler(view) : null;
+    }
   }
   function again() {
     draw('','','Lecture de ta sauvegarde privée…');
@@ -78,7 +106,7 @@ function mountLevel(readStatus, retry) {
         owner = state.id;
         draw('','',failed ? 'Lecture impossible. Vérifie ta connexion.' : 'Lecture de ta sauvegarde privée…','Actualiser',again);
       }
-      if (returning) { returning = false; frame(reveal); }
+      if (returning) { const target = returning; returning = null; frame(() => reveal(target)); }
     }
   }
   function receive(id, raw) {
@@ -91,25 +119,28 @@ function mountLevel(readStatus, retry) {
       return;
     }
     const [when, grade, progress] = entry;
-    draw(grade, progress, 'Évaluation du '+when+' · Suivi des exercices séparé');
+    draw(grade, progress, 'Évaluation du '+when);
   }
   window.addEventListener('secondbrain:auth-change', () => status());
   window.addEventListener('storage', () => status());
   window.addEventListener('pageshow', () => status());
-  window.addEventListener('hashchange', () => { if (location.hash === '#mon-niveau') reveal(); });
+  function navigate(initial) {
+    if (location.hash === '#mon-echelle' || location.hash === '#spiritualLadderCard') return reveal(ladder);
+    if (location.hash === '#mon-niveau') return reveal(relation);
+    if (!initial || location.hash) return;
+    if (location.pathname.endsWith('/echelle.html')) reveal(ladder);
+    if (location.pathname.endsWith('/mon-niveau.html')) reveal(relation);
+  }
+  window.addEventListener('hashchange', () => navigate(false));
   status();
-  window.addEventListener('DOMContentLoaded', () => {
-    const heading = document.querySelector('#spiritualLadderCard .ladder-head');
-    if (heading) {
-      const jump = document.createElement('button');
-      jump.className = 'ladder-secondary';
-      jump.type = 'button';
-      jump.textContent = 'Voir mon niveau estimé';
-      jump.onclick = reveal;
-      heading.appendChild(jump);
-    }
-    if (location.hash === '#mon-niveau' || location.pathname.endsWith('/mon-niveau.html')) reveal();
-  }, {once:true});
+  function installMap() {
+    const grid = document.querySelector('#page-map .grid');
+    if (grid) grid.after(section);
+    else document.getElementById('page-map')?.appendChild(section);
+    navigate(true);
+  }
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', installMap, {once:true});
+  else installMap();
   return {receive,failed:() => status(true)};
 }
 
@@ -131,6 +162,16 @@ function extractRow(raw) {
 }
 
 function integrate(html) {
+  // The two pinned builds include the old exercise panel inline. Keep its
+  // journal on the device and leave the calendar and other modules alone.
+  const marker = '/* Second Cerveau — Échelle de progression spirituelle et personnelle.';
+  const at = html.indexOf(marker);
+  const from = html.lastIndexOf('<script>', at);
+  const to = html.indexOf('</script>', at);
+  if (at < 0 || from < 0 || to < at || html.slice(from+8,at).trim() ||
+      !html.slice(at,to).includes('spiritual-ladder-local-v1') ||
+      !html.slice(at,to).includes('ladderFinish')) throw Error('Legacy ladder module missing');
+  html = html.slice(0,from)+html.slice(to+9);
   const start = html.indexOf('<script id="cloudSyncV52">');
   const end = html.indexOf('</script>',start);
   if (start < 0 || end <= start) throw Error('Cloud module missing');
