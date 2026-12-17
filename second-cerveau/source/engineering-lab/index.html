@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090f1d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Synapse VR · Engineering Lab</title>
+<style>/* LAB_STYLE */</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <a class="back" href="./index.html#synapse-lab" aria-label="Retour à la bulle Synapse"><i data-icon="back"></i> Synapse</a>
+    <div class="brand"><i data-icon="orbit"></i> Engineering Lab</div>
+    <div class="tools">
+      <button data-act="voice" id="talk"><i data-icon="mic"></i><span>Voix</span></button>
+      <button data-act="headset"><i data-icon="vr"></i> Casque</button>
+      <button data-act="book"><i data-icon="book"></i> Carnet</button>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside id="course">
+    <button data-act="course" class="courseTop" aria-expanded="false" aria-controls="courseBody">
+      <span><small>STAGE SIMULÉ</small><b>Synapse VR</b></span>
+      <i data-icon="down"></i>
+    </button>
+    <div id="overview">
+      <div class="row"><strong id="count"></strong><span id="xp"></span></div>
+      <div id="progress"></div>
+    </div>
+    <div id="courseBody">
+      <nav id="missions" aria-label="Missions"></nav>
+      <button class="wide" data-act="project"><i data-icon="play"></i> Tester mon projet</button>
+      <a class="academy" href="./synapse-engineer-academy.html">Engineer Academy <i data-icon="out"></i></a>
+    </div>
+  </aside>
+  <main>
+    <div class="heading">
+      <div><small id="meta"></small><h1 id="title"></h1><p id="english" lang="en"></p></div>
+      <button id="listen" data-act="read" title="Écouter la consigne" aria-label="Écouter la consigne"><i data-icon="sound"></i></button>
+    </div>
+    <div id="steps" role="group" aria-label="Étapes de la mission"></div>
+    <div class="workspace">
+      <section class="desk card">
+        <div class="question"><h2 id="goal"></h2><p id="args"></p></div>
+        <div class="editor">
+          <div class="filename"><i data-icon="code"></i> <b id="file"></b><span id="editLabel"></span></div>
+          <div class="code">
+            <div><em>1</em><code><span>function</span> <b id="fn"></b>(<s id="vars"></s>) {</code></div>
+            <div><em>2</em><div class="line"><code><span>return</span></code> <code id="old"></code><input id="expr" maxlength="120" autocomplete="off" spellcheck="false" autocapitalize="off" inputmode="none" aria-label="Expression JavaScript après return" placeholder="Ton expression" hidden><code>;</code></div></div>
+            <div><em>3</em><code>}</code></div>
+          </div>
+        </div>
+        <div class="inputArea">
+          <div id="choices"></div>
+          <div id="keys" hidden>
+            <div class="keyHead"><b><i data-icon="keys"></i> Clavier virtuel</b><button class="link" data-act="alphabet" id="kbdToggle">ABC</button></div>
+            <div id="keypad"></div>
+            <div class="editing">
+              <button data-act="left" aria-label="Curseur vers la gauche">←</button>
+              <button data-act="right" aria-label="Curseur vers la droite">→</button>
+              <button data-act="del" aria-label="Effacer le caractère précédent"><i data-icon="erase"></i></button>
+              <button data-act="clear">Effacer</button>
+              <button data-act="reset" aria-label="Reprendre le code de départ" title="Reprendre le code de départ"><i data-icon="undo"></i></button>
+            </div>
+          </div>
+          <div id="feedback" role="status" hidden></div>
+          <div class="row actions">
+            <button id="hintBtn" class="link" data-act="hint"><i data-icon="lamp"></i> Indice</button>
+            <button id="go" data-act="go" class="primary"></button>
+          </div>
+          <p id="hint" hidden></p>
+        </div>
+      </section>
+      <div class="side">
+        <section class="card monitor">
+          <div class="cap"><i data-icon="vr"></i> <h2 id="previewTitle">Aperçu du projet</h2><span class="live"></span></div>
+          <div id="scene"></div>
+          <div id="results"></div>
+        </section>
+        <section class="card notes">
+          <div class="cap"><i data-icon="pen"></i><h2>Mon raisonnement</h2></div>
+          <textarea id="notes" rows="3" placeholder="Je pense que… parce que…" aria-label="Mon raisonnement" maxlength="1500"></textarea>
+          <div class="row"><button data-act="dictate" class="small" id="dictate"><i data-icon="mic"></i> Dicter</button><button class="link" data-act="language" id="locale"></button></div>
+          <p>Note personnelle facultative, sans notation automatique.</p>
+        </section>
+      </div>
+    </div>
+    <footer><span id="saved"></span><button class="link" data-act="commands">Commandes vocales</button></footer>
+  </main>
+</div>
+<div id="status" role="status" hidden></div>
+<dialog id="modal" aria-labelledby="modalHead">
+  <div class="dialogTop"><h2 id="modalHead"></h2><button data-act="close" aria-label="Fermer"><i data-icon="x"></i></button></div>
+  <div id="body"></div>
+</dialog>
+<section id="visor" aria-label="Mode casque" hidden></section>
+<script>/* LAB_ENGINE */</script>
+<script>/* LAB_VOICE */</script>
+<script>/* LAB_UI */</script>
+</body>
+</html>

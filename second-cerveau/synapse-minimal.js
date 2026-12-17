@@ -5,6 +5,34 @@ function synMinimalEl(tag,text,parent,cls){
 function synMinimalButton(parent,text,action){
  const button=synMinimalEl('button',text,parent);button.type='button';button.addEventListener('click',action);return button;
 }
+// Use the Academy's own matching rule. Never insert or restore a private map node.
+function synLabMatches(n){
+ return !n.center&&(academyIsEngineering(n.label)||/\bsynapse[\s-]*(vr|rv)\b|\bengineering lab\b/i.test(n.label));
+}
+function synLabRefresh(){
+ const status=page?.querySelector('[data-syn-lab-status]');
+ if(!status)return;
+ try{
+  const state=JSON.parse(localStorage.getItem('synapse-vr-lab-v1')||'null');
+  const count=Object.values(state?.records||{}).filter(r=>r?.earned&&r?.proof?.[1]).length;
+  status.textContent=count?count+' mission'+(count>1?'s':'')+' · '+count*25+' XP labo':'Voix · clavier virtuel · tests';
+ }catch{status.textContent='Progression locale indisponible'}
+}
+function synLabOpenBubble(){
+ if(location.hash!=='#synapse-lab')return;
+ document.querySelector('.tab[data-page="synapse"]')?.click();
+ requestAnimationFrame(()=>{
+  if(!page.classList.contains('active')||location.hash!=='#synapse-lab')return;
+  const target=graph.nodes.find(synLabMatches);
+  if(target){
+   camera.x=w()/2-target.x*camera.z;camera.y=h()/2-target.y*camera.z;inspect(target);
+   panel.querySelector('[data-syn-lab]')?.scrollIntoView({block:'nearest'});
+  }else{
+   if($('.syn-min-menu',page)?.hidden)$('.syn-min-menu-button',page)?.click();
+   msg('Le labo VR est disponible dans le menu, même sans bulle de génie logiciel.');
+  }
+ });
+}
 function synMinimalGroup(parent,title){
  const details=synMinimalEl('details',null,parent,'syn-min-group');synMinimalEl('summary',title,details);return details;
 }
@@ -46,6 +74,7 @@ function synMinimalInstall(){
  menuButton.className='syn-min-menu-button';menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-controls','syn-min-menu');
  const menu=synMinimalEl('div',null,top,'syn-min-menu');menu.id='syn-min-menu';menu.hidden=true;
  const quick=synMinimalEl('div',null,menu,'syn-min-quick');
+ synMinimalButton(quick,'Ouvrir le labo VR',()=>location.assign('./synapse-vr-lab.html'));
  synMinimalButton(quick,'Missions',wrap(()=>openMissions()));
  synMinimalButton(quick,'Compétences',wrap(()=>openSkills()));
  synMinimalButton(quick,'Archiver une bulle',wrap(()=>window.SynapseArchiveBridge.choose()));
@@ -95,6 +124,10 @@ function synMinimalInstall(){
  '@media(max-width:400px){#page-synapse .syn-minimal{padding:8px 3px 1px}#page-synapse .syn-min-tools{grid-template-columns:repeat(3,minmax(0,1fr))}#page-synapse .syn-min-tools button{font-size:12px;min-height:38px}}'+
  '@media(prefers-reduced-motion:reduce){#page-synapse .syn-minimal *{scroll-behavior:auto}}';
  document.head.append(style);
+ window.addEventListener('pageshow',synLabRefresh);
+ window.addEventListener('storage',e=>{if(!e.key||e.key==='synapse-vr-lab-v1')synLabRefresh()});
+ window.addEventListener('hashchange',synLabOpenBubble);
+ synLabOpenBubble();
  // The originals are moved, not cloned; IDs, event handlers and form values remain intact.
  const foot=$('.syn-foot',page);
  if(foot){const count=$('[data-count]',foot),links=$('[data-links]',foot),state=$('.syn-status',foot);if(count&&links&&state){foot.replaceChildren(document.createTextNode('Touche une bulle pour agir. · '),count,document.createTextNode(' idées · '),links,document.createTextNode(' liens · '),state)}}
@@ -119,4 +152,13 @@ function synMinimalBubble(n,mode){
  }
  const more=synMinimalGroup(panel,n.center?'Sens du centre et autres actions':'Détails et autres actions');
  for(const child of original)if(!primary.has(child))more.append(child);
+ if(!mode&&synLabMatches(n)){
+  const lab=synMinimalEl('a',null,null);
+  lab.href='./synapse-vr-lab.html';lab.dataset.synLab='1';
+  lab.style.cssText='clear:both;border:1px solid #387b76;background:#133637;color:#88f2d3;border-radius:12px;padding:11px 14px;text-decoration:none;font-size:15px';
+  synMinimalEl('strong','Ouvrir le labo VR →',lab);
+  const info=synMinimalEl('small','',lab);info.dataset.synLabStatus='1';
+  info.style.cssText='display:block;margin-top:3px;color:#c6e5ea;font-size:12px';
+  title.after(lab);synLabRefresh();
+ }
 }
