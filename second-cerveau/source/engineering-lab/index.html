@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090f1d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Synapse VR · Engineering Lab</title>
+<style>/* LAB_STYLE */</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html#synapse-lab" aria-label="Synapse VR, retour à ma bulle"><i data-icon="orbit"></i>Synapse VR</a>
+  <button class="more" data-act="menu" aria-label="Menu du labo" aria-haspopup="dialog" aria-controls="options">⋯</button>
+</header>
+<main class="layout">
+  <p class="step" id="meta"></p>
+  <h1 id="title"></h1>
+  <p id="goal"></p>
+  <p id="args"></p>
+  <div class="editor" aria-label="Code JavaScript" role="group">
+    <div><em>1</em><code><span>function</span> <b id="fn"></b>(<s id="vars"></s>) {</code></div>
+    <div><em>2</em><div class="line"><code><span>return</span></code><code id="old"></code><input id="expr" maxlength="120" autocomplete="off" spellcheck="false" autocapitalize="off" inputmode="none" aria-label="Expression JavaScript après return" placeholder="Ton expression" hidden><code>;</code></div></div>
+    <div><em>3</em><code>}</code></div>
+  </div>
+  <div id="choices" role="group" aria-label="Ta prédiction"></div>
+  <div id="keys" hidden>
+    <div id="keypad" role="group" aria-label="Clavier virtuel"></div>
+    <div class="editing" id="editing" hidden>
+      <button data-act="left" aria-label="Vers la gauche">←</button>
+      <button data-act="right" aria-label="Vers la droite">→</button>
+      <button data-act="del" aria-label="Retour arrière"><i data-icon="erase"></i></button>
+      <button data-act="clear">Effacer</button>
+      <button data-act="alphabet">Réduire</button>
+    </div>
+  </div>
+  <div class="actions">
+    <button data-act="voice" id="talk"><i id="voiceIcon" data-icon="mic"></i><span id="voiceLabel">Répondre à voix haute</span></button>
+    <div id="feedback" role="status" hidden></div>
+    <button id="go" data-act="go" class="primary" hidden></button>
+    <div class="extras">
+      <button id="hintBtn" class="link" data-act="hint" hidden><i data-icon="lamp"></i> Indice</button>
+      <button id="showTests" class="link" data-act="results" hidden>Voir les tests</button>
+    </div>
+    <p id="hint" hidden></p>
+  </div>
+  <p id="storageAlert" role="alert" hidden></p>
+</main>
+<dialog id="options" aria-labelledby="menuTitle">
+  <div class="dialogTop"><h2 id="menuTitle">Mon labo</h2><button data-act="dismiss" aria-label="Fermer le menu"><i data-icon="x"></i></button></div>
+  <div class="menu">
+    <div class="row"><b id="count"></b><b id="xp"></b></div>
+    <div id="progress" aria-hidden="true"></div>
+    <details id="course"><summary>Mes missions</summary><nav id="missions" aria-label="Missions"></nav></details>
+    <details><summary>Mon étape</summary>
+      <p id="english" lang="en"></p><div id="steps" role="group" aria-label="Étapes de la mission"></div>
+    </details>
+    <button data-act="book"><i data-icon="book"></i> Carnet et trophées</button>
+    <button data-act="headset"><i data-icon="vr"></i> Mode casque</button>
+    <button data-act="project"><i data-icon="play"></i> Tester mon projet</button>
+    <details id="memo"><summary>Mon raisonnement</summary>
+      <textarea id="notes" rows="3" placeholder="Je pense que… parce que…" aria-label="Mon raisonnement" maxlength="1500"></textarea>
+      <button data-act="dictate" id="dictate"><i data-icon="mic"></i> Dicter ma note</button>
+      <p>Note personnelle facultative, sans notation automatique.</p>
+    </details>
+    <details id="monitor"><summary id="previewTitle">Aperçu du projet</summary>
+      <div id="scene"></div><div id="results"></div>
+    </details>
+    <button id="listen" data-act="read"><i data-icon="sound"></i> Écouter la consigne</button>
+    <button data-act="commands"><i data-icon="mic"></i> Commandes vocales</button>
+    <details id="editMenu"><summary>Options du clavier</summary>
+      <button data-act="alphabet" id="kbdToggle">Clavier complet</button>
+      <button data-act="clear">Effacer la ligne</button>
+      <button data-act="reset">Rétablir le code de départ</button>
+    </details>
+    <button class="link" data-act="language" id="locale"></button>
+    <a href="./synapse-engineer-academy.html"><i data-icon="out"></i> Engineer Academy</a>
+    <a href="./index.html#synapse-lab"><i data-icon="back"></i> Retour à Synapse</a>
+    <p id="saved"></p>
+  </div>
+</dialog>
+<div id="status" role="status" hidden></div>
+<dialog id="modal" aria-labelledby="modalHead">
+  <div class="dialogTop"><h2 id="modalHead"></h2><button data-act="close" aria-label="Fermer"><i data-icon="x"></i></button></div>
+  <div id="body"></div>
+</dialog>
+<section id="visor" aria-label="Mode casque" hidden></section>
+<script>/* LAB_ENGINE */</script>
+<script>/* LAB_VOICE */</script>
+<script>/* LAB_UI */</script>
+</body>
+</html>
