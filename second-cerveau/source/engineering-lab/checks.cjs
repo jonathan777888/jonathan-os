@@ -1,57 +1,48 @@
 'use strict';
-const assert=require('node:assert/strict');
-const vm=require('node:vm');
-const lab=require('./engine.js');
-const speech=require('./voice.js');
-const examples=[
-  ['!vrMode','!inHeadset'],
-  ['vrMode ? 2 : 1','compact ? 1 : 3'],
-  ['x + dx','y + 2*dy'],
-  ['distance <= radius','held >= delay'],
-  ['active && !muted','muted || !ready'],
-  ['testsOK && buildOK','failed && tries < 3']
-];
-const s=lab.load();
-lab.missions.forEach((m,i)=>{
-  const entry=s.records[m.id];
-  assert.ok(m.options.includes(lab.predict(m)));
-  assert.ok(!lab.check(m.fix,m.start).pass);
-  assert.throws(()=>lab.report(m,entry,1,examples[i][0]));
-  entry.choice=m.options.indexOf(lab.predict(m));
-  assert.throws(()=>lab.report(m,entry,2,examples[i][1]));
-  assert.equal(lab.report(m,entry,1,'').pass,false);
-  assert.ok(lab.report(m,entry,1,examples[i][0]).pass);
-  assert.ok(!entry.earned);
-  assert.ok(!lab.report(m,entry,2,'false').pass);
-  assert.ok(!entry.earned);
-  assert.ok(lab.report(m,entry,2,examples[i][1]).pass);
-  const when=entry.earned;assert.ok(when);
-  lab.report(m,entry,2,examples[i][1]);assert.equal(entry.earned,when);
-  assert.equal(speech.parse('Choix un',m.fix,m.options).arg,0);
-  assert.equal(speech.parse('Touche un',m.fix,[]).arg,m.fix.vars[0]);
-  for(const [j,task] of [m.fix,m.solo].entries()){
-    const keys=speech.quickKeys(task);
-    const tokens=examples[i][j].match(/[a-zA-Z]+|<=|>=|&&|\|\||[^\s]/g);
-    for(const token of tokens)assert.ok(keys.includes(token),task.fn+' keyboard missing '+token);
-    keys.forEach((k,n)=>assert.equal(speech.parse('Touche '+(n+1),task,[]).arg,k));
-    assert.equal(speech.parse('Touche '+(keys.length+1),task,[]).act,'del');
-  }
-});
-assert.equal(lab.load(s).records.release.earned,s.records.release.earned);
-const exp=lab.sourceCode(lab.load(s));
-vm.runInNewContext(exp,{console:{assert:ok=>assert.ok(ok)}},{timeout:1000});
-assert.equal((exp.match(/function /g)||[]).length,examples.length*2);
-assert.ok(!lab.load({records:{switch:{choice:1,proof:['true','true'],earned:'2026-01-01'}}}).records.switch.earned);
-const first=lab.missions[0].fix;
-assert.deepEqual(speech.quickKeys(first),['vrMode','true','false','!']);
-for(const bad of ['window','vrMode;','this.foo','!!','vrmode','vrMode()','true false','(true','!'.repeat(140),'0?1:alert()','vrMode = true']){
-  assert.ok(lab.check(first,bad).error,bad);
-}
-assert.ok(lab.check(first,'vrMode === false').pass);
-assert.equal(speech.parse('Écris non variable.',first,[]).arg,'! vrMode');
-assert.equal(speech.parse('write not VR mode',first,[]).arg,'! vrMode');
-assert.equal(speech.parse('tester',first,[]).act,'go');
-assert.equal(speech.parse('je ne veux pas tester',first,[]),null);
-assert.equal(speech.parse('écris variable et non variable deux',lab.missions[4].fix,[]).arg,'active && ! muted');
-assert.equal(speech.parse('rien',first,[]),null);
-console.log('VR lab: validated all missions, two-stage scoring, storage, exports and commands.');
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),crypto=require('node:crypto');
+const P=require('./engine.js'),V=require('./voice.js');
+const source=fs.readFileSync(path.join(__dirname,'synapse-vr-2d.html'),'utf8');
+// Pinned public project at fd258b7, also used for offline access.
+const blob=crypto.createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0'+source).digest('hex');
+assert.equal(blob,'6b1c90d210d27d6bc75918c034a3bce02d8bee5e');
+assert.deepEqual(P.parse(P.site(P.vr)),P.vr);
+assert.equal(P.raw(P.vr),'https://raw.githubusercontent.com/jonathan777888/jonathan-os/feature/synapse-vr-2d/second-cerveau/vr-2d/index.html');
+assert.equal(P.parse('https://github.com/demo/example.git').repo,'demo/example');
+assert.equal(P.parse('https://github.com/demo/example/blob/dev/test/a.js','dev/test').path,'a.js');
+assert.equal(P.raw(P.parse('https://github.com/demo/example/blob/main/src/a%20b.css')),'https://raw.githubusercontent.com/demo/example/main/src/a%20b.css');
+assert.match(P.contents(P.vr,P.parent(P.vr.path)),/contents\/second-cerveau\/vr-2d\?ref=feature%2Fsynapse-vr-2d$/);
+for(const u of ['https://github.com.bad.example/a/b','javascript:alert(1)','https://user:pw@github.com/x/y','https://github.com/x/y?token=a','https://github.com/x/y/issues'])assert.throws(()=>P.parse(u));
+assert.throws(()=>P.checked({...P.vr,path:'a/../file'}));
+assert.throws(()=>P.checkText('abc\0xyz'));
+assert.throws(()=>P.checkText('a'.repeat(P.LIMIT+1)));
+assert.equal(P.encodeEdited('a\r\nb','a\nc'),'a\r\nc');
+assert.equal(P.encodeEdited('a\r\nb\nc','a\nb\nc'),'a\r\nb\nc');
+assert.equal(P.html('x.py'),false);assert.ok(P.html(P.vr.path));
+const command=V.parse('Cherche Enter VR');
+assert.equal(command.act,'find');
+const [start,end]=P.find(source,command.arg,0);
+assert.equal(source.slice(start,end),'Enter VR');
+const r=V.parse('Remplace par Activer la VR');
+assert.equal(r.act,'replace');
+const edited=source.slice(0,start)+r.arg+source.slice(end);
+assert.ok(edited.includes('>Activer la VR</button>'));
+assert.ok(P.preview(edited).includes("connect-src 'none'"));
+assert.deepEqual(V.parse('Ligne 42.'),{act:'line',arg:42});
+assert.deepEqual(P.line('a\nbb\nc',2),[2,4]);
+assert.equal(P.line('a\nbb\nc',4),null);
+assert.deepEqual(P.find('a[.b','[.',0),[1,3]);
+assert.equal(V.parse('Écris vrMode = true;').arg,'vrMode = true;');
+assert.equal(V.parse('nouvelle ligne').arg,'\n');
+assert.equal(V.parse('Aperçu').act,'preview');
+assert.equal(V.parse('annuler').act,'undo');
+for(const s of ['publier','effacer tout','git push','cloud sync','bonjour'])assert.equal(V.parse(s).act,'unknown');
+const ctx=vm.createContext({});
+const script=source.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(script);
+vm.runInContext(script.split('(function viewer()')[0],ctx);
+const graph=ctx.graphFrom({tree:{children:[{id:'p',title:'Projet',children:[{id:'q',title:'Carte'}]}]}});
+assert.deepEqual(Array.from(ctx.findRoute(graph,'centre','q')),['centre','p','q']);
+const page=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+assert.match(page,/sandbox="allow-scripts"/);
+assert.doesNotMatch(page,/allow-same-origin|mission|exercice|indice|trophée/i);
+console.log('Linked projects: verified VR source, graph, GitHub paths, editing, voice and preview.');

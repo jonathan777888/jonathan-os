@@ -11,6 +11,10 @@ for(const [slot,file] of Object.entries({STYLE:'lab.css',ENGINE:'engine.js',VOIC
  assert.ok(!/<\/(script|style)/i.test(body),'Unexpected closing tag in '+file);
  labPage=once(labPage,'/* LAB_'+slot+' */',body);
 }
+// Keep the exact reviewed file for offline use. It must remain data inside the script.
+const vrSource=labSource('synapse-vr-2d.html');
+labPage=once(labPage,'/* LAB_PROJECT */',JSON.stringify(vrSource).replace(/</g,'\\u003c'));
+for(const [,body] of labPage.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
 const probe=JSON.stringify({nutriments:{rows:[['Autre','...'],['Mon niveau estimé le 2 août 2000','Exemple — prochaine étape']]}});
 assert.deepEqual(relationLevel.extractRow(probe),['2 août 2000','Exemple','Prochaine étape']);
 assert.equal(relationLevel.extractRow('{"nutriments":{"rows":[["Autre","texte"]]}}'),null);
@@ -54,6 +58,9 @@ assert.throws(()=>kz.journal(undefined));
 function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a);return s.replace(a,()=>b)}
 const bridge="window.SynapseKaizenAcademy={progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
+ fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
+ fs.writeFileSync(path.join(base,'synapse-vr-2d.html'),vrSource);
+ // Preserve old bookmarks.
  fs.writeFileSync(path.join(base,'synapse-vr-lab.html'),labPage);
  fs.copyFileSync(src,path.join(base,'kaizen-dashboard.js'));
  fs.copyFileSync(archiveSrc,path.join(base,'synapse-archives.js'));
@@ -76,6 +83,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  // Bundle archive module before Synapse, removing the dependency on a second script loading.
  const bundled=fs.readFileSync(archiveSrc,'utf8')+'\n;\n'+s;
  new vm.Script(bundled);
+ fs.writeFileSync(path.join(base,'synapse-entry-projects-v1.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-lab-v1.js'),bundled);
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
@@ -84,9 +92,9 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   // The app contains HTML snippets inside JavaScript strings; use the actual final body tag.
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
-  h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=3" defer></script>'+h.slice(body);
-  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-lab-v1.js"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=3')&&h.includes('synapse-entry-lab-v1.js"'));
+  h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=4" defer></script>'+h.slice(body);
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-projects-v1.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=4')&&h.includes('synapse-entry-projects-v1.js"'));
   fs.writeFileSync(p,h);
   assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
@@ -97,7 +105,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  }
  const academy=path.join(base,'synapse-engineer-academy.html');let h=fs.readFileSync(academy,'utf8');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');
- h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./synapse-vr-lab.html" style="padding:10px 13px;border:1px solid #407d74;border-radius:10px;color:#9ceacb;font-weight:700">Synapse VR · Engineering Lab</a>');
+ h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./mes-projets.html" style="padding:10px 13px;border:1px solid #407d74;border-radius:10px;color:#9ceacb;font-weight:700">Mes projets</a>');
  fs.writeFileSync(academy,h);
  console.log('Kaizen dashboard and bubble connections checked: '+base);
 }

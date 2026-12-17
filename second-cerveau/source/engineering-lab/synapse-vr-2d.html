@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Synapse VR 2D | Isolated prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#080e1e;color:#eaf0ff;font:14px system-ui,sans-serif}body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid #2b3855}h1{margin:0;font-size:19px;letter-spacing:.01em}small{color:#a8b7d0}.toolbar,.controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:8px 12px}button,.file{color:#eaf0ff;background:#18243c;border:1px solid #40516d;border-radius:8px;padding:8px 11px;min-height:38px;font:inherit;cursor:pointer}.file{display:inline-flex;align-items:center}button:focus-visible,.file:focus-within{outline:2px solid #bba1ff}button[aria-pressed=true]{background:#4d377c;border-color:#c1abff}#vr{background:#3e306d}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.eyes{flex:1;display:flex;min-height:280px;min-height:35vh;background:radial-gradient(ellipse at center,#18213b,#080e1e 70%);overflow:hidden}.eye{flex:1;min-width:0;min-height:0;display:block;width:100%;height:auto;touch-action:none;overflow:hidden}.eye#right{display:none}.stereo .eye#right{display:block;border-left:1px solid #05070e}.stereo .eyes{min-height:40vh}.meta{padding:5px 12px;color:#b2c1dc;font-size:12px}#focus{color:#ffe09f}#status{margin:0;padding:7px 12px;min-height:32px;color:#bed6f9;font-size:13px}.hint{padding:0 12px 9px;color:#95a6c1;font-size:12px}@media (orientation:landscape) and (max-height:550px){header{padding:5px 10px}h1{font-size:15px}.toolbar,.controls{padding:4px 8px;gap:5px}button,.file{min-height:30px;padding:4px 8px;font-size:12px}.eyes{min-height:100px}.meta,#status{font-size:11px;padding:3px 8px}.hint{display:none}}
+</style></head><body>
+<header><div><h1>Synapse VR · 2D</h1><small>Isolated prototype · no cloud writes · no head tracking</small></div><div id="controller" role="status">No controller</div></header>
+<div class="toolbar"><button id="local">Read local map</button><label class="file">Import JSON<input id="import" type="file" accept=".json,application/json"></label><button id="demo">Demo map</button><button id="vr" aria-pressed="false">Enter VR</button><button id="fullscreen">Fullscreen</button></div>
+<div class="meta"><span id="count">No map loaded</span> · Focus: <strong id="focus">—</strong></div>
+<main class="eyes" aria-label="Synapse map"><svg id="left" class="eye" role="group" aria-label="Left eye map" xmlns="http://www.w3.org/2000/svg"></svg><svg id="right" class="eye" role="group" aria-label="Right eye map" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg></main>
+<div class="controls"><button id="home">Return to centre</button><button id="fit">Fit map</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="follow" aria-pressed="false">Follow Moi</button></div>
+<p id="status" role="status">Choose Demo map, Read local map, or Import JSON.</p><div class="hint">Tap a bubble or drag Moi toward it. Arrow keys / standard gamepad D-pad or left stick: adjacent connection. B: return to centre. Esc: exit VR. Audio integration is not included in this prototype.</div>
+<script>
+function graphFrom(snapshot){
+  const root=snapshot?.tree??snapshot?.state?.tree??snapshot?.data?.tree??snapshot;
+  if(!root||!Array.isArray(root.children))throw Error('Expected a Synapse JSON backup containing tree.children.');
+  const n=v=>Number.isFinite(v)?v:0;
+  const ox=n(root.x),oy=n(root.y),palette=['#e38db9','#f1be74','#6bdfc8','#9cb3ff','#bba1ff','#6dcdf5'];
+  const nodes=[{id:'centre',label:'Jéhovah',x:0,y:0,color:'#ffd48a'}],edges=[],used=new Set(['centre']);
+  let serial=0;
+  function walk(item,parent,color,depth){
+    if(!item||typeof item!=='object'||depth>45||nodes.length>=400)return;
+    let id=String(item.id??'n'+(++serial));
+    while(used.has(id))id=id+'_'+(++serial);
+    used.add(id);
+    nodes.push({id,label:String(item.title??item.label??'Idée'),x:n(item.x)-ox,y:n(item.y)-oy,color});
+    edges.push({a:parent,b:id,color});
+    if(Array.isArray(item.children))item.children.forEach(c=>walk(c,id,color,depth+1));
+  }
+  root.children.forEach((c,i)=>walk(c,'centre',palette[i%palette.length],1));
+  return {nodes,edges};
+}
+function findRoute(graph,from,to){
+  if(!graph.nodes.some(n=>n.id===from)||!graph.nodes.some(n=>n.id===to))return [];
+  const adj=new Map(graph.nodes.map(n=>[n.id,[]]));
+  for(const e of graph.edges){adj.get(e.a)?.push(e.b);adj.get(e.b)?.push(e.a)}
+  const prev=new Map([[from,null]]),q=[from];
+  for(let i=0;i<q.length;i++){
+    const id=q[i];if(id===to)break;
+    for(const v of adj.get(id)||[])if(!prev.has(v)){prev.set(v,id);q.push(v)}
+  }
+  if(!prev.has(to))return [];
+  const path=[];for(let p=to;p!==null;p=prev.get(p))path.push(p);
+  return path.reverse();
+}
+function curve(a,b,t){
+  const dx=b.x-a.x,dy=b.y-a.y,u=1-t;
+  const c={x:a.x+dx*.36-dy*.052,y:a.y+dy*.36+dx*.052};
+  const d={x:a.x+dx*.64-dy*.052,y:a.y+dy*.64+dx*.052};
+  return {x:u*u*u*a.x+3*u*u*t*c.x+3*u*t*t*d.x+t*t*t*b.x,y:u*u*u*a.y+3*u*u*t*c.y+3*u*t*t*d.y+t*t*t*b.y};
+}
+function pathD(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return 'M '+a.x+' '+a.y+' C '+(a.x+dx*.36-dy*.052)+' '+(a.y+dy*.36+dx*.052)+' '+(a.x+dx*.64-dy*.052)+' '+(a.y+dy*.64+dx*.052)+' '+b.x+' '+b.y;
+}
+(function viewer(){
+  'use strict';
+  const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+  const views=[$('left'),$('right')];
+  let graph={nodes:[],edges:[]},map=new Map(),current='centre',position={x:0,y:0},moving=false,token=0,zoom=1,stereo=false,follow=false,source='',gamepadIndex=-1,lastPad='',lastPadAt=0;
+  function status(s){$('status').textContent=s}
+  function element(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));parent.append(e);return e}
+  function label(parent,s,x,y,size,color){const t=element('text',{x,y,'font-size':size,fill:color,'text-anchor':'middle','pointer-events':'none','font-weight':600},parent);t.textContent=s;return t}
+  function bounds(){
+    const xs=graph.nodes.map(n=>n.x),ys=graph.nodes.map(n=>n.y);
+    const left=Math.min(...xs,0)-100,right=Math.max(...xs,0)+100,top=Math.min(...ys,0)-100,bottom=Math.max(...ys,0)+100;
+    const w=Math.max(240,right-left)/zoom,h=Math.max(180,bottom-top)/zoom;
+    const cx=follow?position.x:(left+right)/2,cy=follow?position.y:(top+bottom)/2;
+    return [cx-w/2,cy-h/2,w,h].join(' ');
+  }
+  function updateCamera(){for(const svg of views)svg.setAttribute('viewBox',bounds())}
+  function updateMarble(){
+    for(const svg of views){svg.querySelector('[data-moi]')?.setAttribute('transform','translate('+position.x+' '+position.y+')')}
+    if(follow)updateCamera();
+  }
+  function render(){
+    for(const svg of views){
+      svg.replaceChildren();
+      if(!graph.nodes.length){svg.setAttribute('viewBox','0 0 400 260');label(svg,'Load your map to begin',200,130,19,'#b5c5e2');continue}
+      svg.setAttribute('viewBox',bounds());
+      for(const e of graph.edges){
+        element('path',{d:pathD(map.get(e.a),map.get(e.b)),stroke:e.color,'stroke-width':2.8,opacity:.55,fill:'none','stroke-linecap':'round'},svg);
+      }
+      for(const n of graph.nodes){
+        const r=n.id==='centre'?41:26,active=n.id===current;
+        const group=element('g',{'data-node':n.id,role:'button',tabindex:0,'aria-label':n.label,style:'cursor:pointer'},svg);
+        element('circle',{cx:n.x,cy:n.y,r:r+9,fill:n.color,opacity:active?.24:.1},group);
+        element('circle',{cx:n.x,cy:n.y,r,fill:'#111b31',stroke:n.color,'stroke-width':active?4:2},group);
+        const title=element('title',{},group);title.textContent=n.label;
+        label(group,n.label.length>17?n.label.slice(0,16)+'…':n.label,n.x,n.y+4,n.id==='centre'?11:10,'#fff');
+      }
+      const moi=element('g',{'data-moi':'1','aria-label':'Moi',style:'cursor:grab'},svg);
+      element('circle',{r:23,fill:'#bda1ff',opacity:.19},moi);
+      element('circle',{r:12,fill:'#f7edff',stroke:'#a280ee','stroke-width':3},moi);
+      element('circle',{cx:-4,cy:-4,r:3,fill:'#fff'},moi);
+      label(moi,'Moi',21,-15,12,'#f3eaff');
+    }
+    updateMarble();
+    $('focus').textContent=map.get(current)?.label||'—';
+    $('count').textContent=graph.nodes.length?`${graph.nodes.length} bubbles · ${graph.edges.length} connections · ${source}`:'No map loaded';
+  }
+  function load(snapshot,name){
+    const next=graphFrom(snapshot);
+    token++;moving=false;graph=next;map=new Map(next.nodes.map(n=>[n.id,n]));current='centre';position={x:0,y:0};source=name;zoom=1;follow=false;$('follow').setAttribute('aria-pressed','false');render();
+    status('Map loaded. Tap a bubble to move Moi along the connections. No data is changed.');
+  }
+  function travel(target){
+    if(moving||target===current||!map.has(target))return;
+    const route=findRoute(graph,current,target);if(route.length<2)return;
+    moving=true;const run=++token;let i=0;
+    function segment(){
+      if(run!==token)return;
+      if(i===route.length-1){moving=false;render();status('Moi → '+map.get(current).label);return}
+      const from=map.get(route[i]),to=map.get(route[i+1]),edge=graph.edges.find(e=>e.a===from.id&&e.b===to.id||e.a===to.id&&e.b===from.id);
+      const forward=edge.a===from.id,a=map.get(edge.a),b=map.get(edge.b);
+      const duration=Math.max(280,Math.min(750,Math.hypot(to.x-from.x,to.y-from.y)*2));const start=performance.now();
+      function tick(now){
+        if(run!==token)return;
+        const t=Math.min(1,(now-start)/duration),s=t*t*(3-2*t);position=curve(a,b,forward?s:1-s);updateMarble();
+        if(t<1){requestAnimationFrame(tick);return}
+        current=to.id;i++;segment();
+      }
+      requestAnimationFrame(tick);
+    }
+    segment();
+  }
+  function directional(dx,dy){
+    if(moving||!map.has(current))return;
+    const a=map.get(current);
+    let best=null,score=0.15;
+    for(const e of graph.edges){
+      const id=e.a===a.id?e.b:e.b===a.id?e.a:null;if(id===null)continue;
+      const b=map.get(id),vx=b.x-a.x,vy=b.y-a.y,len=Math.hypot(vx,vy);
+      if(len<.001)continue;
+      const s=(vx*dx+vy*dy)/len;
+      if(s>score){score=s;best=id}
+    }
+    if(best!==null)travel(best);
+  }
+  function nearestNode(svg,event){
+    try{const matrix=svg.getScreenCTM();if(!matrix)return null;const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+      let best=null,d=Infinity;for(const n of graph.nodes){const k=Math.hypot(n.x-p.x,n.y-p.y);if(k<d){best=n.id;d=k}}
+      return d<65?best:null;
+    }catch{return null}
+  }
+  for(const svg of views){
+    let dragging=null,skip=false;
+    svg.addEventListener('pointerdown',e=>{
+      if(!e.target.closest('[data-moi]')||moving)return;
+      dragging=e.pointerId;skip=false;try{svg.setPointerCapture(e.pointerId)}catch{}
+    });
+    svg.addEventListener('pointerup',e=>{
+      if(dragging!==e.pointerId)return;dragging=null;skip=true;
+      const target=nearestNode(svg,e);if(target!==null)travel(target);
+      setTimeout(()=>skip=false,0);
+    });
+    svg.addEventListener('pointercancel',()=>{dragging=null;skip=false});
+    svg.addEventListener('click',e=>{if(skip)return;const target=e.target.closest('[data-node]')?.getAttribute('data-node');if(target)travel(target)});
+    svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const id=e.target.closest('[data-node]')?.getAttribute('data-node');if(id){e.preventDefault();travel(id)}});
+  }
+  $('import').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>15*1024*1024)throw Error('JSON must be under 15 MB.');load(JSON.parse(await f.text()),'Imported backup')}catch(err){status(err.message||'Invalid JSON.')}finally{e.target.value=''}});
+  $('local').onclick=()=>{try{const raw=localStorage.getItem('second-brain-current');if(!raw)throw Error('No local map on this browser origin. Import your Synapse JSON backup instead.');load(JSON.parse(raw),'Local map · read only')}catch(e){status(e.message)}};
+  $('demo').onclick=()=>load({tree:{x:0,y:0,children:[{id:'eng',title:'Software Engineering',x:230,y:-90,children:[{id:'devops',title:'DevOps',x:440,y:-160}]},{id:'learn',title:'Learning',x:-210,y:-120},{id:'project',title:'Projects',x:160,y:160},{id:'rest',title:'Rest',x:-180,y:170}]}},'Demo');
+  function setStereo(on){stereo=on;document.body.classList.toggle('stereo',on);$('vr').textContent=on?'Exit VR':'Enter VR';$('vr').setAttribute('aria-pressed',String(on));$('right').setAttribute('aria-hidden',String(!on));status(on?'Rotate your phone to landscape. Both eyes show the same 2D map.':'Single-eye map view.')}
+  $('vr').onclick=()=>setStereo(!stereo);
+  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else status('Fullscreen is not supported on this browser.')}catch{status('Fullscreen unavailable. The map still works.')}};
+  $('fit').onclick=()=>{zoom=1;follow=false;$('follow').setAttribute('aria-pressed','false');updateCamera()};
+  $('plus').onclick=()=>{zoom=Math.min(5,zoom*1.25);updateCamera()};
+  $('minus').onclick=()=>{zoom=Math.max(.5,zoom/1.25);updateCamera()};
+  $('follow').onclick=()=>{follow=!follow;$('follow').setAttribute('aria-pressed',String(follow));updateCamera()};
+  $('home').onclick=()=>travel('centre');
+  const dirs={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&stereo){setStereo(false);return}if(e.target.matches('input,button,select,textarea'))return;if(dirs[e.key]){e.preventDefault();directional(...dirs[e.key])}else if(e.key==='Home'){e.preventDefault();travel('centre')}});
+  window.addEventListener('gamepadconnected',e=>{$('controller').textContent='Controller connected';gamepadIndex=e.gamepad.index});
+  window.addEventListener('gamepaddisconnected',e=>{if(gamepadIndex===e.gamepad.index){gamepadIndex=-1;$('controller').textContent='No controller'}});
+  function poll(now){
+    try{
+      const pads=navigator.getGamepads?.()||[],pad=Array.from(pads).find(p=>p?.connected);
+      if(pad){
+        if(gamepadIndex!==pad.index){gamepadIndex=pad.index;$('controller').textContent='Controller connected'}
+        const pressed=i=>!!pad.buttons[i]?.pressed;
+        const x=pressed(14)?-1:pressed(15)?1:pad.axes[0]||0,y=pressed(12)?-1:pressed(13)?1:pad.axes[1]||0;
+        const key=pressed(1)?'home':Math.abs(x)>.55||Math.abs(y)>.55?(Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down')):'';
+        if(key&&(key!==lastPad||now-lastPadAt>500)){lastPadAt=now;if(key==='home')travel('centre');else directional(...({left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}[key]))}lastPad=key;
+      }else if(gamepadIndex!==-1){gamepadIndex=-1;lastPad='';$('controller').textContent='No controller'}
+    }catch{}
+    requestAnimationFrame(poll);
+  }
+  render();requestAnimationFrame(poll);
+})();
+</script></body></html>
