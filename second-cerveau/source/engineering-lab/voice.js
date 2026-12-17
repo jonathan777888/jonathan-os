@@ -21,6 +21,10 @@ const SpeechLab = (() => {
     'indice':'hint','hint':'hint','lire':'read','read':'read','dicter':'dictate','dictate':'dictate',
     'gauche':'left','left':'left','droite':'right','right':'right','sortir':'exit','exit':'exit'
   };
+  // Touch, numbered speech and both headset views use the same order.
+  function quickKeys(task){
+    return [...task.vars,...task.keys.filter(k=>k!=='('&&k!==')')];
+  }
   function parse(raw,task,options){
     const txt=clean(raw).replace(/[?!:]$/,'').trim();
     if(!txt)return null;
@@ -28,7 +32,8 @@ const SpeechLab = (() => {
     const numbered=txt.match(/^(choix|option|reponse|answer|touche|key)\s+(\w+)$/);
     if(numbered){
       const pos=Number(Object.hasOwn(words,numbered[2])?words[numbered[2]]:numbered[2])-1;
-      const key=['touche','key'].includes(numbered[1]),values=key?[...task.vars,...task.keys]:options;
+      const key=['touche','key'].includes(numbered[1]),values=key?quickKeys(task):options;
+      if(key&&pos===values.length)return {act:'del'};
       if(Number.isInteger(pos)&&pos>=0&&pos<values.length){
         return key?{act:'insert',arg:values[pos]}:{act:'choice',arg:pos};
       }
@@ -59,6 +64,6 @@ const SpeechLab = (() => {
     const allowed=[...task.keys,...task.vars];
     return out.every(v=>allowed.includes(v))?{act:replace?'replace':'insert',arg:out.join(' ')}:null;
   }
-  return {parse};
+  return {parse,quickKeys};
 })();
 if(typeof module!=='undefined')module.exports=SpeechLab;

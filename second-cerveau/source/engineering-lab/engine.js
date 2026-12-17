@@ -15,7 +15,7 @@ const Lab = (() => {
       ask:'Le mode VR est désactivé. Que renvoie le code actuel après un appui ?', sample:0, options:[true,false],
       why:'La fonction renvoie la valeur reçue. Le bouton laisse donc le mode inchangé.',
       hint:'L’opérateur ! inverse une valeur booléenne. Par exemple, !true vaut false.',
-      fix:task('toggleVR','vrMode','Inverse le mode à chaque appui, dans les deux sens. Remplace la valeur après return.', 'true false ! ( )',bool,mode=>!mode),
+      fix:task('toggleVR','vrMode','Corrige la ligne 2 pour activer ou désactiver la VR à chaque appui.', 'true false ! ( )',bool,mode=>!mode),
       solo:task('showMap','inHeadset','Affiche la carte classique uniquement quand le casque est retiré. Renvoie un booléen.', 'true false ! ( )',bool,worn=>!worn),
       reward:['Discernement','Proverbes 14:15','Réfléchis à ce que fait le code avant de le modifier.']
     },

@@ -10,87 +10,75 @@
 </head>
 <body>
 <header class="top">
-  <div class="bar">
-    <a class="back" href="./index.html#synapse-lab" aria-label="Retour à la bulle Synapse"><i data-icon="back"></i> Synapse</a>
-    <div class="brand"><i data-icon="orbit"></i> Engineering Lab</div>
-    <div class="tools">
-      <button data-act="voice" id="talk"><i data-icon="mic"></i><span>Voix</span></button>
-      <button data-act="headset"><i data-icon="vr"></i> Casque</button>
-      <button data-act="book"><i data-icon="book"></i> Carnet</button>
+  <a class="brand" href="./index.html#synapse-lab" aria-label="Synapse VR, retour à ma bulle"><i data-icon="orbit"></i>Synapse VR</a>
+  <button class="more" data-act="menu" aria-label="Menu du labo" aria-haspopup="dialog" aria-controls="options">⋯</button>
+</header>
+<main class="layout">
+  <p class="step" id="meta"></p>
+  <h1 id="title"></h1>
+  <p id="goal"></p>
+  <p id="args"></p>
+  <div class="editor" aria-label="Code JavaScript" role="group">
+    <div><em>1</em><code><span>function</span> <b id="fn"></b>(<s id="vars"></s>) {</code></div>
+    <div><em>2</em><div class="line"><code><span>return</span></code><code id="old"></code><input id="expr" maxlength="120" autocomplete="off" spellcheck="false" autocapitalize="off" inputmode="none" aria-label="Expression JavaScript après return" placeholder="Ton expression" hidden><code>;</code></div></div>
+    <div><em>3</em><code>}</code></div>
+  </div>
+  <div id="choices" role="group" aria-label="Ta prédiction"></div>
+  <div id="keys" hidden>
+    <div id="keypad" role="group" aria-label="Clavier virtuel"></div>
+    <div class="editing" id="editing" hidden>
+      <button data-act="left" aria-label="Vers la gauche">←</button>
+      <button data-act="right" aria-label="Vers la droite">→</button>
+      <button data-act="del" aria-label="Retour arrière"><i data-icon="erase"></i></button>
+      <button data-act="clear">Effacer</button>
+      <button data-act="alphabet">Réduire</button>
     </div>
   </div>
-</header>
-<div class="layout">
-  <aside id="course">
-    <button data-act="course" class="courseTop" aria-expanded="false" aria-controls="courseBody">
-      <span><small>STAGE SIMULÉ</small><b>Synapse VR</b></span>
-      <i data-icon="down"></i>
-    </button>
-    <div id="overview">
-      <div class="row"><strong id="count"></strong><span id="xp"></span></div>
-      <div id="progress"></div>
+  <div class="actions">
+    <button data-act="voice" id="talk"><i id="voiceIcon" data-icon="mic"></i><span id="voiceLabel">Répondre à voix haute</span></button>
+    <div id="feedback" role="status" hidden></div>
+    <button id="go" data-act="go" class="primary" hidden></button>
+    <div class="extras">
+      <button id="hintBtn" class="link" data-act="hint" hidden><i data-icon="lamp"></i> Indice</button>
+      <button id="showTests" class="link" data-act="results" hidden>Voir les tests</button>
     </div>
-    <div id="courseBody">
-      <nav id="missions" aria-label="Missions"></nav>
-      <button class="wide" data-act="project"><i data-icon="play"></i> Tester mon projet</button>
-      <a class="academy" href="./synapse-engineer-academy.html">Engineer Academy <i data-icon="out"></i></a>
-    </div>
-  </aside>
-  <main>
-    <div class="heading">
-      <div><small id="meta"></small><h1 id="title"></h1><p id="english" lang="en"></p></div>
-      <button id="listen" data-act="read" title="Écouter la consigne" aria-label="Écouter la consigne"><i data-icon="sound"></i></button>
-    </div>
-    <div id="steps" role="group" aria-label="Étapes de la mission"></div>
-    <div class="workspace">
-      <section class="desk card">
-        <div class="question"><h2 id="goal"></h2><p id="args"></p></div>
-        <div class="editor">
-          <div class="filename"><i data-icon="code"></i> <b id="file"></b><span id="editLabel"></span></div>
-          <div class="code">
-            <div><em>1</em><code><span>function</span> <b id="fn"></b>(<s id="vars"></s>) {</code></div>
-            <div><em>2</em><div class="line"><code><span>return</span></code> <code id="old"></code><input id="expr" maxlength="120" autocomplete="off" spellcheck="false" autocapitalize="off" inputmode="none" aria-label="Expression JavaScript après return" placeholder="Ton expression" hidden><code>;</code></div></div>
-            <div><em>3</em><code>}</code></div>
-          </div>
-        </div>
-        <div class="inputArea">
-          <div id="choices"></div>
-          <div id="keys" hidden>
-            <div class="keyHead"><b><i data-icon="keys"></i> Clavier virtuel</b><button class="link" data-act="alphabet" id="kbdToggle">ABC</button></div>
-            <div id="keypad"></div>
-            <div class="editing">
-              <button data-act="left" aria-label="Curseur vers la gauche">←</button>
-              <button data-act="right" aria-label="Curseur vers la droite">→</button>
-              <button data-act="del" aria-label="Effacer le caractère précédent"><i data-icon="erase"></i></button>
-              <button data-act="clear">Effacer</button>
-              <button data-act="reset" aria-label="Reprendre le code de départ" title="Reprendre le code de départ"><i data-icon="undo"></i></button>
-            </div>
-          </div>
-          <div id="feedback" role="status" hidden></div>
-          <div class="row actions">
-            <button id="hintBtn" class="link" data-act="hint"><i data-icon="lamp"></i> Indice</button>
-            <button id="go" data-act="go" class="primary"></button>
-          </div>
-          <p id="hint" hidden></p>
-        </div>
-      </section>
-      <div class="side">
-        <section class="card monitor">
-          <div class="cap"><i data-icon="vr"></i> <h2 id="previewTitle">Aperçu du projet</h2><span class="live"></span></div>
-          <div id="scene"></div>
-          <div id="results"></div>
-        </section>
-        <section class="card notes">
-          <div class="cap"><i data-icon="pen"></i><h2>Mon raisonnement</h2></div>
-          <textarea id="notes" rows="3" placeholder="Je pense que… parce que…" aria-label="Mon raisonnement" maxlength="1500"></textarea>
-          <div class="row"><button data-act="dictate" class="small" id="dictate"><i data-icon="mic"></i> Dicter</button><button class="link" data-act="language" id="locale"></button></div>
-          <p>Note personnelle facultative, sans notation automatique.</p>
-        </section>
-      </div>
-    </div>
-    <footer><span id="saved"></span><button class="link" data-act="commands">Commandes vocales</button></footer>
-  </main>
-</div>
+    <p id="hint" hidden></p>
+  </div>
+  <p id="storageAlert" role="alert" hidden></p>
+</main>
+<dialog id="options" aria-labelledby="menuTitle">
+  <div class="dialogTop"><h2 id="menuTitle">Mon labo</h2><button data-act="dismiss" aria-label="Fermer le menu"><i data-icon="x"></i></button></div>
+  <div class="menu">
+    <div class="row"><b id="count"></b><b id="xp"></b></div>
+    <div id="progress" aria-hidden="true"></div>
+    <details id="course"><summary>Mes missions</summary><nav id="missions" aria-label="Missions"></nav></details>
+    <details><summary>Mon étape</summary>
+      <p id="english" lang="en"></p><div id="steps" role="group" aria-label="Étapes de la mission"></div>
+    </details>
+    <button data-act="book"><i data-icon="book"></i> Carnet et trophées</button>
+    <button data-act="headset"><i data-icon="vr"></i> Mode casque</button>
+    <button data-act="project"><i data-icon="play"></i> Tester mon projet</button>
+    <details id="memo"><summary>Mon raisonnement</summary>
+      <textarea id="notes" rows="3" placeholder="Je pense que… parce que…" aria-label="Mon raisonnement" maxlength="1500"></textarea>
+      <button data-act="dictate" id="dictate"><i data-icon="mic"></i> Dicter ma note</button>
+      <p>Note personnelle facultative, sans notation automatique.</p>
+    </details>
+    <details id="monitor"><summary id="previewTitle">Aperçu du projet</summary>
+      <div id="scene"></div><div id="results"></div>
+    </details>
+    <button id="listen" data-act="read"><i data-icon="sound"></i> Écouter la consigne</button>
+    <button data-act="commands"><i data-icon="mic"></i> Commandes vocales</button>
+    <details id="editMenu"><summary>Options du clavier</summary>
+      <button data-act="alphabet" id="kbdToggle">Clavier complet</button>
+      <button data-act="clear">Effacer la ligne</button>
+      <button data-act="reset">Rétablir le code de départ</button>
+    </details>
+    <button class="link" data-act="language" id="locale"></button>
+    <a href="./synapse-engineer-academy.html"><i data-icon="out"></i> Engineer Academy</a>
+    <a href="./index.html#synapse-lab"><i data-icon="back"></i> Retour à Synapse</a>
+    <p id="saved"></p>
+  </div>
+</dialog>
 <div id="status" role="status" hidden></div>
 <dialog id="modal" aria-labelledby="modalHead">
   <div class="dialogTop"><h2 id="modalHead"></h2><button data-act="close" aria-label="Fermer"><i data-icon="x"></i></button></div>

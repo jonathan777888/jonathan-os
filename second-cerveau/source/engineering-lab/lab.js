@@ -40,7 +40,8 @@ try {
   state=Lab.load(data);
 }catch{state=Lab.load();canSave=false}
 function storageLabel(){
-  $('saved').classList.toggle('error',!canSave);
+  $('storageAlert').hidden=canSave;
+  $('storageAlert').textContent=canSave?'':'Sauvegarde suspendue. Exporte le carnet depuis le menu ⋯.';
   $('saved').textContent=canSave?'Progression sur ce navigateur · XP du labo uniquement':'Sauvegarde suspendue. Exporte ton carnet avant de recharger.';
 }
 function save(){
@@ -84,29 +85,40 @@ function openMission(item,next){
   $('notes').value=r.note;
   $('title').textContent=m.name;
   $('english').textContent=m.en;
-  $('meta').textContent='MISSION '+pad(missions.indexOf(m)+1)+' / '+pad(missions.length)+'  ·  '+m.skill.toUpperCase();
-  $('file').textContent=m.file;
+  $('meta').textContent='Étape '+(step+1)+' sur '+stages.length+' · '+stages[step];
   $('goal').textContent=step?t.goal:m.ask;
-  $('args').textContent=!step?params(t,t.cases[m.sample]):step===1?'Corrige la ligne 2.':'Nouveau cas · Écris la ligne 2 sans indice.';
+  $('args').textContent=!step?params(t,t.cases[m.sample]):step===2?'Nouveau cas · Sans indice':'';
+  $('args').hidden=!$('args').textContent;
   $('fn').textContent=t.fn;$('vars').textContent=t.vars.join(', ');
   $('old').textContent=m.start;$('old').hidden=!!step;
   $('expr').value=draft();$('expr').hidden=!step;
-  $('editLabel').textContent=step?'JavaScript · expression':'JavaScript · lecture';
-  $('choices').hidden=!!step;$('keys').hidden=!step;
-  $('course').classList.remove('expanded');document.querySelector('.courseTop').setAttribute('aria-expanded','false');
+  if(step){
+    // First keystroke replaces the initial expression. Tapping the line positions the cursor.
+    $('expr').setSelectionRange(step===1&&draft()===m.start?0:pos,pos);
+    fitExpression();
+  }
   if(step)renderKeyboard();
   update();storageLabel();
+}
+function fitExpression(){
+  $('expr').style.width=(draft()?Math.max(5,Math.min(28,draft().length+1.5)):14)+'ch';
 }
 function renderKeyboard(){
   const keys=$('keypad');keys.replaceChildren();
   keys.classList.toggle('alpha',keyboard!==0);
-  const list=keyboard===0?[...t.vars,...t.keys]:keyboard===1?[...'qwertyuiopasdfghjklzxcvbnm','⇧','␣','123','{}']:keyboard===2?[...'QWERTYUIOPASDFGHJKLZXCVBNM','⇩','␣','123','{}']:[...'1234567890!?:()+-*/%<>=&|.','␣','abc','!==','==='];
+  const list=keyboard===0?SpeechLab.quickKeys(t):keyboard===1?[...'qwertyuiopasdfghjklzxcvbnm','⇧','␣','123','{}']:keyboard===2?[...'QWERTYUIOPASDFGHJKLZXCVBNM','⇩','␣','123','{}']:[...'1234567890!?:()+-*/%<>=&|.','␣','abc','!==','==='];
   for(const k of list){
     const mode={'⇧':2,'⇩':1,'123':3,'abc':1,'{}':0}[k];
     const b=button(keys,k,mode==null?'insert':'kbd',mode??(k==='␣'?' ':k),t.vars.includes(k)?'variable':'');
     b.setAttribute('aria-label',k==='␣'?'Espace':k);
   }
-  $('kbdToggle').textContent=keyboard?'Symboles utiles':'ABC';
+  if(!keyboard){
+    const back=button(keys,null,'del');
+    el('i',null,back).innerHTML=icon('erase');
+    back.setAttribute('aria-label','Retour arrière');
+  }
+  $('editing').hidden=!keyboard;
+  $('kbdToggle').textContent=keyboard?'Clavier réduit':'Clavier complet';
 }
 function update(){
   sides();languageLabel();
@@ -148,7 +160,13 @@ function update(){
     }
   }
   const go=$('go');go.hidden=!step&&!passed();
-  label(go,passed()?(step===0?'Passer à Agir':step===1?'Défi sans indice':total()===missions.length?'Voir mon bilan':'Mission suivante'):'Lancer les tests',passed()?'next':'play');
+  label(go,passed()?(step===0?'Passer à Agir':step===1?'Défi sans indice':total()===missions.length?'Voir mon bilan':'Mission suivante'):'Tester',passed()?'next':'play');
+  $('talk').hidden=passed();
+  $('voiceLabel').textContent=Recognition?(step?'Dicter le code':'Répondre à voix haute'):'Saisir une commande';
+  $('showTests').hidden=!run?.rows.length;
+  $('keys').hidden=!step||passed();
+  $('editMenu').hidden=!step||passed();
+  $('choices').hidden=!!step||passed();
   $('hintBtn').hidden=step!==1||passed()||r.attempts[0]===0;
   $('hint').hidden=$('hintBtn').hidden||!r.hint;$('hint').textContent=$('hint').hidden?'':m.hint;
   drawTest();if(head)drawVisor();
@@ -186,7 +204,7 @@ function edit(act,value){
 function onInput(){
   if(!step)return;
   pos=$('expr').selectionStart;r.draft[step-1]=$('expr').value;
-  run=null;save();update();
+  run=null;fitExpression();save();update();
 }
 $('expr').addEventListener('input',onInput);
 $('expr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
@@ -196,7 +214,7 @@ function go(){
     if(!step)return toast('Choisis une réponse.');
     run=Lab.report(m,r,step,draft());testIndex=Math.max(0,run.rows.findIndex(a=>!a.pass));
     save();update();
-    if(!head)$('feedback').scrollIntoView({block:'nearest'});
+    if(!head)$('go').scrollIntoView({block:'nearest'});
     return;
   }
   if(step<2)openMission(m,step+1);
@@ -251,7 +269,18 @@ function drawTest(){
   }
   universe($('scene'),views,x,y,on);
 }
+function openMenu(section){
+  if(!$('options').open)$('options').showModal();
+  if(section){
+    $(section).open=true;
+    $(section).scrollIntoView({block:'center'});
+  }else $('options').scrollTop=0;
+}
+function closeMenu(){
+  if($('options').open)$('options').close();
+}
 function modal(title){
+  closeMenu();
   stopMic();
   $('modalHead').textContent=title;
   const body=$('body');body.replaceChildren();
@@ -342,7 +371,7 @@ function toast(msg,delay=4000){
   until=setTimeout(()=>{voiceNotice='';$('status').hidden=true;if(head)drawVisor()},delay);
 }
 function languageLabel(){
-  $('locale').textContent=state.language==='fr-CA'?'Français · FR':'English · EN';
+  $('locale').textContent=state.language==='fr-CA'?'Micro · Français':'Micro · English';
   $('locale').title='Changer la langue du micro';
 }
 function language(){
@@ -352,6 +381,7 @@ function language(){
 function stopMic(){
   if(!mic)return;
   const old=mic;mic=null;
+  $('voiceLabel').textContent=step?'Dicter le code':'Répondre à voix haute';
   try{old.abort()}catch{}
   $('talk').classList.remove('active');$('dictate').classList.remove('active');
   $('status').hidden=true;voiceNotice='';clearTimeout(until);
@@ -376,8 +406,8 @@ function commands(mode='voice'){
   el('p',Recognition?'Le micro écoute une phrase à la fois. Le navigateur peut transmettre le son à son service de reconnaissance. Le labo ne conserve aucun enregistrement audio.':'La reconnaissance vocale est indisponible ici. Utilise le clavier virtuel, la commande écrite ou la dictée de ton téléphone.',body);
   if(mode==='dictate')el('p','La dictée ajoute tes paroles à ta note personnelle sur ce navigateur. Elle ne modifie pas le code.',body);
   if(Recognition)button(body,mode==='dictate'?'Démarrer la dictée':'Activer le micro','allow',mode,'primary');
-  const locale=button(body,'Langue du micro · '+$('locale').textContent,'language',null,'link');
-  locale.onclick=()=>setTimeout(()=>{locale.textContent='Langue du micro · '+$('locale').textContent},0);
+  const locale=button(body,$('locale').textContent,'language',null,'link');
+  locale.onclick=()=>setTimeout(()=>{locale.textContent=$('locale').textContent},0);
   if(mode==='dictate')return;
   const ul=el('ul',null,body);
   for(const line of [
@@ -416,6 +446,7 @@ function startVoice(mode){
     engine.onerror=e=>fail(({'not-allowed':'Accès au micro refusé.',network:'Reconnaissance vocale hors ligne.','no-speech':'Aucune parole détectée.','audio-capture':'Micro indisponible.'}[e.error]||'Reconnaissance indisponible.')+' Le clavier reste actif.');
     engine.onend=()=>fail('Écoute terminée.');
     engine.start();$(dictating?'dictate':'talk').classList.add('active');
+    if(!dictating)$('voiceLabel').textContent='Arrêter le micro';
     toast((dictating?'Dictée':'Commande')+' · '+state.language+' · Je t’écoute…',15000);
     setTimeout(()=>fail('Écoute terminée.'),15000);
   }catch{stopMic();toast('Micro indisponible. Essaie le clavier virtuel.')}
@@ -466,7 +497,7 @@ function drawVisor(){
     const keys=el('div',null,eye,'vrkeys');
     if(!step&&!passed())m.options.forEach((op,j)=>button(keys,String(op),'choice',j));
     if(step&&!passed()){
-      [...t.vars,...t.keys].forEach(k=>button(keys,k,'insert',k));
+      SpeechLab.quickKeys(t).forEach(k=>button(keys,k,'insert',k));
       button(keys,'⌫','del');button(keys,'Effacer','clear');
     }
     if(voiceNotice||feedback)el('div',voiceNotice||feedback,eye,'vmessage');
@@ -528,11 +559,11 @@ function pollPad(){
 }
 function action(act,arg){
   if(mic&&act!=='voice'&&act!=='dictate')stopMic();
+  if(!['menu','case','language'].includes(act))closeMenu();
   switch(act){
-    case 'course':{
-      const open=$('course').classList.toggle('expanded');
-      document.querySelector('.courseTop').setAttribute('aria-expanded',String(open));break;
-    }
+    case 'menu':openMenu();break;
+    case 'dismiss':break;
+    case 'results':openMenu('monitor');break;
     case 'mission':openMission(missions[+arg]);save();window.scrollTo(0,0);break;
     case 'step':if(+arg<=unlocked())openMission(m,+arg);break;
     case 'choice':choose(+arg);break;
@@ -571,9 +602,6 @@ document.addEventListener('click',e=>{
   if(btn&&!btn.disabled)action(btn.dataset.act,btn.dataset.arg);
 });
 if(!window.speechSynthesis)$('listen').hidden=true;
-if(!Recognition){$('talk').querySelector('span').textContent='Commandes';$('dictate').hidden=true}
-const mq=matchMedia('(max-width: 960px)');
-function setupCourse() {document.querySelector('.courseTop').disabled=!mq.matches}
-setupCourse();mq.addEventListener?.('change',setupCourse);
+if(!Recognition){$('voiceIcon').innerHTML=icon('keys');$('dictate').hidden=true}
 openMission(missions.find(item=>item.id===state.current));
 })();

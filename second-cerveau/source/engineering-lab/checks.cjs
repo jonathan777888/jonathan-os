@@ -29,6 +29,13 @@ lab.missions.forEach((m,i)=>{
   lab.report(m,entry,2,examples[i][1]);assert.equal(entry.earned,when);
   assert.equal(speech.parse('Choix un',m.fix,m.options).arg,0);
   assert.equal(speech.parse('Touche un',m.fix,[]).arg,m.fix.vars[0]);
+  for(const [j,task] of [m.fix,m.solo].entries()){
+    const keys=speech.quickKeys(task);
+    const tokens=examples[i][j].match(/[a-zA-Z]+|<=|>=|&&|\|\||[^\s]/g);
+    for(const token of tokens)assert.ok(keys.includes(token),task.fn+' keyboard missing '+token);
+    keys.forEach((k,n)=>assert.equal(speech.parse('Touche '+(n+1),task,[]).arg,k));
+    assert.equal(speech.parse('Touche '+(keys.length+1),task,[]).act,'del');
+  }
 });
 assert.equal(lab.load(s).records.release.earned,s.records.release.earned);
 const exp=lab.sourceCode(lab.load(s));
@@ -36,6 +43,7 @@ vm.runInNewContext(exp,{console:{assert:ok=>assert.ok(ok)}},{timeout:1000});
 assert.equal((exp.match(/function /g)||[]).length,examples.length*2);
 assert.ok(!lab.load({records:{switch:{choice:1,proof:['true','true'],earned:'2026-01-01'}}}).records.switch.earned);
 const first=lab.missions[0].fix;
+assert.deepEqual(speech.quickKeys(first),['vrMode','true','false','!']);
 for(const bad of ['window','vrMode;','this.foo','!!','vrmode','vrMode()','true false','(true','!'.repeat(140),'0?1:alert()','vrMode = true']){
   assert.ok(lab.check(first,bad).error,bad);
 }
