@@ -1,5 +1,10 @@
 /* Runs after the existing Academy integration on both published versions. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
+const relationLevel=require('./relation-level.cjs');
+const probe=JSON.stringify({nutriments:{rows:[['Autre','...'],['Mon niveau estimé le 2 août 2000','Exemple — prochaine étape']]}});
+assert.deepEqual(relationLevel.extractRow(probe),['2 août 2000','Exemple','Prochaine étape']);
+assert.equal(relationLevel.extractRow('{"nutriments":{"rows":[["Autre","texte"]]}}'),null);
+assert.equal(relationLevel.extractRow('invalid'),null);
 const src=path.join(__dirname,'kaizen-dashboard.js');
 const code=fs.readFileSync(src,'utf8');new vm.Script(code);
 const archiveSrc=path.join(__dirname,'synapse-archives.js');
@@ -63,14 +68,14 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
  for(const name of ['index.html','app.html','local.html']){
-  const p=path.join(base,name);let h=fs.readFileSync(p,'utf8');
+  const p=path.join(base,name);let h=relationLevel.integrate(fs.readFileSync(p,'utf8'));
   // The app contains HTML snippets inside JavaScript strings; use the actual final body tag.
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
   h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=2" defer></script>'+h.slice(body);
   h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-minimal-v1.js"');
   assert.ok(h.includes('kaizen-dashboard.js?v=2')&&h.includes('synapse-entry-minimal-v1.js"'));fs.writeFileSync(p,h);
-  if(name==='index.html'){fs.writeFileSync(path.join(base,'synapse-archives-v2.html'),h);fs.writeFileSync(path.join(base,'synapse-minimal.html'),h);}
+  if(name==='index.html'){fs.writeFileSync(path.join(base,'mon-niveau.html'),h);fs.writeFileSync(path.join(base,'synapse-archives-v2.html'),h);fs.writeFileSync(path.join(base,'synapse-minimal.html'),h);}
  }
  const academy=path.join(base,'synapse-engineer-academy.html');let h=fs.readFileSync(academy,'utf8');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');
