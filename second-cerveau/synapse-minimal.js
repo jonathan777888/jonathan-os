@@ -9,15 +9,6 @@ function synMinimalButton(parent,text,action){
 function synLabMatches(n){
  return !n.center&&(academyIsEngineering(n.label)||/\bsynapse[\s-]*(vr|rv)\b|\bengineering lab\b/i.test(n.label));
 }
-function synLabRefresh(){
- const status=page?.querySelector('[data-syn-lab-status]');
- if(!status)return;
- try{
-  const state=JSON.parse(localStorage.getItem('synapse-vr-lab-v1')||'null');
-  const count=Object.values(state?.records||{}).filter(r=>r?.earned&&r?.proof?.[1]).length;
-  status.textContent=count?count+' mission'+(count>1?'s':'')+' · '+count*25+' XP labo':'Voix · clavier virtuel · tests';
- }catch{status.textContent='Progression locale indisponible'}
-}
 function synLabOpenBubble(){
  if(location.hash!=='#synapse-lab')return;
  document.querySelector('.tab[data-page="synapse"]')?.click();
@@ -29,7 +20,7 @@ function synLabOpenBubble(){
    panel.querySelector('[data-syn-lab]')?.scrollIntoView({block:'nearest'});
   }else{
    if($('.syn-min-menu',page)?.hidden)$('.syn-min-menu-button',page)?.click();
-   msg('Le labo VR est disponible dans le menu, même sans bulle de génie logiciel.');
+   msg('Ouvre « Mes projets » dans le menu.');
   }
  });
 }
@@ -74,7 +65,7 @@ function synMinimalInstall(){
  menuButton.className='syn-min-menu-button';menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-controls','syn-min-menu');
  const menu=synMinimalEl('div',null,top,'syn-min-menu');menu.id='syn-min-menu';menu.hidden=true;
  const quick=synMinimalEl('div',null,menu,'syn-min-quick');
- synMinimalButton(quick,'Ouvrir le labo VR',()=>location.assign('./synapse-vr-lab.html'));
+ synMinimalButton(quick,'Mes projets',()=>location.assign('./mes-projets.html'));
  synMinimalButton(quick,'Missions',wrap(()=>openMissions()));
  synMinimalButton(quick,'Compétences',wrap(()=>openSkills()));
  synMinimalButton(quick,'Archiver une bulle',wrap(()=>window.SynapseArchiveBridge.choose()));
@@ -124,8 +115,6 @@ function synMinimalInstall(){
  '@media(max-width:400px){#page-synapse .syn-minimal{padding:8px 3px 1px}#page-synapse .syn-min-tools{grid-template-columns:repeat(3,minmax(0,1fr))}#page-synapse .syn-min-tools button{font-size:12px;min-height:38px}}'+
  '@media(prefers-reduced-motion:reduce){#page-synapse .syn-minimal *{scroll-behavior:auto}}';
  document.head.append(style);
- window.addEventListener('pageshow',synLabRefresh);
- window.addEventListener('storage',e=>{if(!e.key||e.key==='synapse-vr-lab-v1')synLabRefresh()});
  window.addEventListener('hashchange',synLabOpenBubble);
  synLabOpenBubble();
  // The originals are moved, not cloned; IDs, event handlers and form values remain intact.
@@ -141,7 +130,8 @@ function synMinimalBubble(n,mode){
  if(activeSection)primary.add(activeSection);
  if(n.center){const bible=$('[data-do="bible-canvas"]',panel);if(bible)primary.add(bible)}
  if(tabs)title.after(tabs);
- if(!n.center&&!mode){
+ if(!mode&&synLabMatches(n))primary.delete(tabs);
+ if(!n.center&&!mode&&!synLabMatches(n)){
   const next=synMinimalEl('div',null,null,'syn-min-next');
   const stats=missionStats(n),todo=missions(n).find(m=>!m.done);
   synMinimalEl('strong',todo?'Prochaine mission':'Prochain petit pas',next);
@@ -154,11 +144,11 @@ function synMinimalBubble(n,mode){
  for(const child of original)if(!primary.has(child))more.append(child);
  if(!mode&&synLabMatches(n)){
   const lab=synMinimalEl('a',null,null);
-  lab.href='./synapse-vr-lab.html';lab.dataset.synLab='1';
-  lab.style.cssText='clear:both;border:1px solid #387b76;background:#133637;color:#88f2d3;border-radius:12px;padding:11px 14px;text-decoration:none;font-size:15px';
-  synMinimalEl('strong','Ouvrir le labo VR →',lab);
-  const info=synMinimalEl('small','',lab);info.dataset.synLabStatus='1';
+  lab.href='./mes-projets.html';lab.dataset.synLab='1';
+  lab.style.cssText='display:block;margin:10px 0;clear:both;border:1px solid #387b76;background:#133637;color:#88f2d3;border-radius:12px;padding:11px 14px;text-decoration:none;font-size:15px';
+  synMinimalEl('strong','Mes projets →',lab);
+  const info=synMinimalEl('small','Synapse VR 2D · Voix et clavier',lab);
   info.style.cssText='display:block;margin-top:3px;color:#c6e5ea;font-size:12px';
-  title.after(lab);synLabRefresh();
+  title.after(lab);
  }
 }

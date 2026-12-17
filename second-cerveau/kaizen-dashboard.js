@@ -80,7 +80,7 @@ function render(force=false){
  const ac=card(metrics,'Engineer Academy',a?a.rank:'Non évalué',a?a.passed+'/30 missions · '+a.independent+' indépendantes · '+a.labs+'/'+a.labTotal+' travaux pratiques':'Ouvre l’académie pour retrouver tes acquis.');
  if(a){bar(ac,a.passed,30);el('p',a.guided+' étapes guidées · '+a.guided*10+' XP guidés (distincts des missions)',ac)}
  link(ac,'Ouvrir Engineer Academy','./synapse-engineer-academy.html');
- link(ac,'Ouvrir le labo VR','./synapse-vr-lab.html');
+ link(ac,'Mes projets','./mes-projets.html');
  const mc=card(metrics,'Missions Synapse',done+' / '+total,'Missions enregistrées, archives comprises');bar(mc,done,total);
  const sc=card(metrics,'Compétences',mastered+' / '+skillTotal,'Compétences maîtrisées, archives comprises');bar(sc,mastered,skillTotal);
  const lc=card(metrics,'Parcours personnel',d.ladder?(d.ladder.finished?'25':String(Math.min(24,nonneg(d.ladder.current))))+' / 25':'Non chargé','Marches de ton parcours existant · stockage de cet appareil');if(d.ladder)bar(lc,d.ladder.finished?25:Math.min(24,nonneg(d.ladder.current)),25);
