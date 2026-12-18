@@ -32,11 +32,11 @@ module.exports=function smoke(lab){
   }
   server.listen(0,'127.0.0.1',()=>{
     const url='http://127.0.0.1:'+server.address().port+'/';
-    browser=spawn(chrome,['--headless','--no-first-run','--disable-background-networking',
+    browser=spawn(chrome,['--headless=new','--disable-gpu','--no-first-run','--disable-background-networking',
       '--disable-dev-shm-usage','--user-data-dir='+dir,url],{stdio:'ignore'});
     browser.on('error',()=>end(false,'Chrome unavailable'));
-    browser.on('close',()=>{
-      end(false,'Chrome stopped before results');
+    browser.on('close',(code,signal)=>{
+      end(false,'Chrome stopped before results · '+(signal||code));
       fs.rmSync(dir,{recursive:true,force:true,maxRetries:2});
     });
     timer=setTimeout(()=>end(false,'Timeout'),35000);

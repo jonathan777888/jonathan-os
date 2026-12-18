@@ -176,7 +176,7 @@
       }
     }
     last=snapshot();refresh();scrollToCursor();jobs?.changed();
-    if(location.protocol!=='file:'){
+    if(location.protocol!=='file:'&&location.hash!=='#missions'){
       if(location.hash!=='#vr'&&location.hash!=='#fichier')history.pushState({},'',isVR(p)?'#vr':'#fichier');
       else history.replaceState({},'',isVR(p)?'#vr':'#fichier');
     }
@@ -514,8 +514,16 @@
     persist,language:()=>lang
   });
   list();
-  if(location.hash==='#missions')jobs.show();
-  if(location.hash==='#vr')open(P.vr);
-  if(location.hash==='#casque')desk.setup();
-  if(location.hash==='#carte')desk.setup(true);
+  // Resolve exactly one route. The editor can change the hash while opening.
+  $('missionPanel').addEventListener('close',()=>{
+    if(current&&location.protocol!=='file:'&&location.hash==='#missions'){
+      history.replaceState({},'',isVR(current.p)?'#vr':'#fichier');
+    }
+  });
+  switch(location.hash){
+    case '#missions':jobs.show();break;
+    case '#vr':open(P.vr);break;
+    case '#casque':desk.setup();break;
+    case '#carte':desk.setup(true);break;
+  }
 })();

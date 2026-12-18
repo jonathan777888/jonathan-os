@@ -170,3 +170,14 @@ const probeTests=fs.readFileSync(path.join(__dirname,'mission-tests.js'),'utf8')
 assert.match(probeTests,/setAttribute\('sandbox','allow-scripts'\)/);
 assert.doesNotMatch(probeTests,/allow-same-origin|eval\(|new Function|\.innerHTML/);
 console.log('Desk missions: stage budgets, pause, expiry, extension, unique local XP and isolated checks.');
+
+// A direct mission link must not trigger a second open after the editor
+// changes the hash. Check the real dispatcher, including a hash change.
+const labCode=fs.readFileSync(path.join(__dirname,'lab.js'),'utf8');
+const routing=labCode.slice(labCode.lastIndexOf('switch(location.hash)'),labCode.lastIndexOf('})();'));
+const calls=[],location={hash:'#missions'};
+const router={location,jobs:{show(){calls.push('mission');location.hash='#vr'}},open:()=>calls.push('editor'),P};
+vm.runInNewContext(routing,router);
+assert.deepEqual(calls,['mission']);
+vm.runInNewContext(routing,router);
+assert.deepEqual(calls,['mission','editor']);
