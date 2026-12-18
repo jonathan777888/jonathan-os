@@ -323,7 +323,8 @@ const VRDesk=(()=>{
       if(finding)make(parent,'div','dSearch','⌕ '+(filter||'Texte ou #ligne')+'▏');
       else{
         const lines=make(parent,'div','dCode');
-        const count=typing?1:Math.max(1,Math.min(14,Math.floor((Math.min(window.innerHeight,window.innerWidth*.65)*.92-155)/19)));
+        const count=typing?C.clamp(Math.floor((window.innerHeight-220)/48),1,9):
+          Math.max(1,Math.min(14,Math.floor((Math.min(window.innerHeight,window.innerWidth*.65)*.92-155)/19)));
         const cols=C.clamp(Math.floor((Math.min(window.innerWidth*.45,window.innerHeight*1.08)-60)/(Math.min(16,Math.max(11,window.innerWidth*.0155))*.62)),14,75);
         const part=C.excerpt(text.value,text.selectionStart,text.selectionEnd,cols,count);
         for(const row of part.rows){
@@ -385,6 +386,7 @@ const VRDesk=(()=>{
     }
     function pane(eye,i){
       eye.replaceChildren();
+      eye.scrollTop=eye.scrollLeft=0;
       const shell=make(eye,'div','dShell');
       const top=make(shell,'div','dTop');
       if(mode==='projects')make(top,'strong','dBrand','◉ Synapse');
@@ -569,6 +571,11 @@ const VRDesk=(()=>{
         else change(k);
       }
     }
+    // Legacy phone browsers can scroll a hidden overflow area when a button
+    // receives focus. The reticle coordinates assume the top-left origin.
+    for(const eye of eyes)eye.onscroll=()=>{
+      if(active&&(eye.scrollTop||eye.scrollLeft)){eye.scrollTop=eye.scrollLeft=0}
+    };
     root.onclick=e=>{
       if(!active)return;
       const b=e.target.closest('button[data-action]');
