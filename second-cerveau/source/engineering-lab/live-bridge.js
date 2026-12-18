@@ -26,10 +26,10 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     }
   }
   function outside(what){
-    if(!active()||!['kaizen','bible'].includes(what))return;
-    const name=what==='kaizen'?'Kaizen':'Bible Canvas';
+    if(!active()||!['kaizen','bible','account'].includes(what))return;
+    const name=what==='account'?'la connexion à Synapse Cloud':what==='kaizen'?'Kaizen':'Bible Canvas';
     if(!window.confirm('Ouvrir '+name+' dans Synapse en quittant la vue du casque ?'))return;
-    persist();location.assign('./index.html?v=23#'+(what==='bible'?'synapse-bible':'kaizen'));
+    persist();location.assign('./index.html?v=24#'+(what==='account'?'synapse-compte-vr':what==='bible'?'synapse-bible':'kaizen'));
   }
   function create(){
     const f=frame=make(root,'iframe','mNative');
@@ -57,7 +57,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       };
     };
     // Fixed same-origin URL, never supplied by a project or an imported file.
-    f.src='./index.html?v=23#synapse';
+    f.src='./index.html?v=24#synapse';
     timer=setTimeout(()=>{if(f===frame&&!app)problem('Impossible de charger Synapse. Vérifie la connexion.')},18000);
   }
   function place(){
@@ -127,8 +127,9 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     if(!app)return 'Chargement de ta carte…';
     if(app.mode==='arrange')return 'Glisse une bulle pour la placer';
     if(app.editing)return 'OK reprend le formulaire';
+    if(app.rewards)return 'Choisis un trophée pour lire son verset';
     if(app.mode==='panel')return 'Défile avec ↑ et ↓';
-    return app.holding?'Déplace le viseur pour guider Moi':'Moi · '+app.title+' · Glisse sur un lien';
+    return app.holding?'Déplace le viseur pour guider Moi':'Moi · Touche pour les trophées ou glisse';
   }
   return {online,show,place,pane,bar,targets,guide,run,hear,status,destroy,
     get title(){return app?.title||'Synapse'},get active(){return enabled},get dragging(){return !!app?.dragging}};

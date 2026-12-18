@@ -23,6 +23,7 @@ function synVrInstall(){
  const menu=$('.syn-min-menu',page);
  const shortcut=(p,label,fn)=>synMinimalButton(p,label,fn);
  const toolbar=synMinimalEl('div',null,null,'sv-actions');
+ shortcut(toolbar,'🏆 Mes trophées',trophies).className='sv-reward-open';
  shortcut(toolbar,'＋ Bulle',()=>{close();editBubble(nodes.get('centre'),true)});
  shortcut(toolbar,'Déplacer les bulles',()=>{close();setMoveBubbles(true);tell('Glisse une bulle, puis touche Terminer.')});
  shortcut(toolbar,'Historique',()=>{close();window.SynapseArchiveBridge.history()});
@@ -38,7 +39,8 @@ function synVrInstall(){
  const copy=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
  layer.id='synVrWorld';use.setAttribute('href','#synVrWorld');copy.append(use);other.append(copy);
  const stages=[stage,other],pellets=stages.map(target=>{
-  const b=shortcut(target,'',()=>{});b.className='sv-grip';b.setAttribute('aria-label','Moi');b.title='Glisse Moi le long des liens';
+  const b=shortcut(target,'',e=>{if(e.detail===0&&!moveBubbles&&!face())trophies()});b.className='sv-grip';b.setAttribute('aria-label','Moi');b.title='Touche pour voir tes trophées ou glisse sur un lien';
+  b.setAttribute('aria-description',b.title);
   synMinimalEl('b','Moi',b);b.tabIndex=-1;return b;
  });
  const mirror=synMinimalEl('aside',null,other,'syn-panel sv-mirror');mirror.hidden=true;
@@ -54,6 +56,11 @@ function synVrInstall(){
  const toScreen=(e,s)=>{const r=s.getBoundingClientRect();return {x:e.clientX-r.left-s.clientLeft,y:e.clientY-r.top-s.clientTop}};
  const face=()=>keyboard||(!menu.hidden?menu:!panel.hidden?panel:null);
  const theme=()=>face()?'panel':moveBubbles?'arrange':'map';
+ const shelf=synVrShelf({panel,mirror,allowed,update:()=>{screenChange=true;update()},account:()=>outside('account')});
+ function trophies(){
+  if(!allowed()||idle||gesture||keyboard)return;
+  cancelMotion();close();draw();shelf.open();
+ }
  function tell(text){bridge?.notice(text)}
  function outside(target){
   if(target==='bible'&&!canOpenBibleCanvas()){tell('Ramène Moi au centre.');return}
@@ -122,7 +129,7 @@ function synVrInstall(){
    }
   }
   const name=active?.label||'En chemin';
-  if(reported!==name){reported=name;bridge?.label(name)}
+  if(reported!==name){reported=name;if(!shelf.visible)bridge?.label(name)}
   if(!journey&&!gesture&&!held)update();
  }
  function layout(width,reset=false){
@@ -136,6 +143,7 @@ function synVrInstall(){
   update();
  }
  function close(){
+  shelf.clear();
   stopTyping(false);synMinimalCloseMenu();chosen=null;panel.hidden=true;screenChange=true;update();
  }
  function details(n){
@@ -274,7 +282,7 @@ function synVrInstall(){
   const g=gesture;if(!g||e.pointerId!==g.id)return;
   e.stopImmediatePropagation();e.preventDefault();
   const p=toScreen(e,g.surface);
-  if(!g.moved&&dist(g.p,p)<3)return;
+  if(!g.moved&&dist(g.p,p)<(g.kind==='marble'&&e.pointerType==='touch'?7:3))return;
   g.moved=true;
   if(g.kind==='marble'){follow(g,p);return}
   if(g.kind==='node'){
@@ -292,7 +300,7 @@ function synVrInstall(){
   gesture=null;
   if(g.kind==='marble'){
    if(g.moved)pick(g,toScreen(e,g.surface));
-   else{draw();if(current())details(current());else tell('Maintiens Moi et glisse sur un lien.')}
+   else trophies();
   }else if(g.kind==='node'){
    if(!canEdit()){finishBubbleDrag(g,true);return}
    finishBubbleDrag(g,false);
@@ -311,6 +319,7 @@ function synVrInstall(){
  }
  // A second tab may have replaced the stored tree while an edit was open.
  window.addEventListener('storage',e=>{
+  shelf.check();
   if(e.key===SOURCE||e.key===null){
    stale=true;cancelMotion();close();tell('Carte actualisée. Rouvre-la pour modifier.');
   }
@@ -318,7 +327,9 @@ function synVrInstall(){
  page.addEventListener('submit',e=>{
   if(!canEdit()){e.preventDefault();e.stopImmediatePropagation()}
  },true);
- window.addEventListener('secondbrain:auth-change',()=>{if(!allowed())bridge?.blocked(guard())});
+ window.addEventListener('secondbrain:auth-change',()=>{shelf.check();if(!allowed())bridge?.blocked(guard())});
+ window.addEventListener('pageshow',shelf.check);
+ window.addEventListener('focus',shelf.check);
 
 
  // The mirror never owns a form, a file picker or a separate event handler.
@@ -453,6 +464,7 @@ function synVrInstall(){
   }
   if(id.startsWith('btn:'))return activate(buttonMap.get(id));
   if(id==='grip')return startHand();
+  if(id==='rewards')return trophies();
   if(id.startsWith('node:')){
    const n=graph.nodes[Number(id.slice(5))];if(!n)return;
    if(moveBubbles){tell('Glisse la bulle au doigt pour la placer.');return}
@@ -505,6 +517,8 @@ function synVrInstall(){
    const line=$('.sv-input',keyboard);
    line.setRangeText(raw.replace(/^(?:[ée]cris|dicte)\s+/i,''),line.selectionStart,line.selectionEnd,'end');update();return;
   }
+  if(/^(?:(?:ouvre|montre|affiche) )?(?:mes |les )?trophees?$/.test(q))return run('rewards');
+  if(shelf.hear(q))return;
   const extras={'prends moi':'grip','deplace moi':'grip','pose moi':'grip','menu':'menu','zoom avant':'plus','zoom arriere':'minus','agrandir':'plus','reduire':'minus'};
   if(Object.hasOwn(extras,q))return run(extras[q]);
   if(cmd.id==='projects'||cmd.id==='center')return cmd.id;
@@ -522,13 +536,15 @@ function synVrInstall(){
  }
  const api={
   run,hear,targets,guide,layout,
-  get title(){return reported||'Synapse'},
+  get title(){return shelf.visible?'Moi · Trophées':reported||'Synapse'},
   get mode(){return theme()},
   get holding(){return !!held},
   get dragging(){return !!gesture},
   get visible(){return !idle},
   get editing(){return !!keyboard},
+  get rewards(){return shelf.visible},
   pause(){
+   if(shelf.visible)close();
    idle=true;cancelMotion();page.classList.remove('active');
    if(nativeTesting)finishNativeTest();stopBubbleMusic();stopWorship();stopWorkAudio();
   },
@@ -537,7 +553,7 @@ function synVrInstall(){
    idle=false;page.classList.add('active');draw();update();
   }
  };
- synVr={painted,update,tell};
+ synVr={painted,update,tell,checkRewards:shelf.check};
  window.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select')&&e.key!=='Escape')return;
   if(e.key==='Escape'&&face()){e.preventDefault();run('back');return}
