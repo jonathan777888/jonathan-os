@@ -86,6 +86,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s,"  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));","  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));window.SynapseArchive.button(switcher,n);");
  s=once(s,'function install(){',liveMap+'\n'+minimal+'\nfunction install(){');
  s=once(s,"function musicActive(){return page?.classList.contains('active')&&(!document.hidden||backgroundAudioEnabled)?attentionNode(edges.get(xp.edge),xp.t,nodes):null}","function musicActive(){return synStudioAudio()}");
+ s=once(s,'function musicUI(){','function musicUI(){\n synStudioPlayback();');
  // Retain native positions, editing, audio and progress in both eye views.
  s=once(s,'function w(){return Math.max(220,','function w(){return Math.max(synVr?1:220,');
  s=once(s,'function h(){return Math.max(270,','function h(){return Math.max(synVr?1:270,');
@@ -117,7 +118,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v6.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v7.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v8.js'),bundled);
- fs.writeFileSync(path.join(base,'synapse-entry-vr-v9.js'),bundled);
+ fs.writeFileSync(path.join(base,'synapse-entry-vr-v9a.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-lab-v1.js'),bundled);
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
@@ -127,8 +128,8 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
   h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=6" defer></script>'+h.slice(body);
-  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v9.js"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=6')&&h.includes('synapse-entry-vr-v9.js"'));
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v9a.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=6')&&h.includes('synapse-entry-vr-v9a.js"'));
   fs.writeFileSync(p,h);
   assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
@@ -144,4 +145,4 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  console.log('Kaizen dashboard and bubble connections checked: '+base);
 }
 // This test uses a disposable local origin and is never published with the app.
-require(path.join(labDir,'mission-smoke.cjs'))(labPage,fs.readFileSync(path.join('public','synapse-cloud-pilot','synapse-entry-vr-v9.js')));
+require(path.join(labDir,'mission-smoke.cjs'))(labPage,fs.readFileSync(path.join('public','synapse-cloud-pilot','synapse-entry-vr-v9a.js')));

@@ -75,6 +75,10 @@ const wait=async test=>{
   await wait(()=>$('#syn-software-desk').open&&audio.currentTime>position);
   check(desk===$('#synSoftwareWorkspace')&&inside('#text').value.includes('Journal'),'Same desk');
   check($('audio')===audio&&audio.src===src&&!audio.paused&&!interruptions,'Continuous audio');
+  const toggle=$('#syn-software-desk .syn-dock button:last-child');
+  toggle.click();check(audio.paused&&toggle.textContent.includes('Activer'),'Pause control');
+  toggle.click();await wait(()=>!audio.paused&&toggle.textContent.includes('Pause'));
+  check(audio.src===src,'Resume preserves source');
   await fetch('/pass',{method:'POST',body:'Create, edit, test, version, reload, VR notes, ChatGPT prompt, learning, continuous audio'});
 })().catch(e=>fetch('/fail',{method:'POST',body:e.message+' '+e.stack.slice(0,300)}));
 </script>
