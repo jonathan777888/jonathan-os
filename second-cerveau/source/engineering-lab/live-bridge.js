@@ -17,6 +17,9 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     gone();failed=why;
     if(active())draw();
   }
+  function blocked(reason){
+    problem(reason==='refresh'?'Les données ont changé. Ferme les autres onglets Synapse, puis recharge la carte.':'Vérifie le compte ouvert dans Synapse avant de reprendre.');
+  }
   function label(title){
     if(active())for(const eye of eyes){
       const n=eye.querySelector('.dName');if(n)n.textContent=title;
@@ -26,17 +29,17 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     if(!active()||!['kaizen','bible'].includes(what))return;
     const name=what==='kaizen'?'Kaizen':'Bible Canvas';
     if(!window.confirm('Ouvrir '+name+' dans Synapse en quittant la vue du casque ?'))return;
-    persist();location.assign('./index.html?v=22#'+(what==='bible'?'synapse-bible':'kaizen'));
+    persist();location.assign('./index.html?v=23#'+(what==='bible'?'synapse-bible':'kaizen'));
   }
   function create(){
     const f=frame=make(root,'iframe','mNative');
     f.id='synapseLiveVR';f.title='Synapse · Carte interactive';
     f.referrerPolicy='no-referrer';f.setAttribute('allow',"microphone 'none'; camera 'none'; geolocation 'none'");
     f.style.visibility='hidden';
-    f.connectMap=child=>{
+    f.connectMap=(child,reason)=>{
       if(frame!==f)return null;
       clearTimeout(timer);
-      if(!child){problem('Vérifie le compte et la restauration dans Synapse.');return null}
+      if(!child){blocked(reason);return null}
       app=child;
       if(active()){f.style.visibility='visible';f.hidden=false}
       else child.pause();
@@ -45,7 +48,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
         projects:()=>action('projects'),
         width:()=>slot()?.getBoundingClientRect().width||320,
         touch:block,
-        blocked:()=>problem('Vérifie le compte et termine la restauration.'),
+        blocked,
         changed:(rebuild,lock)=>{
           if(!active())return;
           if(lock)block();
@@ -54,7 +57,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       };
     };
     // Fixed same-origin URL, never supplied by a project or an imported file.
-    f.src='./index.html?v=22#synapse';
+    f.src='./index.html?v=23#synapse';
     timer=setTimeout(()=>{if(f===frame&&!app)problem('Impossible de charger Synapse. Vérifie la connexion.')},18000);
   }
   function place(){
@@ -81,15 +84,15 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     const dock=make(content,'div','mDock');
     if(failed){
       make(dock,'p','',failed);
-      control(dock,'syn:retry','Réessayer','dMint');
+      control(dock,'syn:retry','Recharger la carte','dMint');
       control(dock,'mapSetup','Changer de carte');return;
     }
-    make(dock,'span','','Ouverture de Synapse…');
+    if(!app)make(dock,'span','','Ouverture de Synapse…');
     const row=make(content,'div','dRow mToolbar');
     if(app?.mode==='panel'){
       control(row,'syn:up','↑','','Défiler vers le haut');
       control(row,'syn:down','↓','','Défiler vers le bas');
-      control(row,'syn:back','Retour à la carte','dMint dWide');return;
+      control(row,'syn:back',app.editing?'Annuler la saisie':'Retour à la carte','dMint dWide');return;
     }
     if(app?.mode==='arrange'){
       control(row,'syn:done','Terminer le déplacement','dWide dMint');
@@ -128,5 +131,5 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     return app.holding?'Déplace le viseur pour guider Moi':'Moi · '+app.title+' · Glisse sur un lien';
   }
   return {online,show,place,pane,bar,targets,guide,run,hear,status,destroy,
-    get title(){return app?.title||'Synapse'},get active(){return enabled}};
+    get title(){return app?.title||'Synapse'},get active(){return enabled},get dragging(){return !!app?.dragging}};
 }

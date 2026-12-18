@@ -16,7 +16,7 @@ function synOpenVR(){
    msg('Vérifie ton compte ou termine la restauration avant d’ouvrir la carte VR.');return;
   }
  }catch{msg('Vérifie ton compte Synapse avant d’ouvrir la carte VR.');return}
- location.assign('./mes-projets.html?v=22#carte');
+ location.assign('./mes-projets.html?v=23#carte');
 }
 function synLabOpenBubble(){
  if(location.hash==='#synapse-bible'){

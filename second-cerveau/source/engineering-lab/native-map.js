@@ -7,12 +7,17 @@ function synVrInstall(){
  let frame;
  try{frame=window.frameElement}catch{return}
  if(!frame||frame.id!=='synapseLiveVR'||typeof frame.connectMap!=='function')return;
- const allowed=()=>{
+ const guard=()=>{
   const c=window.SecondBrainCloudV52;
-  try{return !(c?.hasOtherAccountData?.()||c?.isRestorePending?.())}catch{return false}
+  try{
+   if(c?.hasOtherAccountData?.())return 'account';
+   if(c?.isRestorePending?.())return 'refresh';
+   return '';
+  }catch{return 'account'}
  };
+ const allowed=()=>!guard();
  const host=frame.connectMap;
- if(!allowed()){host(null);return}
+ if(!allowed()){host(null,guard());return}
  const travel=SynapseTravel;
  synMinimalEl('style',/* NATIVE_STYLE */,document.head);
  const menu=$('.syn-min-menu',page);
@@ -58,8 +63,8 @@ function synVrInstall(){
   if(!bridge||idle||refreshId)return;
   refreshId=requestAnimationFrame(()=>{
    refreshId=0;if(idle)return;
-   if(!allowed()){bridge.blocked();return}
-   const next=theme(),sheet=face(),changed=next!==lastMode;
+   if(!allowed()){bridge.blocked(guard());return}
+   const next=theme(),sheet=face(),changed=next!==lastMode||sheet!==lastPage;
    if(lastPage!==sheet){lastPage=sheet;screenChange=true}
    lastMode=next;
    if(sheet)syncSheet(sheet);else mirror.hidden=true;
@@ -72,6 +77,24 @@ function synVrInstall(){
   if(copy.getAttribute('viewBox')!==r)copy.setAttribute('viewBox',r);
   other.classList.toggle('syn-motion-paused',stage.classList.contains('syn-motion-paused'));
   other.classList.toggle('syn-move-bubbles',moveBubbles);
+  // Chrome does not inherit outer CSS selectors into the <use> tree.
+  // Apply shared attributes before painting the second lens.
+  for(const t of $$('[data-node]>text:not([data-skill-count]):not([data-academy-rank]),[data-marble]',layer))t.setAttribute('display','none');
+  for(const group of $$('[data-node]',layer)){
+   const node=graph.nodes[+group.dataset.node];
+   if(!node||group.hasAttribute('data-sv-painted'))continue;
+   group.setAttribute('data-sv-painted','1');
+   group.setAttribute('opacity','1');
+   const ring=$('circle[stroke][fill="#111b31"],circle[stroke][fill="#282645"]',group);
+   if(ring){
+    ring.setAttribute('stroke-width',node.center?'2.6':'1.8');
+    ring.setAttribute('vector-effect','non-scaling-stroke');
+   }
+   const dot=document.createElementNS(ns,'circle');
+   dot.setAttribute('cx',node.x);dot.setAttribute('cy',node.y);
+   dot.setAttribute('r',node.center?17:11);
+   dot.setAttribute('fill',node.color);dot.setAttribute('opacity','.92');group.append(dot);
+  }
   const p=bead();
   for(const b of pellets){
    b.hidden=!p;b.classList.toggle('sv-held',!!held||gesture?.kind==='marble');
@@ -83,11 +106,15 @@ function synVrInstall(){
   }
   const W=svg.clientWidth,H=svg.clientHeight;
   const zoomed=camera.z>.8||labels.length<26;
+  const tagHeight=Math.max(16,Math.min(27,W*.044));
+  const gripRadius=pellets[0].offsetWidth*.39;
   for(const {node:n,els} of labels){
    const a=point(n),focus=active===n;
    const off=a.x<0||a.y<0||a.x>W||a.y>H||(!focus&&!n.center&&!zoomed);
-   const gap=focus?Math.max(17,Math.min(30,W*.047)):Math.min(20,Math.max(7,(n.center?38:24)*camera.z));
-   const top=a.y+gap+22>H?a.y-gap-19:a.y+gap;
+   const gap=focus?gripRadius+4:Math.min(24,Math.max(8,(n.center?42:26)*camera.z+2));
+   const covered=p&&!focus&&p.y>=a.y&&Math.abs(a.x-p.x)<gripRadius+W*.06&&p.y-a.y<gap+tagHeight+gripRadius;
+   const above=(a.y+gap+tagHeight>H||covered)&&a.y>gap+tagHeight;
+   const top=Math.max(0,Math.min(H-tagHeight,above?a.y-gap-tagHeight:a.y+gap));
    for(const el of els){
     el.hidden=off;if(off)continue;
     el.classList.toggle('sv-here',focus);
@@ -291,7 +318,7 @@ function synVrInstall(){
  page.addEventListener('submit',e=>{
   if(!canEdit()){e.preventDefault();e.stopImmediatePropagation()}
  },true);
- window.addEventListener('secondbrain:auth-change',()=>{if(!allowed())bridge?.blocked()});
+ window.addEventListener('secondbrain:auth-change',()=>{if(!allowed())bridge?.blocked(guard())});
 
 
  // The mirror never owns a form, a file picker or a separate event handler.
@@ -411,7 +438,8 @@ function synVrInstall(){
   line.focus({preventScroll:true});update();
  }
  function run(id){
-  if(!allowed()){bridge.blocked();return}
+  if(!allowed()){bridge.blocked(guard());return}
+  if(gesture)return;
   if(id==='back'){
    if(keyboard)stopTyping(false);
    else if(held){cancelMotion();draw()}
@@ -497,6 +525,7 @@ function synVrInstall(){
   get title(){return reported||'Synapse'},
   get mode(){return theme()},
   get holding(){return !!held},
+  get dragging(){return !!gesture},
   get visible(){return !idle},
   get editing(){return !!keyboard},
   pause(){
@@ -504,7 +533,7 @@ function synVrInstall(){
    if(nativeTesting)finishNativeTest();stopBubbleMusic();stopWorship();stopWorkAudio();
   },
   resume(){
-   if(!allowed()){bridge.blocked();return}
+   if(!allowed()){bridge.blocked(guard());return}
    idle=false;page.classList.add('active');draw();update();
   }
  };

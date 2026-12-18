@@ -534,6 +534,7 @@ const VRDesk=(()=>{
     }
     function aim(now){
       if(!latest||!canAim||!screen?.width||window.innerWidth<=window.innerHeight)return;
+      if(mode==='map'&&(live.dragging||map.dragging)){aims.block(x,y);return}
       if(!origin){
         if(now<calibrateAt||now-stillSince<360)return;
         origin=latest;calibrateAt=0;x=y=.5;
