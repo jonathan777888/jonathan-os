@@ -8,12 +8,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-src 'self'; connect-src https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Mes projets · Synapse</title>
 <style>/* LAB_STYLE */
-/* LAB_DESK_STYLE */</style>
+/* LAB_DESK_STYLE */
+/* LAB_MAP_STYLE */</style>
 </head>
 <body>
 <main id="home">
   <header><a class="return" href="./index.html#synapse-lab"><i data-icon="left"></i> Ma bulle</a>
-  <span class="brand"><i data-icon="orbit"></i> Synapse</span></header>
+  <button id="openMap" class="bare brand"><i data-icon="orbit"></i> Ma carte VR</button></header>
   <h1>Mes projets</h1>
   <section id="hero" aria-label="Synapse VR 2D">
     <svg class="art" role="img" aria-label="La carte de Synapse entre les deux lentilles d’un casque VR" viewBox="0 0 570 180" fill="none">
@@ -97,7 +98,14 @@
 <dialog id="deskSetup" aria-labelledby="deskTitle">
   <div class="row"><h2 id="deskTitle">Bureau VR</h2><button id="deskCancel" class="bare" aria-label="Fermer la préparation"><i data-icon="x"></i></button></div>
   <div class="setupBody">
-    <p id="deskTarget"></p>
+    <div id="mapChoice">
+      <p id="deskTarget"></p>
+      <div id="mapImport" hidden>
+        <button id="pickMap">Importer un JSON</button>
+        <a href="./index.html#synapse" id="mapReturn">Ouvrir Synapse ↗</a>
+        <input hidden type="file" id="mapFile" accept=".json,application/json">
+      </div>
+    </div>
     <p>Tourne le téléphone à l’horizontale. Entre dans le bureau, puis mets le casque et regarde droit devant toi.</p>
     <div id="controlModes">
       <button id="aimMode" aria-pressed="true">Visée par la tête</button>
@@ -107,7 +115,7 @@
     <button id="prepareVoice"><i data-icon="mic"></i><span id="testVoiceLabel">Tester le micro</span></button>
     <small id="voiceHelp">Facultatif. Le navigateur peut transmettre ta voix à son service vocal. Une commande à la fois.</small>
     <p id="setupStatus" role="status" hidden></p>
-    <button id="enterDesk" class="primary wide"><i data-icon="headset"></i> Entrer dans le bureau</button>
+    <button id="enterDesk" class="primary wide"><i data-icon="headset"></i> <span id="enterTitle">Entrer dans le bureau</span></button>
   </div>
 </dialog>
 <section id="desk" aria-label="Bureau VR" hidden>
@@ -121,6 +129,8 @@
 <script>/* LAB_ENGINE */</script>
 <script>/* LAB_VOICE */</script>
 <script>/* LAB_DESK_CORE */</script>
+<script>/* LAB_MAP_CORE */</script>
+<script>/* LAB_MAP_UI */</script>
 <script>/* LAB_DESK */</script>
 <script>/* LAB_UI */</script>
 </body>
