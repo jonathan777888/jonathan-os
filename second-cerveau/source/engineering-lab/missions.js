@@ -1,385 +1,388 @@
 'use strict';
-const DeskMissions=(()=>{
-  const tasks={
-    toggle:{
-      goal:'Traduire le bouton VR à l’ouverture, à l’entrée et à la sortie du casque.',
-      need:['Que doit proposer le bouton quand les deux vues sont visibles ?',['Activer la VR','Quitter la VR','Recentrer la carte'],1,'Le bouton annonce la prochaine action.'],
-      design:['Quelle partie met le texte à jour après chaque clic ?',['La feuille CSS','Le titre de la page','La fonction setStereo'],2,'Le HTML décrit le premier affichage. JavaScript gère les changements.'],
-      code:'Remplace les deux « Enter VR » par « Activer la VR » et « Exit VR » par « Quitter la VR ». Garde les guillemets.',
-      targets:['Enter VR','Exit VR'],
-      review:['Quel attribut doit passer à true en mode VR ?',['aria-pressed du bouton','aria-hidden de la vue droite','disabled du bouton'],0,'Un bouton à bascule expose son état avec aria-pressed.'],
-      docs:['Choisis la note de version exacte.',['Nouveau moteur 3D','Le bouton VR indique en français comment entrer et sortir.','Zoom automatique'],1,'Décris uniquement le changement testé.'],
-      tests:'Charge la démo et vérifie la vue simple, les deux vues et le retour au départ.',
-      hint:'Deux textes sont dans setStereo. Le troisième est dans le HTML initial.'
-    },
-    zoom:{
-      goal:'Limiter le zoom entre ×0,75 et ×3 tout en gardant le bouton VR en français.',
-      need:['Après 15 clics sur +, quelle limite faut-il respecter ?',['×3','×5','×15'],0,'La borne maximale reste la même à chaque clic.'],
-      design:['Quelle expression empêche une valeur x de dépasser 3 ?',['Math.max(3,x)','Math.min(3,x)','Math.round(x)'],1,'La plus petite des deux valeurs ne dépasse jamais 3.'],
-      code:'Dans les gestionnaires + et −, borne le zoom entre 0.75 et 3. Garde le pas ×1,25 et le retour à ×1.',
-      targets:['Math.min(5','Math.max(.5'],
-      review:['Pourquoi tester plusieurs clics sur + et − ?',['Accélérer le rendu','Mesurer la connexion','Atteindre les deux limites'],2,'Un seul clic laisse le zoom entre les bornes.'],
-      docs:['Quelle note correspond à ta version ?',['Zoom limité de ×0,75 à ×3 avec remise à ×1.','Zoom sans limite','Nouveau casque compatible'],0,'Précise les deux bornes et la remise à zéro.'],
-      tests:'Teste les deux limites, le pas de zoom, la remise à zéro et le bouton VR.',
-      hint:'Cherche les lignes plus et minus. Change seulement les valeurs des bornes.'
-    },
-    access:{
-      goal:'Ajouter un lien d’évitement vers le contenu principal de ce fichier HTML autonome.',
-      need:['Quel problème ce lien résout-il ?',['La lenteur du réseau','Le défilement de la souris','La traversée du menu au clavier'],2,'Un raccourci au début de la page permet de sauter le menu.'],
-      design:['Quelle cible correspond au lien href="#contenu" ?',['id="contenu"','class="contenu"','name="menu"'],0,'Une ancre pointe vers un identifiant unique.'],
-      code:'Crée un premier lien « Aller au contenu » vers l’id de <main>. Donne à <main> un tabindex de −1.',
-      targets:['<body','<main'],
-      review:['Que doit recevoir le focus après activation ?',['La barre de recherche','Le contenu principal','Le premier lien'],1,'Le prochain déplacement au clavier doit partir du contenu.'],
-      docs:['Quelle note décrit la version ?',['Page traduite','Menu supprimé','Un lien permet de passer au contenu principal au clavier.'],2,'Décris le changement du point de vue du lecteur.'],
-      tests:'La page isolée doit déplacer le focus du premier lien vers la balise main.',
-      hint:'Ajoute un lien après la balise body. Exemple de cible <main id="contenu" tabindex="-1">.'
-    }
+// Each workspace owns its file, current iteration and immutable version history.
+// The two lenses use this same controller, including text input and timers.
+const ProjectDesk=(()=>{
+  const C=ProjectCore,P=Projects,T=ProjectTests;
+  const $=id=>document.getElementById(id);
+  const element=(parent,tag,value='',cls='')=>{
+    const e=document.createElement(tag);e.className=cls;e.textContent=value;parent.append(e);return e;
   };
+  function starter(name){
+    const safe=name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    return ['<!doctype html>','<html lang="fr">','<head>','  <meta charset="utf-8">',
+      '  <meta name="viewport" content="width=device-width,initial-scale=1">',
+      '  <title>'+safe+'</title>','  <style>',
+      '    body { max-width: 720px; margin: 10vh auto; padding: 24px; font-family: system-ui; }',
+      '  <'+'/style>','</head>','<body>','  <main>','    <h1>'+safe+'</h1>','  </main>',
+      '  <script>','','  <'+'/script>','</body>','</html>'].join('\n');
+  }
   function mount(host){
-    const C=MissionCore,T=MissionTests,P=Projects,$=id=>document.getElementById(id);
-    const panel=$('missionPanel'),editor=host.editor;
-    let book,raw,key,project,run,vr=false,screen='step',feedback='',busy=false,failed=false;
-    let active=false,rerender=()=>{},lastTick='',serial=0,stale=false;
-    const isVR=()=>host.isVR(host.state()?.p||{});
-    const available=()=>!host.state()||!!(host.state().p.repo&&P.html(host.state().p.path));
-    const currentKey=()=>P.key(host.state()?.p||P.vr);
-    const index=()=>run.log.length;
-    const complete=()=>index()===C.steps.length;
-    const task=()=>tasks[run.id];
-    const title=()=>C.medals[run.id][2];
-    const clock=()=>C.clock(C.remaining(run,Date.now()));
-    const timeLabel=()=>complete()?'Terminé':!run.clock?'Prêt':!C.remaining(run,Date.now())?'Temps écoulé':run.clock.end===null?'Pause':'En cours';
-    const stored=hash=>key+':html:'+hash;
-    function load(){
-      if(!available()){active=false;return}
-      project=currentKey();
-      try{
-        key=C.scope();raw=localStorage.getItem(key);
-        book=raw===null?{awards:{},files:{}}:JSON.parse(raw);
-        run=book.files[project]||C.fresh(isVR()||!host.state()?'toggle':'access');
-        if(!Object.hasOwn(tasks,run.id)||!Array.isArray(run.log)||index()>C.steps.length||!book.awards)throw Error();
-        book.files[project]=run;
-        active=true;stale=false;
-      }catch{active=false;stale=true}
-    }
-    function ensure(){
-      if(stale||C.scope()!==key||localStorage.getItem(key)!==raw){
-        stale=true;
-        throw Error('Progression modifiée ailleurs. Rouvre la mission avant de continuer.');
+    const panel=$('missionPanel'),body=$('missionBody');
+    let project=null,key='',screen='work',form={},lens=false,redraw=()=>{},error='',info='',busy=false;
+    let page=0,request=0,checked=null,expired=false,editing=null;
+    const step=()=>project.plan[project.index];
+    const asFile=p=>({workspace:p.id,name:p.name,path:p.path});
+    const list=()=>{try{return C.records()}catch{return []}};
+    const projects=()=>list().map(asFile);
+    function home(){
+      const box=$('workspaces');box.replaceChildren();
+      const files=list();
+      $('workspaceSummary').textContent=files.length?files.length+' projet'+(files.length>1?'s':'')+' · '+files.reduce((a,p)=>a+p.versions.length,0)+' version(s) enregistrée(s)':'Crée ton premier projet ou pars d’un fichier existant.';
+      for(const p of files){
+        const b=element(box,'button','','wsCard');b.type='button';
+        const head=element(b,'span','','wsHead');
+        element(head,'strong',p.name);element(head,'span','v'+(p.versions.length+1)+'  →');
+        element(b,'span',p.focus||p.goal,'wsGoal');
+        const n=p.plan.filter(s=>s.done).length;
+        element(b,'small',C.steps[p.index][0]+' · '+n+' / '+C.steps.length+' étapes · '+C.date(p.updated));
+        const meter=element(b,'span','','wsMeter');element(meter,'span').style.width=(100*n/C.steps.length)+'%';
+        b.onclick=()=>{try{openExisting(p.id,false)}catch(e){$('notice').textContent=e.message}};
       }
     }
-    function save(){
-      ensure();
-      const next=JSON.stringify(book);
-      localStorage.setItem(key,next);raw=next;
+    function store(p,isNew=false){
+      const address=C.scope()+p.id;
+      if(!isNew&&address!==key)throw Error('Compte modifié. Télécharge ton code avant de rouvrir le projet.');
+      const old=JSON.parse(localStorage.getItem(address));
+      if(isNew?old!==null:old?.revision!==p.revision)throw Error('Projet modifié dans un autre onglet. Télécharge ton fichier puis rouvre le projet.');
+      const value={...p,revision:p.revision+1,updated:Date.now()};
+      try{localStorage.setItem(address,JSON.stringify(value))}
+      catch{throw Error('Stockage indisponible ou plein. Télécharge une copie de ton travail.')}
+      Object.assign(p,value);
     }
-    function message(s,error=false){feedback=s;failed=error}
-    function refresh(){
-      lastTick='';
-      if(panel.open){
-        const body=$('missionBody');body.replaceChildren();render(body,false);
-        panel.scrollTop=0;
+    function modify(fn){
+      const copy=JSON.parse(JSON.stringify(project));fn(copy);
+      store(copy);project=copy;
+    }
+    function saveCode(src){
+      if(!project||project.id!==host.state()?.p.workspace)throw Error('Rouvre ton projet avant de modifier ce fichier.');
+      if(project.code===src)return;
+      P.checkText(src);
+      modify(p=>{p.code=src;p.modified=true});checked=null;
+    }
+    function changed(){
+      request++;busy=false;checked=null;project=null;key='';error=info='';editing=null;
+      const id=host.state()?.p.workspace;
+      if(id){
+        key=C.scope()+id;project=JSON.parse(localStorage.getItem(key));
       }
-      if(vr)rerender();
+      if(!host.state()){close();home()}
       tick();
     }
-    function tick(){
-      const ready=available();
-      $('missionBar').hidden=!ready;
-      if(ready&&currentKey()!==project&&!busy)load();
-      const now=Date.now(),caption=!active?'Missions':complete()?'Bilan':run.clock?clock():'Mission';
-      const stamp=caption+':'+(active?timeLabel()+index()+run.id:'')+':'+ready;
-      if(stamp===lastTick)return;
-      lastTick=stamp;
-      $('missionBar').textContent=caption;
-      $('missionBar').classList.toggle('expired',caption==='00:00');
-      $('missionHomeStatus').textContent=!active?'Ouvrir le parcours':complete()?'Voir le bilan':
-        'Étape '+(index()+1)+' / 11 · '+C.steps[index()][0]+(run.clock?' · '+caption:'');
-      document.querySelectorAll('[data-job-clock]').forEach(e=>{
-        if(active&&!complete())e.textContent=clock();
-      });
-      document.querySelectorAll('#desk [data-action="missionTimer"]').forEach(e=>{e.textContent=caption});
-      if(active&&run.clock&&C.remaining(run,now)===0&&!busy){
-        message('Temps écoulé. Ton travail est conservé. Ajoute 5 min pour continuer.',true);
-        if(panel.open||vr){
-          if(panel.open){$('missionBody').replaceChildren();render($('missionBody'),false)}
-          if(vr)rerender();
-        }
-      }
+    function safe(){
+      host.persist();
+      if(!host.safe())throw Error('Enregistre ou télécharge ton fichier avant de changer de projet.');
     }
-    function show(inDesk=false,draw=()=>{}){
-      if(!host.state())host.openDefault();
-      if(!available())return;
-      vr=inDesk;rerender=draw;screen='step';
-      if(!busy){load();message('')}
-      if(!inDesk&&!panel.open)panel.showModal();
+    function openExisting(id,inDesk){
+      safe();
+      const p=list().find(q=>q.id===id);
+      if(!p)throw Error('Projet indisponible dans ce navigateur.');
+      if(host.state()?.p.workspace!==id)host.edit(asFile(p),p.code,'Projet local');
+      if(inDesk)host.openDesk();else show();
+    }
+    function create(){
+      const name=form.name.trim(),goal=form.goal.trim(),path=form.path.trim();
+      if(!name||!goal)throw Error('Donne un nom et un objectif à ton projet.');
+      if(!path||/[\\/\x00-\x1f]/.test(path)||/^\.+$/.test(path))throw Error('Choisis un nom de fichier sans dossier.');
+      if(!form.copy)safe();
+      const code=form.copy?host.editor.value:P.html(path)?starter(name):'';
+      P.checkText(code);
+      const id=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-');
+      const source=form.copy&&host.state().p.repo?P.site(host.state().p):'';
+      const p=C.create({id,name,goal,path,code,source});p.initial=code;
+      store(p,true);
+      if(form.copy)host.persist();
+      host.edit(asFile(p),code,'Projet local');
+      screen='work';info='Projet créé sur cet appareil.';page=0;
+    }
+    function show(inDesk=false,draw=()=>{},fresh=false){
+      lens=inDesk;redraw=draw;error=info='';editing=null;
+      const file=host.state()?.p,copy=!!file&&!fresh&&!project;
+      screen=fresh||!project?'new':'work';page=0;
+      if(screen==='new')form={name:copy?file.name:'',goal:'',path:copy?P.base(file.path):'index.html',copy};
+      if(!lens&&!panel.open)panel.showModal();
       refresh();
     }
     function close(){
-      screen='step';vr=false;rerender=()=>{};
+      lens=false;redraw=()=>{};editing=null;
       if(panel.open)panel.close();
     }
-    function jump(term){
-      const offset=term?P.find(editor.value,term,editor.selectionEnd):null;
-      if(term&&!offset){message('Ce texte est introuvable. Vérifie le fichier ou ouvre le code.',true);return refresh()}
-      const mode=vr;
-      close();host.code(offset,mode);
+    function caption(){
+      if(!project)return 'Suivi';
+      const s=step();
+      return s.since===null?'Suivi':C.clock(C.left(s,Date.now()));
     }
-    const questions={0:'need',1:'design',4:'review',5:'docs'};
-    const prompts={
-      6:'Fige la version testée. Son empreinte SHA-256 identifie exactement le contenu du fichier.',
-      7:'Construis un fichier HTML autonome à partir de la version figée. Vérifie son intégrité.',
-      8:'Relance automatiquement les tests aux largeurs de 360 et 1 024 pixels sur le fichier construit.',
-      9:'Installe la version validée dans l’espace de test de ce navigateur. Aucun envoi sur GitHub.',
-      10:'Relis la version installée, compare son empreinte et teste-la comme sur un téléphone.'
-    };
-    const commands={2:'Vérifier le code',3:'Lancer les tests',6:'Créer la version',7:'Construire le fichier',8:'Lancer la CI locale',9:'Déployer en local',10:'Contrôler la version'};
-    function note(){
-      const q=task().docs;
-      return q[1][q[2]];
+    function tick(){
+      const label=caption();
+      for(const b of [$('missionBar'),...document.querySelectorAll('#desk [data-action="missionTimer"]')]){
+        const t=b.id!=='missionBar'&&b.getAttribute('aria-label')==='Nouveau projet'?'Nouveau projet':label;
+        if(b.textContent!==t)b.textContent=t;
+      }
+      if(!project)return;
+      const s=step(),now=Date.now(),left=C.left(s,now);
+      for(const node of document.querySelectorAll('[data-job-clock]')){
+        const t=C.clock(left);if(node.textContent!==t)node.textContent=t;
+      }
+      if(!left&&!expired){
+        expired=true;
+        document.querySelectorAll('[data-plan-timer]').forEach(n=>n.textContent='+ 5 min');
+      }
+      if(left)expired=false;
+    }
+    function refresh(){
+      if(lens)redraw();
+      else if(panel.open){
+        $('missionHeading').textContent=screen==='new'?'Nouveau projet':project?.name||'Mes projets';
+        $('missionVR').hidden=screen==='new';
+        body.replaceChildren();render(body,false);panel.scrollTop=0;
+      }
+      tick();
+    }
+    function update(field,value){
+      if(screen==='new'){form[field]=value;return}
+      if(['name','goal'].includes(field)&&!value.trim())throw Error('Garde un nom et un objectif pour ton projet.');
+      modify(p=>{
+        const s=p.plan[p.index];
+        if(field==='minutes'){
+          const n=Number(value);
+          if(!Number.isInteger(n)||n<1||n>720)throw Error('Choisis entre 1 et 720 minutes.');
+          C.pause(s,Date.now());s.minutes=n;
+        }else if(field==='note')s.note=value;
+        else p[field]=value;
+      });
+      if(field==='expected')checked=null;
+      if(field==='name'){
+        host.state().p.name=value;
+        $('name').textContent=value;$('missionHeading').textContent=value;
+      }
+    }
+    function input(field,value){
+      try{update(field,value);error=''}
+      catch(e){error=e.message}
+      const notice=$('planNotice');
+      if(notice){notice.textContent=error;notice.hidden=!error}
+    }
+    function editKey(value,del){
+      if(!editing)return;
+      editing.value=del?Array.from(editing.value).slice(0,-1).join(''):(editing.value+value).slice(0,editing.max);
+      redraw();
+    }
+    function download(file,content){
+      const a=document.createElement('a');a.download=file;
+      a.href=URL.createObjectURL(new Blob([content],{type:'application/octet-stream'}));
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }
     function report(){
-      return [title(),host.state().p.path,note(),'SHA-256 '+run.version,'Déploiement local',
-        ...run.log.map((entry,i)=>[C.steps[i][0],C.clock(entry.used),entry.evidence].join(' · ')),
-        'Kaizen — '+advice()].join('\n');
+      const p=project;
+      const rows=(items)=>items.flatMap((s,i)=>[C.steps[i][0]+' · '+(s.done?'terminé':'ouvert')+' · '+C.clock(C.elapsed(s,Date.now())),s.note]);
+      return [p.name,p.goal,p.source,'',...p.versions.flatMap((v,i)=>['v'+(i+1)+' · '+C.date(v.when),v.focus,v.outcome,
+        v.tested?'Rendu contrôlé à 360 et 1 024 px · '+v.expected:'Sans contrôle automatique',...rows(v.steps),
+        'Apprentissage',v.learned,'Suite',v.next,'']),'Travail en cours',p.focus,...rows(p.plan),p.outcome,p.learned,p.next].join('\n');
     }
-    function advice(){
-      const focus=C.adapt(run);
-      return focus.length?'À retravailler en priorité · '+C.steps[focus[0]][0]+'. Prévois 5 min de plus.':
-        'Prochain défi · refais les tests sans aide.';
-    }
-    function download(name,value){
-      const a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([value],{type:'application/octet-stream'}));
-      a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-    }
-    async function version(hash){
-      const src=localStorage.getItem(stored(hash));
-      if(!hash||!src||await T.hash(src)!==hash)throw Error('Version locale manquante ou altérée. Repars des tests.');
-      return src;
-    }
-    function checks(src){
-      if(!src.trim()||src===host.state().base)throw Error('Modifie le fichier avant de le valider.');
-      P.checkText(src);
-      if(run.id==='toggle'&&(!src.includes('Activer la VR')||!src.includes('Quitter la VR')))
-        throw Error('Il manque au moins un des deux libellés français.');
-      if(run.id==='zoom'&&(!src.includes('0.75')&&!src.includes('.75')||!src.includes('3')))
-        throw Error('Vérifie les deux valeurs limites dans le code.');
-      if(run.id==='access'&&(!/<main\b/i.test(src)||!/<a\b/i.test(src)))
-        throw Error('Le fichier doit contenir une balise main et un lien.');
-    }
-    async function evaluate(action,i,src){
-      const q=task()[questions[i]];
-      if(q){
-        if(action!=='answer'+q[2])throw Error(q[3]+' Réessaie.');
-        return q[1][q[2]];
-      }
-      if(action!=='check')throw Error('Sélectionne la commande de cette étape.');
-      if(i===2){checks(src);return 'Modification détectée'}
-      if(i===3){
-        checks(src);await T.run(src,run.id,390);
-        run.tested=await T.hash(src);return 'Comportement validé à 390 px';
-      }
-      if(i===6){
-        const hash=await T.hash(src);
-        if(hash!==run.tested)throw Error('Le code a changé. Reprends les tests pour valider cette version.');
-        ensure();
-        if(localStorage.getItem(stored(hash))!==src)localStorage.setItem(stored(hash),src);
-        run.version=hash;return 'SHA-256 · '+hash.slice(0,10);
-      }
-      const html=await version(i===10?run.live:run.version);
-      if(i===7){
-        const blob=new Blob([html],{type:'text/html;charset=utf-8'});
-        if(await T.hash(await blob.text())!==run.version)throw Error('Le fichier construit diffère de la version testée.');
-        run.bundle=run.version;return blob.size+' octets · UTF-8';
-      }
-      if(run.bundle!==run.version)throw Error('Reprends les tests pour reconstruire cette version.');
-      if(i===8){
-        for(const width of [360,1024])await T.run(html,run.id,width);
-        run.ci=run.bundle;return 'Tests réussis · 360 et 1 024 px';
-      }
-      if(run.ci!==run.bundle)throw Error('La CI doit valider le fichier.');
-      if(i===9){run.live=run.bundle;return 'Version installée en local'}
-      if(run.live!==run.ci)throw Error('La version installée a changé.');
-      await T.run(html,run.id,375);
-      return 'Empreinte vérifiée et test réussi à 375 px';
+    const validTest=()=>checked&&checked.code===host.editor.value&&checked.expected===project.expected;
+    async function test(token){
+      const src=host.editor.value,expected=project.expected.trim();
+      checked=null;busy=true;refresh();
+      try{
+        for(const w of [360,1024]){
+          try{await T.run(src,expected,w)}
+          catch(e){throw Error(w+' px · '+e.message)}
+          if(token!==request)return;
+        }
+        if(src!==host.editor.value||expected!==project.expected.trim())throw Error('Le fichier a changé. Relance le test.');
+        checked={code:src,expected:project.expected};info='Rendu vérifié à 360 et 1 024 px.';
+      }finally{if(token===request)busy=false}
     }
     async function act(id){
-      if(busy||!active)return;
-      const now=Date.now(),i=index(),token=serial,wasVR=vr;
-      const snap=JSON.stringify(book);
-      message('');
+      if(busy)return;
+      const token=request,now=Date.now();
+      error=info='';
       try{
-        ensure();
-        if(id==='plan'||id==='step'||id==='help'||id==='plan2'){screen=id;return refresh()}
-        if(id==='code')return jump();
-        if(id.startsWith('seek'))return jump(task().targets[Number(id.slice(4))]);
-        if(id==='timer'&&!complete()){
-          C.toggle(run,now);save();screen='step';return refresh();
+        if(id==='cancelEdit'){editing=null;return refresh()}
+        if(id==='acceptEdit'){
+          if(editing){update(editing.field,editing.value);editing=null}
+          return refresh();
         }
-        if(id==='again'){screen='confirm';return refresh()}
-        if(id==='repeat'&&i>=4&&!complete()){
-          run.log.length=3;run.errors=0;run.clock=null;
-          run.version=run.bundle=run.live=run.ci=run.tested='';
-          save();screen='step';return refresh();
+        if(id==='create'){create();return refresh()}
+        if(!project)return;
+        if(id==='code'||id==='preview'){
+          const inDesk=lens;close();host.tool(id,inDesk);return;
         }
-        if(id==='next'&&complete()&&run.id==='toggle'){
-          book.levelOne={hash:run.live,report:report()};
-          run=book.files[project]=C.fresh('zoom',C.adapt(run));save();screen='step';return refresh();
-        }
-        if(id==='oldReport'&&book.levelOne)return download('bilan-toggle.txt',book.levelOne.report);
-        if(id==='report'&&complete())return download('bilan-'+run.id+'.txt',report());
-        busy=true;refresh();
-        if(id==='file'||id==='stage'||id==='oldFile'){
-          const html=await version(id==='oldFile'?book.levelOne.hash:id==='stage'?run.live:run.bundle);
-          ensure();
-          if(token!==serial)return;
-          if(id==='oldFile')download('version-toggle.html',html);
-          else if(id==='file')download('version-'+run.id+'.html',html);
-          else{close();host.stage(html,wasVR)}
-          return;
-        }
-        if(!C.running(run,now))return;
-        host.persist();
-        const src=editor.value;
-        let proof;
-        try{proof=await evaluate(id,i,src)}
-        catch(e){
-          if(token!==serial)return;
-          book=JSON.parse(snap);run=book.files[project];
-          run.errors++;save();message(e.message,true);return;
-        }
-        if(token!==serial)return;
-        if(project!==currentKey()||src!==editor.value)throw Error('Le fichier a changé. Relance la vérification.');
-        if(!C.finish(run,Date.now(),proof))throw Error('Temps écoulé. Ajoute 5 minutes et réessaie.');
-        if(complete()&&!book.awards[run.id])book.awards[run.id]=new Date().toISOString().slice(0,10);
-        save();screen='step';
-        if(!complete())message('✓ '+C.steps[i][0]+' · '+proof);
-      }catch(e){
-        if(token===serial){
-          book=JSON.parse(snap);run=book.files[project];
-          message(e.name==='QuotaExceededError'?'Stockage plein. Télécharge ton code avant de quitter.':e.message,true);
-        }
-      }finally{
-        if(token===serial){busy=false;refresh()}
-      }
+        if(id==='timer')modify(p=>C.toggle(p.plan[p.index],now));
+        else if(id==='done'){
+          let done;modify(p=>{done=C.advance(p,now)});
+          screen=done?'release':'work';info=done?'Étapes terminées. Garde une trace de ton travail.':'Étape enregistrée.';
+        }else if(id==='reopen')modify(p=>{p.plan[p.index].done=false});
+        else if(id.startsWith('step:')){
+          modify(p=>C.select(p,Number(id.slice(5)),now));screen='work';
+        }else if(id==='plan'||id==='devops'){screen='plan';page=id==='devops'?6:0}
+        else if(id==='history'){screen=id;page=project.versions.length-1}
+        else if(id==='older'||id==='newer')page+=id==='older'?-1:1;
+        else if(id==='test'){host.persist();await test(token)}
+        else if(id==='snapshot'){
+          safe();
+          if(project.expected.trim()&&P.html(project.path)&&!validTest())await test(token);
+          if(token!==request)return;
+          safe();
+          const tested=!!validTest();
+          if(project.expected.trim()&&P.html(project.path)&&!tested)throw Error('Relance le test avant de créer cette version.');
+          modify(p=>C.release(p,Date.now(),tested));
+          checked=null;screen='work';
+          info='Version '+project.versions.length+' enregistrée.'+(project.versions.at(-1).verified?' +25 XP Software':'');
+        }else if(id==='versionFile')download('v'+(page+1)+'-'+project.path,project.versions[page].code);
+        else if(id==='versionPreview'){const inDesk=lens,code=project.versions[page].code;close();host.stage(code,inDesk);return}
+        else if(id==='journal')download('progression.txt',report());
+        else if(['work','release','tests','settings','notes'].includes(id))screen=id;
+      }catch(e){if(token===request)error=e.message}
+      if(token===request)refresh();
     }
-    function render(parent,lens){
-      function el(p,tag,cls,txt=''){
-        const node=document.createElement(tag);node.className=cls;node.textContent=txt;p.append(node);return node;
-      }
-      const root=el(parent,'section','job'+(lens?' jobVR':''));
-      function btn(p,id,label,cls=''){
-        const b=el(p,'button',cls,label);b.type='button';
-        if(lens){b.dataset.action='job:'+id;b.tabIndex=-1}
+    const fields=new Map();
+    function render(parent,vr){
+      const root=element(parent,'section','','job'+(vr?' jobVR':''));
+      const say=(s,c='jobText')=>element(root,'p',s,c);
+      const row=()=>element(root,'div','','jobRow');
+      const main=vr?'dMint':'primary';
+      function btn(parent,id,label,cls=''){
+        const b=element(parent,'button',label,cls);b.type='button';
+        if(vr){b.dataset.action='job:'+id;b.tabIndex=-1}
         else b.onclick=()=>act(id);
         return b;
       }
-      const row=()=>el(root,'div','jobRow');
-      const say=(s,cls='jobText')=>el(root,'p',cls,s);
-      const main=lens?'dMint':'primary';
-      if(!active||stale){
-        say(feedback||'Le stockage local est indisponible. Vérifie les réglages du navigateur puis rouvre la mission.','jobError');return;
-      }
-      const i=index(),now=Date.now(),end=complete(),running=C.running(run,now);
-      const header=row();
-      el(header,'strong','jobRole',end?'Bilan Kaizen':C.role(i));
-      if(!end){
-        const time=el(header,'b','jobTime',clock());time.dataset.jobClock='';
-        time.setAttribute('role','timer');
-      }else el(header,'strong','jobTime',C.collection(book).total+' XP');
-      const rail=el(root,'div','jobRail');
-      C.steps.forEach(([name],n)=>{el(rail,'span',n<i?'done':n===i?'current':'').title=name});
-      if(busy){say('Vérification en cours…');return}
-      if(screen.startsWith('plan')){
-        const part=screen==='plan'?0:6;
-        if(!lens||!part)say(title()+' · '+host.state().p.name,'jobTitle');
-        for(const [n,[name,min]] of C.steps.entries()){
-          if(lens&&(n<part||n>=part+6))continue;
-          const line=row();line.classList.add('jobPlan');
-          el(line,'span',n===i?'jobRole':'',(n<i?'✓ ':n+1+'. ')+name);
-          el(line,'span','',n<i?C.clock(run.log[n].used):(min+(run.extra.includes(n)?5:0))+' min');
+      function field(label,k,value,hint='',max=900,area=false){
+        if(vr){
+          fields.set(k,{field:k,value:String(value),max,label});
+          btn(root,'field:'+k,label+' · '+(String(value).trim()||'Écrire'),'jobField');
+          return;
         }
-        if(!lens&&run.id==='zoom'&&book.levelOne){
-          const old=row();btn(old,'oldFile','HTML du niveau 1');btn(old,'oldReport','Bilan du niveau 1');
+        const wrap=element(root,'label',label,'jobLabel');
+        const el=element(wrap,area?'textarea':'input');
+        el.value=value;el.placeholder=hint;el.maxLength=max;el.name=k;
+        if(k==='minutes'){el.type='number';el.min='1';el.max='720';el.onchange=()=>{input(k,el.value);tick()}}
+        else el.oninput=()=>input(k,el.value);
+        if(area)el.rows=3;
+      }
+      if(busy){say('Test du rendu sur téléphone et ordinateur…');return}
+      if(!vr){
+        const n=say(error,'jobError');n.id='planNotice';n.hidden=!error;
+      }else if(error)say(error,'jobError');
+      if(info)say(info,'jobSuccess');
+      if(screen==='new'){
+        say(form.copy?'Créer un projet à partir de ce fichier':'Que veux-tu construire ?','jobTitle');
+        field('Nom du projet','name',form.name,'Ex. Mon carnet de culture',64);
+        field('Objectif','goal',form.goal,'Ce que je veux pouvoir faire avec mon application',350,true);
+        field('Fichier de départ','path',form.path,'index.html',100);
+        if(!vr)say(form.copy?'Une copie locale du code sera créée. Le fichier d’origine reste intact.':'Un fichier HTML inclut une structure de départ et un aperçu. Tout autre fichier commence vide.','jobSub');
+        btn(root,'create','Créer mon projet →',main);
+        return;
+      }
+      const p=project;if(!p)return;
+      const s=step(),i=p.index,n=p.plan.filter(x=>x.done).length,html=P.html(p.path);
+      if(screen==='plan'){
+        const r=row();element(r,'strong','Plan de la version '+(p.versions.length+1),'jobRole');btn(r,'work','Retour');
+        C.steps.forEach(([title],j)=>{
+          if(vr&&(j<page||j>=page+6))return;
+          if(!vr&&(j===0||j===6))say(C.role(j),'jobSub');
+          const b=btn(root,'step:'+j,(p.plan[j].done?'✓ ':j+1+'. ')+title,'wsStep'+(i===j?' dAccent':''));
+          element(b,'span',p.plan[j].minutes+' min');
+        });
+        if(vr)btn(root,page?'plan':'devops',page?'‹ Software':'DevOps ›',main);
+        return;
+      }
+      if(screen==='settings'){
+        say('Réglages du projet','jobTitle');
+        field('Nom','name',p.name,'Nom',64);field('Objectif général','goal',p.goal,'But du projet',350,true);
+        field('Priorité de cette version','focus',p.focus,'Première amélioration',350,true);
+        if(!vr&&p.source){
+          const a=element(root,'a','Source GitHub ↗');
+          if(/^https:\/\/github\.com\//.test(p.source)){a.href=p.source;a.target='_blank';a.rel='noopener noreferrer'}
         }
-        const nav=row();btn(nav,'step','Retour',main);
-        if(lens)btn(nav,part?'plan':'plan2',part?'‹ Software':'DevOps ›');
+        btn(root,'work','Retour au projet',main);return;
+      }
+      if(screen==='notes'){
+        say(C.steps[i][0],'jobTitle');say(C.steps[i][2]);
+        field('Notes','note',s.note,'',1600,true);field('Minutes','minutes',s.minutes,'',3);
+        const r=row();btn(r,'settings','Objectif');btn(r,'work','Retour',main);return;
+      }
+      if(screen==='tests'){
+        say('Contrôle du rendu','jobTitle');
+        say('Vérifie le chargement à 360 et 1 024 px et les erreurs JavaScript au démarrage.');
+        field('Texte attendu à l’écran','expected',p.expected,'Facultatif · un texte visible au chargement',150);
+        if(!vr)say('Le test porte sur le fichier HTML autonome. Pour gagner 25 XP Software, enregistre une version modifiée et inédite qui affiche le texte demandé.','jobSub');
+        const r=row();btn(r,'work','Retour');btn(r,'preview','Aperçu');btn(r,'test','Tester',main);return;
+      }
+      if(screen==='release'){
+        say('Enregistrer la version '+(p.versions.length+1),'jobTitle');
+        if(!vr)say('Une copie du fichier et tes notes resteront dans cet historique local. Aucun envoi sur GitHub.','jobSub');
+        field('Ce que j’ai réalisé','outcome',p.outcome,'Fonctionnalité ou correction apportée',600,true);
+        field('Ce que j’ai appris','learned',p.learned,'Une technique à réutiliser',600);
+        field('Prochaine amélioration','next',p.next,'Priorité de la version suivante',350);
+        if(html&&!vr)say(p.expected.trim()?'Texte à vérifier avant enregistrement · '+p.expected:'Tu peux ajouter un contrôle dans Tests.','jobSub');
+        const r=row();btn(r,'work','Retour');if(html)btn(r,'tests','Tests');btn(r,'snapshot','Enregistrer',main);
         return;
       }
-      if(screen==='confirm'){
-        say('Revenir à l’étape 4 ?','jobTitle');
-        say('Le code est conservé. Tu devras valider à nouveau les étapes à partir des tests.');
-        const nav=row();btn(nav,'step','Annuler');btn(nav,'repeat','Revenir aux tests',main);return;
+      if(screen==='history'){
+        const v=p.versions[page],r=row();
+        element(r,'strong',v?'Version '+(page+1)+' / '+p.versions.length:'Historique','jobRole');
+        btn(r,'work','Retour');
+        if(!v)say('Enregistre une version pour conserver ton fichier, tes notes et ce que tu as appris.');
+        else{
+          say(C.date(v.when)+' · '+C.clock(v.spent)+(v.verified?' · +25 XP':'')+(v.tested?' · Rendu vérifié':''),'jobSub');
+          say(v.outcome,'jobGoal');if(v.learned)say('Acquis · '+v.learned);
+          if(v.next)say('Suite · '+v.next);
+          const nav=row();if(page>0)btn(nav,'older','‹ Précédente');
+          if(html)btn(nav,'versionPreview','Aperçu');
+          if(!vr)btn(nav,'versionFile','Télécharger');
+          if(page<p.versions.length-1)btn(nav,'newer','Suivante ›');
+        }
+        if(!vr)btn(root,'journal','Exporter mon journal de progression');return;
       }
-      if(screen==='help'&&!end){
-        say('Conseil · '+C.steps[i][0],'jobTitle');
-        say(task()[questions[i]]?.[3]||(i<6?task().hint:'Dès la création de la version, les vérifications portent sur la copie figée. Pour changer son contenu, reprends les tests.'));
-        const nav=row();btn(nav,'step','Retour',main);
-        if(i>=4)btn(nav,'again','Repartir des tests');
-        return;
+      const head=row();
+      element(head,'strong','v'+(p.versions.length+1)+' · '+C.role(i),'jobRole');
+      btn(head,'plan','Plan · '+n+'/'+C.steps.length);
+      const rail=element(root,'div','','jobRail');
+      p.plan.forEach((x,j)=>element(rail,'span','',x.done?'done':i===j?'current':''));
+      say(p.focus||p.goal,'jobGoal');
+      const line=row();element(line,'strong',C.steps[i][0],'jobTitle');
+      const time=element(line,'b',C.clock(C.left(s,Date.now())),'jobTime');time.dataset.jobClock='';time.setAttribute('role','timer');
+      if(!vr){
+        say(C.steps[i][2],'jobSub');
+        field('Notes de cette étape','note',s.note,'Décisions, tâches et prochaine action…',1600,true);
       }
-      if(end){
-        const [name,ref]=C.medals[run.id];
-        say('🏆 '+name+' · '+ref,'jobTitle');
-        say(title()+' · 11/11 · '+C.clock(run.log.reduce((sum,x)=>sum+x.used,0))+' · 100 XP locaux par défi unique.');
-        say(advice(),'jobSuccess');
-        if(failed)say(feedback,'jobError');
-        const tools=row();btn(tools,'stage','Aperçu local');btn(tools,'plan','Parcours');
-        if(!lens){btn(tools,'file','Fichier HTML');btn(tools,'report','Bilan .txt')}
-        if(run.id==='toggle')btn(root,'next','Niveau 2 · Limiter le zoom →',main);
-        return;
-      }
-      const q=task()[questions[i]];
-      say((i+1)+'/11 · '+C.steps[i][0],'jobTitle');
-      if(!lens||!run.clock&&i===0)say((run.id==='zoom'?'Niv. 2 · ':'')+task().goal,'jobGoal');
-      if(!lens&&i===0&&!run.clock){
-        say('6 étapes Software · 1 h 30 + 5 étapes DevOps · 1 h. Chaque chrono démarre à ta demande.','jobSub');
-      }
-      if(feedback&&(!lens||failed||!run.clock))say(feedback,failed?'jobError':'jobSuccess');
-      if(running){
-        if(q){
-          say(q[0]);
-          const choices=el(root,'div','jobChoices');
-          q[1].forEach((label,k)=>btn(choices,'answer'+k,label));
-        }else{
-          say(i===2?task().code:i===3?task().tests:prompts[i]);
-          if(i===2){
-            const tools=row();task().targets.forEach((t,k)=>btn(tools,'seek'+k,'⌕ '+t));
+      const actions=row();
+      if(!vr){
+        const label=element(actions,'label','Durée (min)','wsMinutes'),mins=element(label,'input');
+        mins.type='number';mins.min='1';mins.max='720';mins.value=s.minutes;mins.name='minutes';
+        mins.onchange=()=>{
+          input('minutes',mins.value);
+          if(!error){
+            const t=body.querySelector('[data-plan-timer]');
+            if(t)t.textContent=!C.left(step(),Date.now())?'+ 5 min':step().spent?'Reprendre':'Démarrer';
+            tick();
           }
-          if(run.version&&i>=7)say('SHA-256 · '+run.version.slice(0,12),'jobSub');
-          btn(root,'check',commands[i],main);
-        }
-      }else{
-        if(i>0)say(q?.[0]||(i===2?task().code:i===3?task().tests:prompts[i]));
-        if(!run.clock&&run.extra.includes(i))say('Kaizen · 5 min ajoutées après le premier niveau.','jobSub');
-        const label=!run.clock?'Démarrer · '+C.budget(run)/60000+' min':C.remaining(run,now)?'Reprendre':'+ 5 min';
-        btn(root,'timer',label,main);
-      }
-      const tools=row();
-      if(running)btn(tools,'timer','Pause');
-      btn(tools,'plan','Parcours');
-      if(run.clock||i>=4)btn(tools,'help','Aide');
-      if(i<=6)btn(tools,'code','Code');
-      if(i===10)btn(tools,'stage','Aperçu local');
-      if(!lens&&i>=8)btn(tools,'file','Fichier HTML');
-      if(!lens&&i===0&&!run.clock)say('Progression sur cet appareil · 100 XP Software par défi validé. Aucun envoi automatique.','jobSub');
+        };
+      }else btn(actions,'notes','Notes · durée');
+      btn(actions,'timer',!C.left(s,Date.now())?'+ 5 min':s.since!==null?'Pause':s.spent?'Reprendre':'Démarrer','dAccent').dataset.planTimer='';
+      btn(actions,s.done?'reopen':'done',s.done?'Rouvrir':'Étape finie',main);
+      const tools=row();btn(tools,'code','Code');
+      if(html){btn(tools,'preview','Aperçu');btn(tools,'tests','Tests')}
+      const nav=row();if(!vr)btn(nav,'settings','Objectif');
+      btn(nav,'history','Historique');btn(nav,'release','Nouvelle version','wsRelease');
+      if(!vr)say('Sauvegarde locale · choisis librement une étape dans Plan.','jobSub');
     }
-    function changed(){
-      serial++;busy=false;screen='step';message('');close();load();lastTick='';tick();
-    }
-    window.addEventListener('storage',e=>{
-      if(!e.key||e.key===key||e.key==='sb-wuhbalxjpcfemsxdnggp-auth-token'){
-        if(!busy){load();message('Progression actualisée.');screen='step';refresh()}
+    function dispatch(id){
+      if(id.startsWith('field:')){
+        editing={...fields.get(id.slice(6))};error='';redraw();return;
       }
-    });
-    $('missionHome').onclick=$('missionBar').onclick=()=>show();
+      return act(id);
+    }
+    $('missionHome').onclick=()=>show(false,()=>{},true);
+    $('missionBar').onclick=()=>show();
     $('missionClose').onclick=close;
     $('missionVR').onclick=()=>{close();host.headset()};
-    setInterval(tick,500);changed();
-    return {show,close,changed,render,act,available,tick,
-      label:()=>!active||!run.clock?'Mission':clock(),
-      status:()=>active?(complete()?'Bilan · Software':timeLabel()+' · '+title()):'Missions'};
+    window.addEventListener('storage',()=>{if(!host.state())home()});
+    setInterval(tick,500);home();
+    return {show,close,changed,render,act:dispatch,projects,openExisting,saveCode,editKey,
+      get editing(){return editing},label:caption,
+      status:()=>error||editing?.label||(screen==='new'?'Nouveau projet':project?.name||'Mes projets')};
   }
   return {mount};
 })();

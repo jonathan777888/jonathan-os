@@ -27,6 +27,7 @@ module.exports=function smoke(lab){
     if(finished)return;
     finished=true;clearTimeout(timer);server.close();server.closeAllConnections();
     console.log('Desk browser check:',message);
+    if(!started&&!ok)console.warn('::warning::Project browser test unavailable. Node checks ran separately.');
     if(started&&!ok)process.exitCode=1;
     browser?.kill();
   }

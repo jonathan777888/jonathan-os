@@ -29,7 +29,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     if(!active()||!['kaizen','bible','account'].includes(what))return;
     const name=what==='account'?'la connexion à Synapse Cloud':what==='kaizen'?'Kaizen':'Bible Canvas';
     if(!window.confirm('Ouvrir '+name+' dans Synapse en quittant la vue du casque ?'))return;
-    persist();location.assign('./index.html?v=26#'+(what==='account'?'synapse-compte-vr':what==='bible'?'synapse-bible':'kaizen'));
+    persist();location.assign('./index.html?v=28#'+(what==='account'?'synapse-compte-vr':what==='bible'?'synapse-bible':'kaizen'));
   }
   function create(){
     const f=frame=make(root,'iframe','mNative');
@@ -45,7 +45,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       else child.pause();
       return {
         label,notice,identify:SynapseMapCore.identify,key,outside,
-        projects:()=>action('projects'),missions:()=>action('missionTimer'),
+        projects:()=>action('projects'),
         width:()=>slot()?.getBoundingClientRect().width||320,
         touch:block,
         blocked,
@@ -57,7 +57,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       };
     };
     // Fixed same-origin URL, never supplied by a project or an imported file.
-    f.src='./index.html?v=26#synapse';
+    f.src='./index.html?v=28#synapse';
     timer=setTimeout(()=>{if(f===frame&&!app)problem('Impossible de charger Synapse. Vérifie la connexion.')},18000);
   }
   function place(){

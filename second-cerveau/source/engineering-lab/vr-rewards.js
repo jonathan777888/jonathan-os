@@ -90,7 +90,7 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   el('div',card.title+' · '+card.date,active,'sv-award-caption');paint();
  }
  function withLocal(cloud){
-  const local=MissionCore.summary();
+  const local=ProjectCore.summary();
   return {cards:[...local.cards,...cloud.cards],total:local.total+cloud.total};
  }
  async function open(){
@@ -100,7 +100,7 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   active.setAttribute('aria-label','Trophées Software');
   panel.replaceChildren(active);panel.hidden=false;
   session=academyRewardSession();
-  collection=MissionCore.summary();
+  collection=ProjectCore.summary();
   if(!session&&collection.cards.length)return list();
   if(!session)return info('Connecte-toi à Synapse Cloud pour voir tes trophées, tes versets et tes XP.',true);
   heading('🏆 Trophées Software');

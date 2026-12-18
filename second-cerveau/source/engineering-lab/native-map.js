@@ -399,7 +399,7 @@ function synVrInstall(){
   el.addEventListener('click',e=>{
    const a=e.target.closest('a');
    if(a?.hasAttribute('data-syn-lab')||a?.getAttribute('href')?.startsWith('./mes-projets')){
-    e.stopImmediatePropagation();e.preventDefault();if(a.hasAttribute('data-desk-mission'))bridge.missions();else bridge.projects();return;
+    e.stopImmediatePropagation();e.preventDefault();bridge.projects();return;
    }
    const b=e.target.closest('button');
    if(b?.textContent.trim()==='Mes projets'){e.stopImmediatePropagation();e.preventDefault();close();bridge.projects();return}

@@ -1,72 +1,102 @@
 'use strict';
-// Shared by the editor, headset and Software bubble. Never write Academy
-// scores, cloud credentials, travel points or personal map nodes.
-const MissionCore=(()=>{
+// Standalone project records are independent of map coordinates and Academy grades.
+const ProjectCore=(()=>{
   const steps=[
-    ['Besoins',10],['Architecture',15],['Développement',30],
-    ['Tests et débogage',20],['Revue de code',10],['Documentation',5],
-    ['Gestion de versions',10],['Build',10],['Intégration continue',15],
-    ['Déploiement local',15],['Surveillance',10]
+    ['Besoins',10,'Qui va utiliser ton projet et quel problème veux-tu résoudre ?'],
+    ['Architecture',15,'Quels composants et quelles données te faut-il ?'],
+    ['Développement',30,'Quelle petite fonctionnalité peux-tu rendre utilisable maintenant ?'],
+    ['Tests et débogage',20,'Quel résultat attends-tu ? Note aussi les cas où ça ne marche pas.'],
+    ['Revue de code',10,'Quelle partie du code peux-tu simplifier ou sécuriser ?'],
+    ['Documentation',5,'Comment lancer, utiliser et modifier cette version ?'],
+    ['Gestion de versions',10,'Note les changements et la référence du commit, si tu en as un.'],
+    ['Build',10,'Quel fichier ou paquet as-tu construit ? Note la commande utilisée.'],
+    ['Intégration continue',15,'Quels contrôles automatiser à chaque changement ?'],
+    ['Déploiement',15,'Où as-tu installé cette version ? Note son adresse et le plan de retour.'],
+    ['Surveillance',10,'Quel retour utilisateur ou quelle erreur guidera ta prochaine amélioration ?']
   ];
-  const medals={
-    toggle:['Souci du détail','Luc 16:10','Traduire le bouton VR'],
-    zoom:['Discernement','Proverbes 14:15','Limiter le zoom'],
-    access:['Prévenance','Philippiens 2:4','Faciliter la navigation']
-  };
   const role=i=>i<6?'Software Engineering':'DevOps Engineering';
-  function scope(){
+  function account(){
     const auth=JSON.parse(localStorage.getItem('sb-wuhbalxjpcfemsxdnggp-auth-token'));
     const id=auth?.user?.id;
-    return 'synapse-software-desk-v1:'+(typeof id==='string'&&id&&!auth.user.is_anonymous?id:'local');
+    return typeof id==='string'&&id&&!auth.user.is_anonymous?id:'local';
   }
-  function collection(book){
-    const cards=[];
-    for(const [id,[name,ref,title]] of Object.entries(medals)){
-      const date=book?.awards?.[id];
-      if(typeof date!=='string'||!/^\d{4}-\d\d-\d\d$/.test(date))continue;
-      cards.push({name,title:title+' · Bureau local',ref,date:date.split('-').reverse().join('/'),xp:100});
+  const scope=()=>'synapse-workspaces-v1:'+encodeURIComponent(account())+':';
+  function records(){
+    const prefix=scope(),items=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k?.startsWith(prefix))continue;
+      try{
+        const p=JSON.parse(localStorage.getItem(k));
+        if(k===prefix+p.id&&typeof p.name==='string'&&typeof p.code==='string'&&
+          Array.isArray(p.versions)&&p.plan?.length===steps.length&&steps[p.index])items.push(p);
+      }catch{/* Leave an unreadable record untouched. */}
     }
-    return {cards,total:cards.length*100};
+    return items.sort((a,b)=>b.updated-a.updated);
   }
-  function summary(){
-    try{return collection(JSON.parse(localStorage.getItem(scope())))}
-    catch{return collection(null)}
-  }
-  function fresh(id,extra=[]){
-    return {id,log:[],extra,clock:null,errors:0,version:'',bundle:'',live:''};
-  }
-  const budget=r=>(steps[r.log.length][1]+(r.extra.includes(r.log.length)?5:0))*60000;
-  function remaining(r,now){
-    if(r.log.length===steps.length)return 0;
-    const c=r.clock;
-    if(!c)return budget(r);
-    return Math.max(0,c.end===null?c.left:c.end-now);
-  }
-  function toggle(r,now){
-    const left=remaining(r,now);
-    if(!r.clock)r.clock={end:now+left,limit:left};
-    else if(!left){
-      r.clock.limit+=300000;
-      r.clock.end=now+300000;
-    }else if(r.clock.end===null)r.clock.end=now+left;
-    else Object.assign(r.clock,{end:null,left});
-  }
-  const running=(r,now)=>!!r.clock&&r.clock.end!==null&&remaining(r,now)>0;
-  function finish(r,now,evidence){
-    if(!running(r,now))return false;
-    const used=r.clock.limit-remaining(r,now);
-    r.log.push({used:Math.max(0,used),errors:r.errors,evidence});
-    r.clock=null;r.errors=0;
-    return true;
-  }
-  function adapt(r){
-    // Give another five minutes on the next, harder cycle where needed.
-    return r.log.flatMap(({used,errors},i)=>errors>0||used>=steps[i][1]*54000?[i]:[]);
-  }
-  function clock(ms){
+  const clock=ms=>{
     const sec=Math.max(0,Math.ceil(ms/1000));
     return [Math.floor(sec/60),sec%60].map(v=>String(v).padStart(2,'0')).join(':');
+  };
+  const plan=old=>steps.map(([,min],i)=>({minutes:old?.[i].minutes||min,done:false,note:'',spent:0,since:null}));
+  function create({id,name,goal,path,code,source=''}){
+    return {id,name:name.trim(),goal:goal.trim(),path,code,source,focus:goal.trim(),plan:plan(),index:0,
+      outcome:'',learned:'',next:'',expected:'',versions:[],updated:Date.now(),revision:0};
   }
-  return {steps,role,medals,scope,collection,summary,fresh,budget,remaining,toggle,running,finish,adapt,clock};
+  const elapsed=(s,now)=>s.spent+(s.since===null?0:Math.max(0,Math.min(s.minutes*60000-s.spent,now-s.since)));
+  const left=(s,now)=>Math.max(0,s.minutes*60000-elapsed(s,now));
+  function pause(s,now){s.spent=elapsed(s,now);s.since=null}
+  function toggle(s,now){
+    if(!left(s,now)){pause(s,now);s.minutes+=5}
+    if(s.since!==null)pause(s,now);else s.since=now;
+  }
+  function select(p,i,now){
+    if(!Number.isInteger(i)||!steps[i])throw Error('Étape inconnue.');
+    pause(p.plan[p.index],now);p.index=i;
+  }
+  function advance(p,now){
+    const i=p.index;
+    p.plan[i].done=true;
+    const next=p.plan.findIndex((s,j)=>j>i&&!s.done);
+    const remaining=next<0?p.plan.findIndex(s=>!s.done):next;
+    select(p,remaining<0?i:remaining,now);
+    return remaining<0;
+  }
+  function release(p,now,tested){
+    if(!p.outcome.trim())throw Error('Décris ce que tu as réalisé pour garder une trace de cette version.');
+    if(!p.code.trim())throw Error('Ajoute du contenu au fichier avant de créer une version.');
+    pause(p.plan[p.index],now);
+    const {code,outcome,learned,next,focus,expected}=p;
+    const verified=!!(tested&&expected.trim()&&code!==p.initial&&
+      !p.versions.some(v=>v.code===code)&&p.modified);
+    p.versions.push({code,outcome,learned,next,focus,expected,verified,tested,when:now,
+      steps:p.plan,spent:p.plan.reduce((n,s)=>n+s.spent,0)});
+    p.focus=next.trim();p.index=0;p.plan=plan(p.plan);
+    p.outcome=p.learned=p.next=p.expected='';p.modified=false;
+  }
+  const date=ms=>new Date(ms).toLocaleDateString('fr-FR');
+  function summarize(items,legacy){
+    const cards=[];
+    const old={toggle:['Souci du détail','Luc 16:10'],zoom:['Discernement','Proverbes 14:15'],access:['Prévenance','Philippiens 2:4']};
+    for(const [key,[name,ref]] of Object.entries(old)){
+      const d=legacy?.awards?.[key];
+      if(typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d))cards.push({name,ref,title:'Historique du Bureau',date:d.split('-').reverse().join('/'),xp:100});
+    }
+    let versions=0,verified=0;
+    for(const p of items){
+      versions+=p.versions.length;
+      for(const [i,v] of p.versions.entries()){
+        if(!v.verified)continue;
+        verified++;
+        cards.push({name:'Amélioration vérifiée',ref:'Proverbes 21:5',title:p.name+' · v'+(i+1),date:date(v.when),xp:25});
+      }
+    }
+    return {projects:items.length,versions,verified,cards,total:cards.reduce((a,c)=>a+c.xp,0)};
+  }
+  function summary(){
+    try{return summarize(records(),JSON.parse(localStorage.getItem('synapse-software-desk-v1:'+account())))}
+    catch{return summarize([],null)}
+  }
+  return {steps,role,scope,records,clock,create,elapsed,left,pause,toggle,select,advance,release,date,summarize,summary};
 })();
-if(typeof module!=='undefined')module.exports=MissionCore;
+if(typeof module!=='undefined')module.exports=ProjectCore;

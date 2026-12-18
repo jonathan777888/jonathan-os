@@ -16,7 +16,15 @@
 <main id="home">
   <header><a class="return" href="./index.html#synapse-lab"><i data-icon="left"></i> Ma bulle</a>
   <button id="openMap" class="bare brand"><i data-icon="orbit"></i> Ma carte VR</button></header>
-  <h1>Mes projets</h1>
+  <div class="wsTitle"><h1>Mes projets</h1><button id="deskHome"><i data-icon="headset"></i> Bureau VR</button></div>
+  <div class="wsCreate">
+    <button id="missionHome" class="primary"><i data-icon="plus"></i> Nouveau projet</button>
+    <button id="add"><i data-icon="folder"></i> Lier ou importer</button>
+  </div>
+  <p id="workspaceSummary"></p>
+  <section id="workspaces" aria-label="Mes projets en cours"></section>
+  <p class="wsQuiet">Sur cet appareil · télécharge tes fichiers pour les conserver ailleurs.</p>
+  <h2 class="wsSection">Autres projets</h2>
   <section id="hero" aria-label="Synapse VR 2D">
     <svg class="art" role="img" aria-label="La carte de Synapse entre les deux lentilles d’un casque VR" viewBox="0 0 570 180" fill="none">
       <defs>
@@ -42,17 +50,12 @@
       <p class="fileline"><i data-icon="file"></i> second-cerveau/vr-2d/index.html</p>
       <div class="deskStart">
         <button id="openVR" class="primary">Ouvrir le projet <i data-icon="right"></i></button>
-        <button id="deskHome"><i data-icon="headset"></i> Bureau VR</button>
+
       </div>
     </div>
   </section>
-  <button id="missionHome">
-    <i class="jobBadge" data-icon="timer"></i>
-    <span><strong>Missions Software &amp; DevOps</strong><small id="missionHomeStatus">Synapse VR 2D · 11 étapes</small></span>
-    <i class="jobArrow" data-icon="right"></i>
-  </button>
   <section id="projects" aria-label="Autres projets"></section>
-  <button class="wide linkProject" id="add"><i data-icon="plus"></i> Lier un projet</button>
+
   <p id="notice" role="status"></p>
 </main>
 
@@ -60,7 +63,7 @@
   <header>
     <button class="bare" id="back" aria-label="Retour à mes projets"><i data-icon="left"></i></button>
     <div class="grow"><strong id="name"></strong><small id="source"></small></div>
-    <button id="missionBar" aria-label="Missions chronométrées">Mission</button>
+    <button id="missionBar" aria-label="Suivi du projet">Suivi</button>
     <button class="bare" id="deskFile" aria-label="Bureau VR"><i data-icon="headset"></i> VR</button>
     <button class="bare" id="more" aria-label="Options du fichier"><i data-icon="more"></i></button>
   </header>
@@ -101,9 +104,9 @@
   <header>
     <strong id="missionHeading">Software &amp; DevOps</strong>
     <button id="missionVR" class="bare" aria-label="Continuer dans le Bureau VR"><i data-icon="headset"></i> VR</button>
-    <button id="missionClose" class="bare" aria-label="Retour à l’éditeur"><i data-icon="x"></i></button>
+    <button id="missionClose" class="bare" aria-label="Fermer le suivi"><i data-icon="x"></i></button>
   </header>
-  <div id="missionBody" aria-live="polite"></div>
+  <div id="missionBody"></div>
 </dialog>
 <dialog id="panel" aria-labelledby="heading">
   <div class="row"><h2 id="heading"></h2><button class="bare" id="close" aria-label="Fermer"><i data-icon="x"></i></button></div>
