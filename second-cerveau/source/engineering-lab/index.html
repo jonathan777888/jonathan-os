@@ -7,7 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-src 'self'; connect-src https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Mes projets · Synapse</title>
-<style>/* LAB_STYLE */</style>
+<style>/* LAB_STYLE */
+/* LAB_DESK_STYLE */</style>
 </head>
 <body>
 <main id="home">
@@ -37,7 +38,10 @@
     </svg>
     <div class="pad"><div class="row"><h2>Synapse VR 2D</h2><a id="origin" target="_blank" rel="noopener noreferrer">GitHub <i data-icon="out"></i></a></div>
       <p class="fileline"><i data-icon="file"></i> second-cerveau/vr-2d/index.html</p>
-      <button id="openVR" class="primary wide">Ouvrir le projet <i data-icon="right"></i></button>
+      <div class="deskStart">
+        <button id="openVR" class="primary">Ouvrir le projet <i data-icon="right"></i></button>
+        <button id="deskHome"><i data-icon="headset"></i> Bureau VR</button>
+      </div>
     </div>
   </section>
   <section id="projects" aria-label="Autres projets"></section>
@@ -49,6 +53,7 @@
   <header>
     <button class="bare" id="back" aria-label="Retour à mes projets"><i data-icon="left"></i></button>
     <div class="grow"><strong id="name"></strong><small id="source"></small></div>
+    <button class="bare" id="deskFile" aria-label="Bureau VR"><i data-icon="headset"></i> VR</button>
     <button class="bare" id="more" aria-label="Options du fichier"><i data-icon="more"></i></button>
   </header>
   <div class="row strip">
@@ -89,9 +94,34 @@
   <div id="body"></div><p role="status" id="note" hidden></p>
 </dialog>
 <input type="file" id="local" hidden>
+<dialog id="deskSetup" aria-labelledby="deskTitle">
+  <div class="row"><h2 id="deskTitle">Bureau VR</h2><button id="deskCancel" class="bare" aria-label="Fermer la préparation"><i data-icon="x"></i></button></div>
+  <div class="setupBody">
+    <p id="deskTarget"></p>
+    <p>Tourne le téléphone à l’horizontale. Entre dans le bureau, puis mets le casque et regarde droit devant toi.</p>
+    <div id="controlModes">
+      <button id="aimMode" aria-pressed="true">Visée par la tête</button>
+      <button id="padMode" aria-pressed="false">Manette ou toucher</button>
+    </div>
+    <p id="modeHelp">Garde le viseur sur une touche pendant 1,2 seconde. Déplace-le pour valider à nouveau.</p>
+    <button id="prepareVoice"><i data-icon="mic"></i><span id="testVoiceLabel">Tester le micro</span></button>
+    <small id="voiceHelp">Facultatif. Le navigateur peut transmettre ta voix à son service vocal. Une commande à la fois.</small>
+    <p id="setupStatus" role="status" hidden></p>
+    <button id="enterDesk" class="primary wide"><i data-icon="headset"></i> Entrer dans le bureau</button>
+  </div>
+</dialog>
+<section id="desk" aria-label="Bureau VR" hidden>
+  <div id="eyeL" class="deskEye" aria-label="Vue gauche"></div>
+  <div id="eyeR" class="deskEye" aria-hidden="true"></div>
+  <div id="rotateDesk"><i data-icon="headset"></i> Tourne ton téléphone à l’horizontale.
+    <button id="portraitExit">Quitter le bureau</button>
+  </div>
+</section>
 <script>const offlineSource=/* LAB_PROJECT */;</script>
 <script>/* LAB_ENGINE */</script>
 <script>/* LAB_VOICE */</script>
+<script>/* LAB_DESK_CORE */</script>
+<script>/* LAB_DESK */</script>
 <script>/* LAB_UI */</script>
 </body>
 </html>

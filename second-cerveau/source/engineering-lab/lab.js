@@ -2,6 +2,7 @@
 (()=>{
   const P=Projects,$=id=>document.getElementById(id),text=$('text'),panel=$('panel'),body=$('body');
   const paths={
+    headset:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4l-3-4h-2l-3 4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0m10 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     left:'M20 12H4m7-7-7 7 7 7',right:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',
     orbit:'M5 7a9 9 0 0 0 12 12M19 17A9 9 0 0 0 7 5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m14 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
     out:'M7 17 19 5M8 5h11v11',file:'M6 2h8l5 5v15H5V2h1m8 0v6h5M9 13h6m-6 4h4',
@@ -30,7 +31,8 @@
     const a=el('a',label,body,'button');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
   }
   function show(id,message=''){$(id).textContent=message;$(id).hidden=!message}
-  const msg=s=>show('msg',s),note=s=>show('note',s);
+  let desk;
+  const msg=s=>{show('msg',s);if(desk?.active)desk.notice(s)},note=s=>show('note',s);
   let request=null;
   function cancelRequest(){if(request){clearTimeout(request.timer);request.abort();request=null}}
   function dialog(title){
@@ -164,7 +166,7 @@
     text.value=base;text.setSelectionRange(0,0);
     undo=[];redo=[];unsaved=false;
     if(typeof draft?.text==='string'&&draft.text!==base){
-      if(draft.base===base||confirm('La source a changé depuis ton dernier brouillon. Reprendre ton brouillon ? Annuler ouvre la version source.')){
+      if(draft.base===base||(!desk?.active&&confirm('La source a changé depuis ton dernier brouillon. Reprendre ton brouillon ? Annuler ouvre la version source.'))){
         text.value=draft.text;text.setSelectionRange(draft.a||0,draft.b||0);
         msg(draft.base===base?'Brouillon repris sur cet appareil.':'Ton brouillon diffère de la source actuelle. Vérifie les changements avant de l’utiliser.');
       }else{
@@ -211,6 +213,7 @@
   }
   $('back').onclick=()=>{if(canLeave())home()};
   window.addEventListener('popstate',()=>{
+    if(desk?.active){desk.exit();return}
     if(current){if(canLeave())home();else history.pushState({},'','#fichier')}
     else if(location.hash==='#vr')open(P.vr);
   });
@@ -273,7 +276,7 @@
   function jump(pos){
     if(!pos){msg('Introuvable dans ce fichier.');return}
     if(!$('viewer').hidden)view(false);
-    text.focus({preventScroll:true});text.setSelectionRange(...pos);last=snapshot();scrollToCursor();msg('');
+    if(!desk?.active)text.focus({preventScroll:true});text.setSelectionRange(...pos);last=snapshot();scrollToCursor();msg('');
   }
   function search(s){
     if(!s)return;
@@ -465,6 +468,31 @@
     }catch{stopMic();msg('Micro indisponible. Utilise le clavier ou la dictée de ton appareil.')}
   }
   $('speak').onclick=listen;
+  // The split view owns only presentation and input. All edits share this
+  // editor, history and per-file draft. It cannot publish or write to disk.
+  desk=VRDesk.mount({
+    state:()=>current,projects:()=>[P.vr,...projects],editor:text,meta:()=>$('saved').textContent,
+    prepare(){stopMic();close();if(current){view(false);keyboard(false);persist()}},
+    safeSwitch(){
+      persist();
+      return !current||!unsaved||text.value===current.exported;
+    },
+    dirty:()=>unsaved,
+    restore(){if(current){persist();refresh();scrollToCursor()}},
+    fetch:async(p,signal)=>{
+      try{return {src:await P.source(p,signal),from:'GitHub'}}
+      catch(error){
+        if(signal.aborted)throw error;
+        const saved=read(draftKey(p));
+        if(saved&&typeof saved.base==='string')return {src:saved.base,from:'Hors ligne'};
+        if(isVR(p))return {src:offlineSource,from:'Copie intégrée · fd258b7'};
+        throw error;
+      }
+    },
+    isVR,edit,insert,jump,search,undo:()=>step(undo,redo),redo:()=>step(redo,undo),
+    persist,language:()=>lang
+  });
   list();
   if(location.hash==='#vr')open(P.vr);
+  if(location.hash==='#casque')desk.setup();
 })();
