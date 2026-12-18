@@ -5,7 +5,7 @@ const labDir=path.join(__dirname,'source','engineering-lab');
 const labSource=name=>fs.readFileSync(path.join(labDir,name),'utf8');
 require(path.join(labDir,'checks.cjs'));
 let labPage=labSource('index.html');
-for(const [slot,file] of Object.entries({STYLE:'lab.css',ENGINE:'engine.js',VOICE:'voice.js',UI:'lab.js'})){
+for(const [slot,file] of Object.entries({STYLE:'lab.css',DESK_STYLE:'desk.css',ENGINE:'engine.js',VOICE:'voice.js',DESK_CORE:'desk-core.js',DESK:'desk.js',UI:'lab.js'})){
  const body=labSource(file);
  if(file.endsWith('.js'))new vm.Script(body,{filename:file});
  assert.ok(!/<\/(script|style)/i.test(body),'Unexpected closing tag in '+file);
@@ -59,7 +59,9 @@ function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a
 const bridge="window.SynapseKaizenAcademy={progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
- fs.writeFileSync(path.join(base,'synapse-vr-2d.html'),vrSource);
+ // The distributed map links back to the workspace. The editable project stays byte-for-byte original.
+ const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
+ fs.writeFileSync(path.join(base,'synapse-vr-2d.html'),map);
  // Preserve old bookmarks.
  fs.writeFileSync(path.join(base,'synapse-vr-lab.html'),labPage);
  fs.copyFileSync(src,path.join(base,'kaizen-dashboard.js'));
