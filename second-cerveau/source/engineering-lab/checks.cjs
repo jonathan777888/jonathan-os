@@ -44,7 +44,7 @@ const graph=ctx.graphFrom({tree:{children:[{id:'p',title:'Projet',children:[{id:
 assert.deepEqual(Array.from(ctx.findRoute(graph,'centre','q')),['centre','p','q']);
 const page=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 assert.match(page,/sandbox="allow-scripts"/);
-assert.doesNotMatch(page,/allow-same-origin|mission|exercice|indice|trophée/i);
+assert.doesNotMatch(page,/allow-same-origin/i);
 console.log('Linked projects: verified VR source, graph, GitHub paths, editing, voice and preview.');
 // Headset navigation and input are independent of the DOM and of a physical viewer.
 const D=require('./desk-core.js');
@@ -145,3 +145,28 @@ assert.equal(demoRewards.cards[0].edition,'test');
 assert.equal(synRewardCollection([],()=>{throw Error('No award')}).total,0);
 assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'vr-rewards.js'),'utf8'),/\.innerHTML|localStorage|postMessage|insertAdjacentHTML/);
 console.log('Synapse VR: distinct rewards, XP and full verse rendering checked.');
+
+// Timed work is opt-in. A timer or a quiz alone cannot earn a medal.
+assert.match(page,/id="missionHome"/);
+assert.match(page,/id="missionBar"/);
+const Jobs=require('./mission-core.js');
+const session=Jobs.fresh('toggle');
+assert.deepEqual([Jobs.steps.slice(0,6),Jobs.steps.slice(6)].map(group=>group.reduce((s,e)=>s+e[1],0)),[90,60]);
+assert.equal(Jobs.finish(session,0,'test'),false);
+Jobs.toggle(session,500);
+assert.equal(Jobs.clock(Jobs.remaining(session,1500)),'09:59');
+Jobs.toggle(session,1500);
+assert.equal(Jobs.remaining(session,9000),599000);
+assert.equal(Jobs.finish(session,9000,'test'),false);
+Jobs.toggle(session,10000);
+assert.equal(Jobs.finish(session,609000,'test'),false);
+Jobs.toggle(session,609000);
+assert.equal(Jobs.finish(session,610000,'test'),true);
+assert.equal(Jobs.finish(session,610001,'duplicate'),false);
+assert.deepEqual(Jobs.adapt(session),[0]);
+assert.equal(Jobs.collection(session).total,0);
+assert.equal(Jobs.collection({awards:{toggle:'2026-01-01',fake:'2026-01-02'}}).total,100);
+const probeTests=fs.readFileSync(path.join(__dirname,'mission-tests.js'),'utf8');
+assert.match(probeTests,/setAttribute\('sandbox','allow-scripts'\)/);
+assert.doesNotMatch(probeTests,/allow-same-origin|eval\(|new Function|\.innerHTML/);
+console.log('Desk missions: stage budgets, pause, expiry, extension, unique local XP and isolated checks.');

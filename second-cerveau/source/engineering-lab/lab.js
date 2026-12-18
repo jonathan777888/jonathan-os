@@ -2,6 +2,7 @@
 (()=>{
   const P=Projects,$=id=>document.getElementById(id),text=$('text'),panel=$('panel'),body=$('body');
   const paths={
+    timer:'M9 2h6m-3 0v3m6 2 2-2M12 13l3-3M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
     headset:'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4l-3-4h-2l-3 4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9 11a2 2 0 1 1-4 0 2 2 0 1 1 4 0m10 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     left:'M20 12H4m7-7-7 7 7 7',right:'M4 12h16m-7-7 7 7-7 7',down:'m6 9 6 6 6-6',
     orbit:'M5 7a9 9 0 0 0 12 12M19 17A9 9 0 0 0 7 5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m14 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
@@ -31,7 +32,7 @@
     const a=el('a',label,body,'button');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
   }
   function show(id,message=''){$(id).textContent=message;$(id).hidden=!message}
-  let desk;
+  let desk,jobs;
   const msg=s=>{show('msg',s);if(desk?.active)desk.notice(s)},note=s=>show('note',s);
   let request=null;
   function cancelRequest(){if(request){clearTimeout(request.timer);request.abort();request=null}}
@@ -174,7 +175,7 @@
         msg('Source ouverte. Ton ancien brouillon reste disponible dans les options.');
       }
     }
-    last=snapshot();refresh();scrollToCursor();
+    last=snapshot();refresh();scrollToCursor();jobs?.changed();
     if(location.protocol!=='file:'){
       if(location.hash!=='#vr'&&location.hash!=='#fichier')history.pushState({},'',isVR(p)?'#vr':'#fichier');
       else history.replaceState({},'',isVR(p)?'#vr':'#fichier');
@@ -207,7 +208,7 @@
   function home(){
     close();stopMic();clearTimeout(draftTimer);view(false);keyboard(false);
     current=null;undo=[];redo=[];last=null;text.value='';
-    $('home').hidden=false;$('work').hidden=true;
+    $('home').hidden=false;$('work').hidden=true;jobs.changed();
     if(location.protocol!=='file:')history.replaceState({},'',location.pathname+location.search);
     window.scrollTo(0,0);
   }
@@ -302,6 +303,7 @@
     else step(redo,undo);
   };
   function view(preview){
+    $('previewInfo').textContent='Aperçu isolé · Fichier HTML seul, sans ressources externes.';
     if(preview&&!P.html(current.p.path)){msg('L’aperçu est disponible pour les fichiers HTML autonomes.');return}
     $('editor').hidden=preview;$('viewer').hidden=!preview;
     $('code').setAttribute('aria-pressed',String(!preview));$('preview').setAttribute('aria-pressed',String(preview));
@@ -470,7 +472,26 @@
   $('speak').onclick=listen;
   // The split view owns only presentation and input. All edits share this
   // editor, history and per-file draft. It cannot publish or write to disk.
+  jobs=DeskMissions.mount({
+    editor:text,state:()=>current,isVR,persist,
+    openDefault(){edit(P.vr,offlineSource,'Version de formation · fd258b7')},
+    code(offset,inDesk){
+      view(false);if(offset)jump(offset);
+      if(inDesk)desk.coding(!!offset);
+      else text.focus({preventScroll:true});
+    },
+    stage(src,inDesk){
+      if(inDesk)return desk.stage(src);
+      keyboard(false);persist();$('editor').hidden=true;$('viewer').hidden=false;
+      $('code').setAttribute('aria-pressed','false');$('preview').setAttribute('aria-pressed','true');
+      $('keys').disabled=true;
+      $('previewInfo').textContent='Version déployée en local · Code pour revenir au brouillon.';
+      $('frame').srcdoc=P.preview(src);
+    },
+    headset:()=>desk.setup(false,true)
+  });
   desk=VRDesk.mount({
+    jobs,
     state:()=>current,projects:()=>[P.vr,...projects],editor:text,meta:()=>$('saved').textContent,
     prepare(){stopMic();close();if(current){view(false);keyboard(false);persist()}},
     safeSwitch(){
@@ -493,6 +514,7 @@
     persist,language:()=>lang
   });
   list();
+  if(location.hash==='#missions')jobs.show();
   if(location.hash==='#vr')open(P.vr);
   if(location.hash==='#casque')desk.setup();
   if(location.hash==='#carte')desk.setup(true);

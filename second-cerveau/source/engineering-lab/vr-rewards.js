@@ -69,7 +69,8 @@ function synVrShelf({panel,mirror,account,allowed,update}){
    el('b','+'+c.xp+' XP',b);
   });
   const footer=el('div',null,active,'sv-award-foot');
-  el('span','XP de trophées',footer);
+  if(!session)button(footer,'Connexion Cloud',account,'sv-reward-link');
+  else el('span','XP de trophées',footer);
   button(footer,'Actualiser',open,'sv-reward-link');paint();
  }
  function show(i){
@@ -88,6 +89,10 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   if(card.quote)el('div','« '+card.quote+' »',note);
   el('div',card.title+' · '+card.date,active,'sv-award-caption');paint();
  }
+ function withLocal(cloud){
+  const local=MissionCore.summary();
+  return {cards:[...local.cards,...cloud.cards],total:local.total+cloud.total};
+ }
  async function open(){
   clear();
   if(!allowed())return;
@@ -95,6 +100,8 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   active.setAttribute('aria-label','Trophées Software');
   panel.replaceChildren(active);panel.hidden=false;
   session=academyRewardSession();
+  collection=MissionCore.summary();
+  if(!session&&collection.cards.length)return list();
   if(!session)return info('Connecte-toi à Synapse Cloud pour voir tes trophées, tes versets et tes XP.',true);
   heading('🏆 Trophées Software');
   el('div','Chargement des trophées…',active,'sv-award-info');paint();
@@ -104,11 +111,12 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   try{
    const rows=await academyReadPrivateRewards(session,current,req.signal);
    if(!current())return check();
-   collection=synRewardCollection(rows,trophyXP);
+   collection=withLocal(synRewardCollection(rows,trophyXP));
    if(!collection.cards.length)return info('Aucun trophée enregistré sur ce compte.',false);
    list();
   }catch{
-   if(current())info('Impossible de charger tes trophées. Vérifie ta connexion à Synapse Cloud.',true);
+   if(current()&&collection?.cards.length){list();el('div','Trophées cloud indisponibles.',active);paint()}
+   else if(current())info('Impossible de charger tes trophées. Vérifie ta connexion à Synapse Cloud.',true);
    else check();
   }finally{clearTimeout(timer)}
  }

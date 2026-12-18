@@ -1,0 +1,62 @@
+/* Same clock and progression in the editor and both lenses. */
+#missionHome{width:100%;padding:16px;margin:8px 0 0;display:flex;gap:14px;text-align:left;justify-content:flex-start;border-radius:16px;border-color:#4a4976;background:linear-gradient(112deg,#272545,#162740)}
+#missionHome:hover{border-color:var(--violet)}
+#missionHome .jobBadge{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#111c34;box-shadow:0 0 0 3px #8675d3;color:#c9baff}
+#missionHome .jobBadge svg{width:24px;height:24px}
+#missionHome strong,#missionHome small{display:block}
+#missionHome strong{font-size:16px;color:#f2eeff}
+#missionHome small{font-weight:500;color:#c4c4ea;margin-top:5px}
+#missionHome .jobArrow{margin-left:auto;color:#c5baff}
+#missionHomeStatus{font-variant-numeric:tabular-nums}
+#missionBar{font-size:14px;padding:6px 9px;color:#d9ccff;background:#282343;border-color:#484275;font-variant-numeric:tabular-nums;min-height:37px}
+#missionBar.expired{color:#ffcf88}
+#missionPanel{width:min(520px,calc(100vw - 22px));background:radial-gradient(circle at 10% -20%,#2c3762,transparent 56%),#0e192d;box-shadow:0 24px 96px #020915ab;padding:20px 23px;border-radius:20px}
+#missionPanel header{margin-bottom:0;min-height:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#missionPanel header strong{letter-spacing:-.015em;font-size:17px}
+#missionVR{color:var(--mint);margin-left:auto}
+#missionBody{padding-top:16px}
+.job{display:flex;flex-direction:column;gap:13px;line-height:1.4}
+.job p{margin:0}
+.jobRow{display:flex;gap:7px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.jobRow button{flex:1;padding:9px 7px;font-size:14px;min-height:42px}
+.job .jobTitle{color:#f6f8ff;font-weight:750;font-size:1.42em;line-height:1.18;letter-spacing:-.02em}
+.jobRole{color:var(--mint);font-size:.93em}
+.jobTime{font:700 1.32em/1.2 ui-monospace,monospace;color:#ffe5ab;letter-spacing:.03em}
+.jobRail{display:flex;gap:4px}
+.jobRail span{height:5px;flex:1;background:#30415f;border-radius:8px}
+.jobRail span:nth-child(6){margin-right:6px}
+.jobRail .done{background:var(--mint)}
+.jobRail .current{background:#c7aaff}
+.jobGoal{color:#c9d6f3}
+.jobText{color:#f0f5ff}
+.jobChoices{display:grid;gap:8px}
+.jobChoices button{justify-content:flex-start;text-align:left}
+.jobPlan{font-size:.93em;font-variant-numeric:tabular-nums;color:#c9d7eb}
+.jobSuccess,.jobError{border-radius:9px;padding:.58em .75em;color:#a4f8d8;background:#173937;font-size:.92em}
+.jobError{color:#ffd3b0;background:#432832}
+.jobSub{font-size:.85em;color:#abbdd7}
+@media(max-width:445px){
+ #missionPanel{padding:12px 15px}
+ #missionPanel header{gap:3px}
+ #missionPanel header strong{font-size:15px}
+ #missionPanel .bare{gap:5px}
+ #missionHome{padding:14px}
+ .jobRow button{font-size:13px}
+ #work header strong{font-size:16px}
+ #work header{gap:3px}
+}
+#desk .jobVR{font-size:1em;flex:1 0 auto;line-height:1.18;justify-content:space-evenly;padding:0 .5em}
+#desk .jobVR,#desk .jobRow,#desk .jobChoices{gap:var(--dg)}
+#desk .jobRow{flex-wrap:nowrap}
+#desk .jobVR .jobTitle{font-size:1.16em}
+#desk .jobVR button{min-height:var(--key);padding:.22em .35em}
+#desk .jobVR .jobChoices button{text-align:left;justify-content:center}
+#desk .jobVR .jobRail span{height:.28em}
+#desk .jobVR .jobError,#desk .jobVR .jobSuccess{padding:.25em .45em}
+#desk .jobVR .jobTime{font-size:1.12em}
+#desk .jobVR .jobPlan{font-size:1em}
+#desk .jobVR .jobSub{font-size:.92em}
+@media(max-height:360px) and (orientation:landscape){
+ #desk .jobVR{font-size:.93em}
+ #desk .jobVR button{min-height:calc(.92 * var(--key))}
+}

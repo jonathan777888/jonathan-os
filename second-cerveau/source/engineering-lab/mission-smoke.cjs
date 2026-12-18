@@ -1,0 +1,44 @@
+// Browser regression test for the generated lab. Only serve the test and the
+// self-contained workspace on a disposable loopback origin, never user data.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const http=require('node:http'),{spawn,spawnSync}=require('node:child_process');
+module.exports=function smoke(lab){
+  const chrome=['google-chrome','chromium','chromium-browser'].find(bin=>
+    spawnSync(bin,['--version'],{timeout:3000}).status===0);
+  if(!chrome){console.log('Browser check skipped: no Chrome available');return}
+  const page=fs.readFileSync(path.join(__dirname,'mission-smoke.html'));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'synapse-smoke-'));
+  let browser,timer,finished=false,started=false;
+  const server=http.createServer((req,res)=>{
+    const pathname=req.url.split('?')[0];
+    if(req.method==='POST'&&['/pass','/fail'].includes(pathname)){
+      let output='';
+      req.on('data',chunk=>{if(output.length<1800)output+=chunk});
+      req.on('end',()=>{res.end();end(pathname==='/pass',output)});
+      return;
+    }
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    if(pathname==='/'){started=true;res.end(page)}
+    else if(pathname==='/mes-projets.html')res.end(lab);
+    else if(pathname==='/blank')res.end('<!doctype html><title>Test</title>');
+    else{res.statusCode=404;res.end()}
+  });
+  function end(ok,message){
+    if(finished)return;
+    finished=true;clearTimeout(timer);server.close();server.closeAllConnections();
+    console.log('Desk browser check:',message);
+    if(started&&!ok)process.exitCode=1;
+    browser?.kill();
+  }
+  server.listen(0,'127.0.0.1',()=>{
+    const url='http://127.0.0.1:'+server.address().port+'/';
+    browser=spawn(chrome,['--headless','--no-first-run','--disable-background-networking',
+      '--disable-dev-shm-usage','--user-data-dir='+dir,url],{stdio:'ignore'});
+    browser.on('error',()=>end(false,'Chrome unavailable'));
+    browser.on('close',()=>{
+      end(false,'Chrome stopped before results');
+      fs.rmSync(dir,{recursive:true,force:true,maxRetries:2});
+    });
+    timer=setTimeout(()=>end(false,'Timeout'),35000);
+  });
+};
