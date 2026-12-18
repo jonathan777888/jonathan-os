@@ -21,6 +21,17 @@ const ProjectDesk=(()=>{
     let project=null,key='',screen='work',form={},lens=false,redraw=()=>{},error='',info='',busy=false;
     let page=0,request=0,checked=null,expired=false,editing=null;
     const step=()=>project.plan[project.index];
+    const daily=(p,date)=>p.practice?.find(x=>x.day===date&&x.step===p.index&&x.version===p.versions.length+1);
+    function study(){
+      safe();
+      if(window.frameElement?.studyProject){
+        if(!window.frameElement.studyProject(project.id))throw Error('Bloc Apprentissage indisponible.');
+      }else if(location.protocol!=='file:'){
+        const url=new URL('./index.html?v=29#apprentissage-projet',location.href);
+        url.searchParams.set('projet',project.id);
+        window.open(url,'_blank','noopener,noreferrer');
+      }else throw Error('Ouvre le Bureau dans Synapse pour accéder au bloc Apprentissage.');
+    }
     const asFile=p=>({workspace:p.id,name:p.name,path:p.path});
     const list=()=>{try{return C.records()}catch{return []}};
     const projects=()=>list().map(asFile);
@@ -146,6 +157,12 @@ const ProjectDesk=(()=>{
           const n=Number(value);
           if(!Number.isInteger(n)||n<1||n>720)throw Error('Choisis entre 1 et 720 minutes.');
           C.pause(s,Date.now());s.minutes=n;
+        }else if(field==='practice'){
+          const day=C.day();
+          p.practice??=[];
+          const old=daily(p,day);
+          if(old)p.practice.splice(p.practice.indexOf(old),1);
+          if(value.trim())p.practice.push({day,step:p.index,version:p.versions.length+1,text:value});
         }else if(field==='note')s.note=value;
         else p[field]=value;
       });
@@ -176,7 +193,7 @@ const ProjectDesk=(()=>{
       const rows=(items)=>items.flatMap((s,i)=>[C.steps[i][0]+' · '+(s.done?'terminé':'ouvert')+' · '+C.clock(C.elapsed(s,Date.now())),s.note]);
       return [p.name,p.goal,p.source,'',...p.versions.flatMap((v,i)=>['v'+(i+1)+' · '+C.date(v.when),v.focus,v.outcome,
         v.tested?'Rendu contrôlé à 360 et 1 024 px · '+v.expected:'Sans contrôle automatique',...rows(v.steps),
-        'Apprentissage',v.learned,'Suite',v.next,'']),'Travail en cours',p.focus,...rows(p.plan),p.outcome,p.learned,p.next].join('\n');
+        'Apprentissage',v.learned,'Suite',v.next,'']),'Travail en cours',p.focus,...rows(p.plan),p.outcome,p.learned,p.next,'Apprentissage quotidien',...(p.practice||[]).map(x=>x.day+' · v'+x.version+' · '+C.steps[x.step][0]+' · '+x.text)].join('\n');
     }
     const validTest=()=>checked&&checked.code===host.editor.value&&checked.expected===project.expected;
     async function test(token){
@@ -206,6 +223,19 @@ const ProjectDesk=(()=>{
         if(!project)return;
         if(id==='code'||id==='preview'){
           const inDesk=lens;close();host.tool(id,inDesk);return;
+        }
+        if(id==='study'){study();return}
+        if(id==='practice'){screen='practice';return refresh()}
+        if(id==='copyPrompt'){
+          const prompt=C.question(project);
+          try{await navigator.clipboard.writeText(prompt);info='Question copiée. Colle-la dans ChatGPT.'}
+          catch{
+            const field=$('chatDraft');
+            if(field){field.focus();field.select();const n=$('planNotice');n.hidden=false;n.textContent='Sélection prête. Utilise Copier sur ton appareil.';return}
+            throw Error('Copie manuelle disponible hors du casque.');
+          }
+          if(token!==request)return;
+          return refresh();
         }
         if(id==='timer')modify(p=>C.toggle(p.plan[p.index],now));
         else if(id==='done'){
@@ -276,6 +306,29 @@ const ProjectDesk=(()=>{
       }
       const p=project;if(!p)return;
       const s=step(),i=p.index,n=p.plan.filter(x=>x.done).length,html=P.html(p.path);
+      if(screen==='practice'){
+        const head=row();element(head,'strong',C.steps[i][0]+' · '+C.day(),'jobRole');btn(head,'work','Retour');
+        say(C.steps[i][2],'jobTitle');
+        field('Ce que je retiens aujourd’hui','practice',daily(p,C.day())?.text||'','Explique ta décision ou ton test avec tes mots.',900,true);
+        if(vr){
+          btn(root,'copyPrompt','Copier pour ChatGPT',main);
+          btn(root,'study','Apprentissage · quitter la VR');
+        }else{
+          const prev=(p.practice||[]).filter(x=>x!==daily(p,C.day())).slice(-3).reverse();
+          if(prev.length){
+            const d=element(root,'details');element(d,'summary','Mes dernières notes');
+            for(const x of prev)element(d,'p',x.day+' · '+C.steps[x.step][0]+' — '+x.text,'jobGoal');
+          }
+          btn(root,'study','Ouvrir le bloc Apprentissage →','dAccent');
+          const label=element(root,'label','Question pour ChatGPT','jobLabel');
+          const draft=element(label,'textarea');draft.readOnly=true;draft.rows=5;draft.id='chatDraft';draft.value=C.question(p);
+          say('Vérifie le texte avant de le partager. Le code et les notes restent ici.','jobSub');
+          const r=row();btn(r,'copyPrompt','Copier la question',main);
+          const a=element(r,'a','Ouvrir ChatGPT ↗');a.href='https://chatgpt.com/';a.target='_blank';a.rel='noopener noreferrer';
+          a.style.cssText='color:#9cf0df;padding:10px;font-size:14px';
+        }
+        return;
+      }
       if(screen==='plan'){
         const r=row();element(r,'strong','Plan de la version '+(p.versions.length+1),'jobRole');btn(r,'work','Retour');
         C.steps.forEach(([title],j)=>{
@@ -364,6 +417,8 @@ const ProjectDesk=(()=>{
       btn(actions,s.done?'reopen':'done',s.done?'Rouvrir':'Étape finie',main);
       const tools=row();btn(tools,'code','Code');
       if(html){btn(tools,'preview','Aperçu');btn(tools,'tests','Tests')}
+      if(!vr)btn(root,'practice','Apprentissage · ChatGPT','dAccent');
+      else btn(tools,'practice','Étude');
       const nav=row();if(!vr)btn(nav,'settings','Objectif');
       btn(nav,'history','Historique');btn(nav,'release','Nouvelle version','wsRelease');
       if(!vr)say('Sauvegarde locale · choisis librement une étape dans Plan.','jobSub');

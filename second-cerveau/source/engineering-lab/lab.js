@@ -523,6 +523,26 @@
     persist,language:()=>lang
   });
   list();
+  const studio=window.frameElement;
+  if(studio?.id==='synSoftwareWorkspace'){
+    studio.suspend=()=>{if(desk.active)desk.exit();stopMic();persist()};
+    studio.resumeProject=()=>{
+      if(studio.pendingMap){
+        studio.pendingMap=false;jobs.close();desk.setup(true);return;
+      }
+      const id=studio.pendingProject;studio.pendingProject=null;
+      if(!id)return;
+      try{jobs.openExisting(id,false)}catch(e){$('notice').textContent=e.message}
+    };
+    for(const a of document.querySelectorAll('a.return,#mapReturn')){
+      a.href='#';a.onclick=e=>{e.preventDefault();studio.returnToMap()};
+    }
+    studio.resumeProject();
+  }
+  if(location.hash==='#reprendre'){
+    const id=new URLSearchParams(location.search).get('projet');
+    if(id)try{jobs.openExisting(id,false)}catch(e){$('notice').textContent=e.message}
+  }
   // Old bookmarks now lead to the user's projects.
   switch(location.hash){
     case '#nouveau':jobs.show(false,()=>{},true);break;

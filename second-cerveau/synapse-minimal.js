@@ -16,9 +16,14 @@ function synOpenVR(){
    msg('Vérifie ton compte ou termine la restauration avant d’ouvrir la carte VR.');return;
   }
  }catch{msg('Vérifie ton compte Synapse avant d’ouvrir la carte VR.');return}
- location.assign('./mes-projets.html?v=28#carte');
+ synOpenStudio(musicActive(),null,true);
 }
 function synLabOpenBubble(){
+ if(location.hash==='#apprentissage-projet'){
+  const id=new URLSearchParams(location.search).get('projet');
+  requestAnimationFrame(()=>{if(id&&ProjectCore.records().some(p=>p.id===id))synStudy(id)});
+  return;
+ }
  if(location.hash==='#synapse-compte-vr'){
   const reveal=()=>{
    document.querySelector('button.tab[data-page="backup"]')?.click();
@@ -43,11 +48,13 @@ function synLabOpenBubble(){
   requestAnimationFrame(synOpenVR);
   return;
  }
- if(location.hash!=='#synapse-lab')return;
+ const office=location.hash==='#bureau-software';
+ if(!office&&location.hash!=='#synapse-lab')return;
  document.querySelector('.tab[data-page="synapse"]')?.click();
  requestAnimationFrame(()=>{
-  if(!page.classList.contains('active')||location.hash!=='#synapse-lab')return;
-  const target=graph.nodes.find(n=>!n.center&&academyIsEngineering(n.label))||graph.nodes.find(synLabMatches);
+  if(!page.classList.contains('active')||(!office&&location.hash!=='#synapse-lab'))return;
+  const target=synSoftware()||graph.nodes.find(synLabMatches);
+  if(office){if(target)inspect(target);synOpenStudio(target);return}
   if(target){
    camera.x=w()/2-target.x*camera.z;camera.y=h()/2-target.y*camera.z;inspect(target);
    panel.querySelector('[data-syn-lab]')?.scrollIntoView({block:'nearest'});
@@ -99,7 +106,7 @@ function synMinimalInstall(){
  menuButton.className='syn-min-menu-button';menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-controls','syn-min-menu');
  const menu=synMinimalEl('div',null,top,'syn-min-menu');menu.id='syn-min-menu';menu.hidden=true;
  const quick=synMinimalEl('div',null,menu,'syn-min-quick');
- synMinimalButton(quick,'Mes projets',()=>location.assign('./mes-projets.html?v=28'));
+ synMinimalButton(quick,'Mes projets',()=>synOpenStudio(synSoftware()));
  synMinimalButton(quick,'Missions',wrap(()=>openMissions()));
  synMinimalButton(quick,'Compétences',wrap(()=>openSkills()));
  synMinimalButton(quick,'Archiver une bulle',wrap(()=>window.SynapseArchiveBridge.choose()));
@@ -152,7 +159,7 @@ function synMinimalInstall(){
  document.head.append(style);
  const refreshDesk=()=>panel?.querySelector('[data-desk-mission]')?.refreshScore?.();
  window.addEventListener('storage',refreshDesk);window.addEventListener('pageshow',refreshDesk);
- window.addEventListener('hashchange',synLabOpenBubble);
+ synStudyInstall();window.addEventListener('hashchange',synLabOpenBubble);
  synLabOpenBubble();
  // The originals are moved, not cloned; IDs, event handlers and form values remain intact.
  const foot=$('.syn-foot',page);
@@ -181,9 +188,9 @@ function synMinimalBubble(n,mode){
  for(const child of original)if(!primary.has(child))more.append(child);
  if(!mode&&synLabMatches(n)){
   const lab=synMinimalEl('a',null,null);
-  lab.href='./mes-projets.html?v=28';lab.dataset.synLab='1';
+  lab.href='#bureau-software';lab.onclick=e=>{e.preventDefault();synOpenStudio(n)};lab.dataset.synLab='1';
   lab.style.cssText='display:block;margin:10px 0;clear:both;border:1px solid #387b76;background:#133637;color:#88f2d3;border-radius:12px;padding:11px 14px;text-decoration:none;font-size:15px';
-  synMinimalEl('strong','Mes projets →',lab);
+  synMinimalEl('strong','Bureau VR · Mes projets →',lab);
   const info=synMinimalEl('small','Ouvrir un projet ou en créer un',lab);
   info.style.cssText='display:block;margin-top:3px;color:#c6e5ea;font-size:12px';
   title.after(lab);
@@ -196,4 +203,148 @@ function synMinimalBubble(n,mode){
    lab.refreshScore=paint;paint();
   }
  }
+}
+
+// The bubble keeps ownership of the audio element. The workspace is never
+// recreated on a round trip to the map or the existing learning tab.
+let synStudio=null,synStudioNode=null,synStudyLink=null;
+function synStudioAudio(){
+ if(window.frameElement?.id==='synapseLiveVR'&&window.frameElement.parentAudio)return null;
+ if(document.hidden&&!backgroundAudioEnabled)return null;
+ const normal=page?.classList.contains('active');
+ if(synStudioNode&&(synStudio?.box.open||synVr?.resting()||
+   (synStudyLink&&document.getElementById('page-learning')?.classList.contains('active'))))
+   return nodes.get(synStudioNode)||null;
+ return normal?attentionNode(edges.get(xp.edge),xp.t,nodes):null;
+}
+function synSoftware(){
+ return graph.nodes.find(n=>!n.center&&/^software\b/i.test(n.label))||
+ graph.nodes.find(n=>!n.center&&academyIsEngineering(n.label));
+}
+function synStudyPaint(){
+ const target=document.getElementById('page-learning');
+ if(!target)return;
+ document.getElementById('syn-study-project')?.remove();
+ let items;
+ try{items=ProjectCore.records()}catch{return}
+ if(!items.length)return;
+ const rec=items.find(p=>p.id===synStudyLink)||items[0];
+ const card=synMinimalEl('section',null,null);card.id='syn-study-project';
+ card.style.cssText='grid-column:1/-1;background:#102335;color:#ebf5ff;border:1px solid #397975;border-radius:16px;padding:16px;margin-bottom:16px;overflow-wrap:anywhere;text-align:left';
+ target.prepend(card);
+ const title=synMinimalEl('strong','Software · Mon projet du jour',card);title.style.color='#92efda';
+ const label=synMinimalEl('div',rec.name+' · '+ProjectCore.steps[rec.index][0],card);
+ label.style.cssText='font-size:1.14em;margin:8px 0;font-weight:700';
+ synMinimalEl('div',rec.focus||rec.goal,card);
+ synMinimalEl('p',ProjectCore.steps[rec.index][2],card);
+ const last=rec.practice?.at(-1);
+ if(last)synMinimalEl('p','Dernière note · '+last.day+' · '+last.text,card);
+ const actions=synMinimalEl('div',null,card);
+ actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+ const status=synMinimalEl('small','',card);
+ function button(label,fn){
+  const b=synMinimalButton(actions,label,fn);
+  b.style.cssText='color:#ccfff4;background:#18504f;border:1px solid #50988f;border-radius:10px;min-height:42px;padding:8px 12px;cursor:pointer';
+ }
+ button('Utiliser ce sujet',()=>{
+  const topic=document.getElementById('learnTopic'),exercise=document.getElementById('learnPractice');
+  if(!topic||!exercise||topic.value.trim()||Array.from(target.querySelectorAll('textarea')).some(e=>e.value.trim())){
+   status.textContent='Ta fiche actuelle est conservée. Pour une fiche vide, utilise « Nouveau sujet » après avoir enregistré ton travail.';return;
+  }
+  topic.value=rec.name+' · '+ProjectCore.steps[rec.index][0];
+  topic.dispatchEvent(new Event('input',{bubbles:true}));
+  if(!exercise.value.trim()){
+   exercise.value=(rec.focus||rec.goal)+'\n'+ProjectCore.steps[rec.index][2];
+   exercise.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  status.textContent='Sujet et exercice ajoutés. Complète la fiche avec tes propres mots.';
+  topic.focus();
+ });
+ button('Reprendre le Bureau',()=>{
+  tab.click();synOpenStudio(synSoftware(),rec.id);
+ });
+}
+function synStudy(id){
+ const learn=document.querySelector('button.tab[data-page="learning"]');
+ if(!learn||!document.getElementById('page-learning'))return false;
+ synStudyLink=id;
+ if(synStudio?.box.open)synStudio.box.close();
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ if(pseudoFullscreen)exitOverlayFullscreen();
+ learn.click();synStudyPaint();syncBubbleMusic(true);
+ requestAnimationFrame(()=>document.getElementById('syn-study-project')?.scrollIntoView({block:'start'}));
+ return true;
+}
+function synOpenStudio(n,id,map=false){
+ if(synVr)return;
+ const cloud=window.SecondBrainCloudV52;
+ if(cloud?.hasOtherAccountData?.()||cloud?.isRestorePending?.()){msg('Termine la restauration de ton compte avant de reprendre.');return}
+ const scope=ProjectCore.scope();
+ if(synStudio&&scope!==synStudio.scope){synStudio.box.remove();synStudio=null}
+ if(!synStudio){
+  const box=synMinimalEl('dialog',null,document.body);box.id='syn-software-desk';
+  box.setAttribute('aria-label','Bureau de la bulle Software');
+  synMinimalEl('style',[
+   '#syn-software-desk{padding:0;margin:auto;width:100vw;max-width:100%;height:100dvh;max-height:100%;border:0;background:#091322;color:#edf7ff;overflow:hidden}',
+   '#syn-software-desk[open]{display:flex;flex-direction:column}',
+   '#syn-software-desk::backdrop{background:#061122}',
+   '#syn-software-desk .syn-dock{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#11243b;border-bottom:1px solid #284058}',
+   '#syn-software-desk strong{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}',
+   '#syn-software-desk button{margin:0;padding:6px 10px;min-height:38px;background:#1a3349;color:#9df8df;border-radius:10px;border:1px solid #35605f;cursor:pointer;font:600 14px system-ui}',
+   '#syn-software-desk iframe{display:block;flex:1;width:100%;min-height:0;border:none}'
+  ].join(''),document.head);
+  const bar=synMinimalEl('div',null,box,'syn-dock');
+  const back=()=>{frame.suspend?.();box.close();synStudyLink=null;synStudioNode=null;syncBubbleMusic(true);
+   panel?.querySelector('[data-desk-mission]')?.refreshScore?.()};
+  synMinimalButton(bar,'‹ Synapse',back);
+  const caption=synMinimalEl('strong','Software · Bureau',bar);
+  const audio=synMinimalButton(bar,'♫ Son',()=>{
+   if(nativeMusic&&!nativeMusic.paused)pauseNativeFromSystem();else activateNativeMusic();
+   audio.textContent=nativePaused||nativeMuted?'♫ Activer':'♫ Pause';
+  });
+  const frame=synMinimalEl('iframe',null,box);
+  frame.id='synSoftwareWorkspace';frame.title='Mes projets · Software et DevOps';
+  frame.allowFullscreen=true;
+  frame.returnToMap=back;
+  frame.chooseAudio=id=>{
+   const node=nodes.get(id);
+   if(!box.open||scope!==ProjectCore.scope())return;
+   synStudioNode=node?.id||null;
+   caption.textContent=(node?.label||'Synapse')+' · Bureau';
+   syncBubbleMusic(true);
+  };
+  frame.studyProject=pid=>{
+   if(scope!==ProjectCore.scope()||!ProjectCore.records().some(p=>p.id===pid))return false;
+   frame.suspend?.();return synStudy(pid);
+  };
+  box.addEventListener('cancel',ev=>{ev.preventDefault();back()});
+  synStudio={box,frame,caption,scope,audio};
+  frame.src='./mes-projets.html?v=29';
+ }
+ const {box,frame,caption,audio}=synStudio;
+ synStudyLink=null;synStudioNode=n?.id||musicActive()?.id||null;
+ caption.textContent=(n?.label||'Software')+' · Bureau';
+ if(!box.open)box.showModal();
+ syncBubbleMusic(true);
+ audio.textContent=nativePaused||nativeMuted||!musicLive?'♫ Activer':'♫ Pause';
+ frame.pendingMap=map;frame.pendingProject=id||null;
+ frame.resumeProject?.();
+}
+function synStudyInstall(){
+ if(window!==window.top)return;
+ const checkAccount=()=>{
+  if(synStudio&&synStudio.scope!==ProjectCore.scope()){
+   synStudio.frame.suspend?.();synStudio.box.remove();synStudio=null;
+   synStudioNode=synStudyLink=null;syncBubbleMusic();
+  }
+  if(document.getElementById('page-learning')?.classList.contains('active'))synStudyPaint();
+ };
+ window.addEventListener('secondbrain:auth-change',checkAccount);
+ document.addEventListener('click',e=>{
+  const dest=e.target.closest?.('button.tab[data-page]')?.dataset.page;
+  if(!dest)return;
+  if(dest==='learning')requestAnimationFrame(synStudyPaint);
+  else if(synStudyLink){synStudyLink=null;synStudioNode=null;requestAnimationFrame(()=>syncBubbleMusic())}
+ },true);
+ window.addEventListener('storage',checkAccount);
 }
