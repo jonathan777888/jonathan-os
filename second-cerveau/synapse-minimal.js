@@ -208,6 +208,13 @@ function synMinimalBubble(n,mode){
 // The bubble keeps ownership of the audio element. The workspace is never
 // recreated on a round trip to the map or the existing learning tab.
 let synStudio=null,synStudioNode=null,synStudyLink=null;
+function synStudioPlayback(){
+ if(!synStudio?.box.open)return;
+ const playing=nativeMusic&&!nativeMusic.paused&&!nativeMusic.ended;
+ const label=playing?'♫ Pause':'♫ Activer';
+ if(synStudio.audio.textContent!==label)synStudio.audio.textContent=label;
+ synStudio.audio.title=playing?'Mettre la musique en pause':'Activer la musique de la bulle';
+}
 function synStudioAudio(){
  if(window.frameElement?.id==='synapseLiveVR'&&window.frameElement.parentAudio)return null;
  if(document.hidden&&!backgroundAudioEnabled)return null;
@@ -300,7 +307,7 @@ function synOpenStudio(n,id,map=false){
   const caption=synMinimalEl('strong','Software · Bureau',bar);
   const audio=synMinimalButton(bar,'♫ Son',()=>{
    if(nativeMusic&&!nativeMusic.paused)pauseNativeFromSystem();else activateNativeMusic();
-   audio.textContent=nativePaused||nativeMuted?'♫ Activer':'♫ Pause';
+   synStudioPlayback();
   });
   const frame=synMinimalEl('iframe',null,box);
   frame.id='synSoftwareWorkspace';frame.title='Mes projets · Software et DevOps';
@@ -326,7 +333,7 @@ function synOpenStudio(n,id,map=false){
  caption.textContent=(n?.label||'Software')+' · Bureau';
  if(!box.open)box.showModal();
  syncBubbleMusic(true);
- audio.textContent=nativePaused||nativeMuted||!musicLive?'♫ Activer':'♫ Pause';
+ synStudioPlayback();
  frame.pendingMap=map;frame.pendingProject=id||null;
  frame.resumeProject?.();
 }
