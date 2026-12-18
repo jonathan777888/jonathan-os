@@ -81,6 +81,11 @@ function render(force=false){
  if(a){bar(ac,a.passed,30);el('p',a.guided+' étapes guidées · '+a.guided*10+' XP guidés (distincts des missions)',ac)}
  link(ac,'Ouvrir Engineer Academy','./synapse-engineer-academy.html');
  link(ac,'Mes projets','./mes-projets.html');
+ const desk=window.SynapseKaizenAcademy?.desk?.();
+ if(desk){
+  const work=card(metrics,'Software & DevOps · Bureau VR',desk.total+' XP locaux',desk.cards.map(c=>c.name+' · '+c.ref).join(' / ')||'11 étapes par mission · progression sur cet appareil');
+  link(work,'Missions chronométrées','./mes-projets.html?v=26#missions');
+ }
  const mc=card(metrics,'Missions Synapse',done+' / '+total,'Missions enregistrées, archives comprises');bar(mc,done,total);
  const sc=card(metrics,'Compétences',mastered+' / '+skillTotal,'Compétences maîtrisées, archives comprises');bar(sc,mastered,skillTotal);
  const lc=card(metrics,'Parcours personnel',d.ladder?(d.ladder.finished?'25':String(Math.min(24,nonneg(d.ladder.current))))+' / 25':'Non chargé','Marches de ton parcours existant · stockage de cet appareil');if(d.ladder)bar(lc,d.ladder.finished?25:Math.min(24,nonneg(d.ladder.current)),25);

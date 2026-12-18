@@ -24,7 +24,7 @@ function synVrInstall(){
  const shortcut=(p,label,fn)=>synMinimalButton(p,label,fn);
  const toolbar=synMinimalEl('div',null,null,'sv-actions');
  const software=()=>graph.nodes.find(n=>!n.center&&/^software\b.*full[ -]?stack/i.test(n.label))||
-  graph.nodes.find(n=>!n.center&&/^software(?:\s*&\s*devops engineer)?$/i.test(n.label.trim()));
+  graph.nodes.find(n=>!n.center&&/^software(?:\s*&\s*devops engineer)?$/i.test(n.label.trim()))||graph.nodes.find(n=>!n.center&&academyIsEngineering(n.label));
  const awards=shortcut(toolbar,'🏆 Software · Trophées',trophies);awards.className='sv-reward-open';
  shortcut(toolbar,'＋ Bulle',()=>{close();editBubble(nodes.get('centre'),true)});
  shortcut(toolbar,'Déplacer les bulles',()=>{close();setMoveBubbles(true);tell('Glisse une bulle, puis touche Terminer.')});
@@ -399,7 +399,7 @@ function synVrInstall(){
   el.addEventListener('click',e=>{
    const a=e.target.closest('a');
    if(a?.hasAttribute('data-syn-lab')||a?.getAttribute('href')?.startsWith('./mes-projets')){
-    e.stopImmediatePropagation();e.preventDefault();bridge.projects();return;
+    e.stopImmediatePropagation();e.preventDefault();if(a.hasAttribute('data-desk-mission'))bridge.missions();else bridge.projects();return;
    }
    const b=e.target.closest('button');
    if(b?.textContent.trim()==='Mes projets'){e.stopImmediatePropagation();e.preventDefault();close();bridge.projects();return}
@@ -557,7 +557,7 @@ function synVrInstall(){
    idle=true;cancelMotion();page.classList.remove('active');
    if(nativeTesting)finishNativeTest();stopBubbleMusic();stopWorship();stopWorkAudio();
   },
-  resume(){
+  resume(){panel?.querySelector('[data-desk-mission]')?.refreshScore?.();
    if(!allowed()){bridge.blocked(guard());return}
    idle=false;page.classList.add('active');draw();update();
   }

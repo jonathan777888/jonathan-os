@@ -16,7 +16,7 @@ function synOpenVR(){
    msg('Vérifie ton compte ou termine la restauration avant d’ouvrir la carte VR.');return;
   }
  }catch{msg('Vérifie ton compte Synapse avant d’ouvrir la carte VR.');return}
- location.assign('./mes-projets.html?v=25#carte');
+ location.assign('./mes-projets.html?v=26#carte');
 }
 function synLabOpenBubble(){
  if(location.hash==='#synapse-compte-vr'){
@@ -47,7 +47,7 @@ function synLabOpenBubble(){
  document.querySelector('.tab[data-page="synapse"]')?.click();
  requestAnimationFrame(()=>{
   if(!page.classList.contains('active')||location.hash!=='#synapse-lab')return;
-  const target=graph.nodes.find(synLabMatches);
+  const target=graph.nodes.find(n=>!n.center&&academyIsEngineering(n.label))||graph.nodes.find(synLabMatches);
   if(target){
    camera.x=w()/2-target.x*camera.z;camera.y=h()/2-target.y*camera.z;inspect(target);
    panel.querySelector('[data-syn-lab]')?.scrollIntoView({block:'nearest'});
@@ -150,6 +150,8 @@ function synMinimalInstall(){
  '@media(max-width:590px){#page-synapse .syn-minimal{padding:8px 3px 1px}#page-synapse .syn-min-tools{grid-template-columns:repeat(3,minmax(0,1fr))}#page-synapse .syn-min-tools button{font-size:12px;min-height:38px}}'+
  '@media(prefers-reduced-motion:reduce){#page-synapse .syn-minimal *{scroll-behavior:auto}}';
  document.head.append(style);
+ const refreshDesk=()=>panel?.querySelector('[data-desk-mission]')?.refreshScore?.();
+ window.addEventListener('storage',refreshDesk);window.addEventListener('pageshow',refreshDesk);
  window.addEventListener('hashchange',synLabOpenBubble);
  synLabOpenBubble();
  // The originals are moved, not cloned; IDs, event handlers and form values remain intact.
@@ -185,5 +187,18 @@ function synMinimalBubble(n,mode){
   const info=synMinimalEl('small','Synapse VR 2D · Voix et clavier',lab);
   info.style.cssText='display:block;margin-top:3px;color:#c6e5ea;font-size:12px';
   title.after(lab);
+  if(academyIsEngineering(n.label)){
+   const mission=synMinimalEl('a',null,null);
+   mission.href='./mes-projets.html?v=26#missions';mission.dataset.deskMission='1';
+   mission.style.cssText=lab.style.cssText+';background:#252944;border-color:#665595;color:#dfd5ff';
+   synMinimalEl('strong','Missions Software & DevOps →',mission);
+   const info=synMinimalEl('small',null,mission);
+   info.style.cssText='display:block;margin-top:3px;color:#e5ddff;font-size:12px';
+   const paint=()=>{
+    const {cards,total}=MissionCore.summary();
+    info.textContent=cards.length?total+' XP locaux · '+cards.map(c=>c.name+' ('+c.ref+')').join(' · '):'Synapse VR 2D · 11 étapes chronométrées';
+   };
+   mission.refreshScore=paint;paint();title.after(mission);
+  }
  }
 }

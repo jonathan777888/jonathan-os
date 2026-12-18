@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8"><style>body{background:#ddd;font:14px monospace;margin:0}pre{margin:3px;white-space:pre-wrap}iframe{border:0;display:block}</style>
+<pre id="test">Test Synapse</pre><iframe id="app" width="380" height="800"></iframe>
+<script>
+const frame=document.querySelector('iframe'),out=document.querySelector('pre');
+const pause=(t=60)=>new Promise(r=>setTimeout(r,t));
+const log=s=>out.textContent+='\n'+s;
+const $=s=>frame.contentDocument.querySelector(s);
+const click=s=>{if(!$(s))throw Error(s+' absent');$(s).click()};
+const text=()=>$('#missionBody').innerText.replaceAll('\n',' ');
+const start=()=>click('#missionBody .primary');
+const answer=async i=>{click('#missionBody .jobChoices button:nth-child('+(i+1)+')');await pause()};
+const check=(v,n)=>{if(!v)throw Error('Échec '+n)};
+const nav=async path=>{await new Promise(resolve=>{frame.onload=resolve;frame.src=path});await pause()};
+const size=async(w,h)=>{frame.width=w;frame.height=h;await pause()};
+async function verify(){
+ start();
+ for(let i=0;text().includes('en cours…')&&i<140;i++)await pause();
+ if($('.jobError'))throw Error(text())
+}
+function change(value){
+ click('#missionClose');$('#text').value=value;$('#text').dispatchEvent(new Event('input'));
+ click('#missionBar')
+}
+async function cycle(m){
+ start();
+ if(!m){
+ await answer(0);check(text().includes('Réessaie'),'retry');
+ click('#missionBody .jobRow:last-child button');check(text().includes('Reprendre'),'pause');
+ await nav('mes-projets.html?refresh#missions');check(text().includes('Reprendre'),'resume');start();
+ }
+ await answer([1,0][m]);start();await answer([2,1][m]);start();
+ let src=$('#text').value;
+ if(!m){
+  start();await pause();check(text().includes('Modifie le fichier'),'original rejected');
+  change(src.replace('Enter VR','Activer la VR').replace('Exit VR','Quitter la VR'));
+  await verify();start();start();
+  for(let i=0;text().includes('en cours…')&&i<140;i++)await pause();
+  check(text().includes('Libellé attendu'),'bad output rejected');
+  log('OK · erreur, pause, reprise et régression détectée');
+ }
+ change(m?src.replace('Math.min(5,zoom','Math.min(3,zoom').replace('Math.max(.5,zoom','Math.max(.75,zoom'):src.replaceAll('Enter VR','Activer la VR').replaceAll('Exit VR','Quitter la VR'));
+ if(m){await verify();start()}
+ await verify();
+ start();await answer([0,2][m]);start();await answer([1,0][m]);
+ for(let i=0;i<5;i++){
+ start();await verify()
+ }
+ check(text().includes('Bilan Kaizen')&&text().includes((m+1)*100+' XP'),'award');
+ log('OK · cycle '+(m+1)+' / tests / build / CI / déploiement / contrôle / '+(m+1)*100+' XP');
+}
+const act=id=>click('#eyeL [data-action="'+id+'"]');
+function lens(){
+ const left=$('#eyeL .dContent'),right=$('#eyeR .dContent');
+ check(left.innerText===right.innerText,'lentilles');
+ check(left.scrollHeight-left.clientHeight<=2,'débordement '+left.scrollHeight+' / '+left.clientHeight+' : '+left.innerText)
+}
+async function vr(){
+ await size(740,350);await nav('mes-projets.html?vr');
+ click('#deskHome');click('#padMode');click('#enterDesk');await pause(200);
+ act('missionTimer');lens();act('job:plan');lens();act('job:step');act('job:timer');lens();act('job:answer0');await pause();lens();act('job:answer1');await pause();lens();act('job:timer');lens();act('job:answer2');await pause();lens();act('job:timer');lens();
+ act('job:seek0');check($('#text').value.substring($('#text').selectionStart,$('#text').selectionEnd)==='Enter VR','sélection');
+ act('missionTimer');lens();log('OK · VR / deux yeux / aide / recherche');
+}
+(async()=>{
+ check(localStorage.length===0,'Fresh browser profile required');
+ await vr();
+ await nav('blank');
+ localStorage.clear(); // Isolated, disposable origin of this test server only.
+ await size(380,800);await nav('mes-projets.html#missions');
+ await cycle(0);start();await cycle(1);
+ await nav('mes-projets.html?reload#missions');check(text().includes('200 XP'),'reloaded');log('OK · reprise des médailles');
+ await fetch('/pass',{method:'POST',body:out.textContent});
+})().catch(e=>fetch('/fail',{method:'POST',body:out.textContent+'\n'+e.message+' '+e.stack.slice(0,350)}));
+</script>

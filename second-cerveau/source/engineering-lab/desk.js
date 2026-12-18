@@ -36,6 +36,7 @@ const VRDesk=(()=>{
       block:()=>{aims.block(x,y);highlight('')},persist:host.persist,isMap:()=>active&&mode==='map'});
     const interactive=()=>live.online&&!map.imported;
     map.bind(root,eyes,()=>active&&mode==='map'&&!interactive(),()=>aims.block(x,y));
+    let startJob=false,staged=null;
     let startMap=false,resume='projects',generation=0;
     function setupMapInfo(){
       $('mapImport').hidden=!startMap;
@@ -49,9 +50,9 @@ const VRDesk=(()=>{
         $('mapReturn').hidden=map.loaded||!!host.state();
       }
     }
-    function setup(personal=false){
+    function setup(personal=false,mission=false){
       if(active||setupPanel.open)return;
-      host.prepare();info('');
+      startJob=mission;host.prepare();info('');
       const item=host.state();
       $('deskTarget').textContent=item?item.p.name+' · '+P.base(item.p.path):'Mes projets · Synapse VR 2D';
       generation++;startMap=personal===true;
@@ -114,7 +115,8 @@ const VRDesk=(()=>{
       window.addEventListener('pagehide',exit);
       document.addEventListener('visibilitychange',visibility);
       document.addEventListener('fullscreenchange',fullscreenChanged);
-      draw();raf=requestAnimationFrame(frame);
+      if(startJob)openJob();else draw();
+      raf=requestAnimationFrame(frame);
     }
     function fullscreenChanged(){if(active&&full&&!document.fullscreenElement)exit()}
     function visibility(){
@@ -123,7 +125,7 @@ const VRDesk=(()=>{
     }
     function exit(){
       if(!active)return;
-      active=false;attempt++;cancelAnimationFrame(raf);stopVoice();cancelOpening();
+      active=false;host.jobs.close();staged=null;attempt++;cancelAnimationFrame(raf);stopVoice();cancelOpening();
       window.removeEventListener('deviceorientation',sensor);
       window.removeEventListener('keydown',keyDown,true);
       window.removeEventListener('resize',resize);
@@ -191,16 +193,24 @@ const VRDesk=(()=>{
       if(!opening)return;
       clearTimeout(opening.timer);opening.abort();opening=null;
     }
-    function go(next){
+    function openJob(){
+      if(!host.jobs.available())return notice('Choisis Synapse VR 2D ou un projet HTML lié.');
+      go('mission',true);
+      host.jobs.show(true,()=>{if(active&&mode==='mission')draw()});
+    }
+    function go(next,defer=false){
+      if(mode==='mission'&&next!=='mission')host.jobs.close();
+      if(next!=='preview')staged=null;
       stopVoice();cancelOpening();
       if(mode==='preview'&&next!=='preview')host.persist();
-      mode=next;page=0;filter='';feedback='';draw();
+      mode=next;page=0;filter='';feedback='';if(!defer)draw();
     }
     function back(){
       switch(mode){
-        case 'exit':case 'consent':go(resume);break;
+        case 'exit':case 'consent':if(resume==='mission')openJob();else go(resume);break;
         case 'map':if(interactive())live.run('syn:back');else map.run('mapBack');break;
         case 'wait':case 'files':case 'projects':go(host.state()?'code':'projects');break;
+        case 'mission':go(host.state()?'code':'projects');break;
         case 'code':go('projects');break;
         case 'find':go('keys');break;
         default:go('code');
@@ -267,7 +277,7 @@ const VRDesk=(()=>{
         });
       }
       const shim='<script>('+controls.toString()+')('+String(demo)+')<'+'/script>';
-      return P.preview(text.value).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,m=>m+shim);
+      return P.preview(staged??text.value).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,m=>m+shim);
     }
     function remote(op){
       for(const e of eyes)e.querySelector('iframe')?.contentWindow?.postMessage({desk:'preview',op},'*');
@@ -289,6 +299,7 @@ const VRDesk=(()=>{
     }
     function voice(raw){
       feedback='';
+      if(/^missions?[.!?]?$/i.test(raw))return openJob();
       if(mode==='map'){
         const next=interactive()?live.hear(raw):map.hear(raw);
         if(next)action(next);
@@ -326,6 +337,8 @@ const VRDesk=(()=>{
         if(mode!=='exit'&&mode!=='consent')resume=mode==='wait'?'projects':mode;
         return go('exit');
       }
+      if(id==='missionTimer')return openJob();
+      if(mode==='mission'&&id.startsWith('job:'))return host.jobs.act(id.slice(4));
       if(id==='mapSetup'){exit();setup(true);return}
       if(id==='map'){
         host.persist();if(!map.loaded)map.read();return go('map');
@@ -447,7 +460,8 @@ const VRDesk=(()=>{
       control(top,'center','◎','dCenter','Recentrer la visée');
       control(top,'quit','×','dClose',mode==='map'?'Quitter la VR':'Quitter le bureau');
       const content=make(shell,'div','dContent');
-      if(mode==='map'){if(interactive())live.pane(content);else map.pane(content)}
+      if(mode==='mission')host.jobs.render(content,true);
+      else if(mode==='map'){if(interactive())live.pane(content);else map.pane(content)}
       else if(mode==='projects'||mode==='files')drawList(content);
       else if(['keys','code','find'].includes(mode))drawCode(content);
       else if(mode==='preview'){
@@ -475,7 +489,11 @@ const VRDesk=(()=>{
       }
       if(!['wait','consent','exit'].includes(mode)){
         const bar=make(shell,'div','dRow dBar');
-        control(bar,'voice',rec?'Arrêter':'Voix','dVoice');
+        if(mode==='mission')control(bar,'code','Retour au code','dAccent');
+        else control(bar,'voice',rec?'Arrêter':'Voix','dVoice');
+        if(['projects','code','keys','preview'].includes(mode)&&host.jobs.available()){
+          control(bar,'missionTimer',host.jobs.label(),'dAccent','Ouvrir les missions');
+        }
         if(['code','keys','find','preview'].includes(mode)){
           control(bar,mode==='code'?'keys':'code',mode==='code'?'Clavier':'Code','dAccent');
           if(mode==='preview')control(bar,'preview','Relancer');
@@ -502,6 +520,8 @@ const VRDesk=(()=>{
       else if(needsCenter)s='Reste immobile pour recentrer';
       else if(canAim&&!origin&&now<until)s='Préparation de la visée…';
       else if(mode==='map')s=interactive()?live.status():map.loaded?'Moi · '+map.position:'Carte locale indisponible';
+      else if(mode==='mission')s=host.jobs.status();
+      else if(mode==='preview'&&staged!==null)s='Version déployée en local';
       else if(mode==='preview')s='‹ › choisir · Activer · Aperçu isolé';
       else if(mode==='keys'||mode==='code')s=(user?.p.repo?host.meta():'Fichier local')+' · '+(driver==='head'?'Visée active':hasPad?'Manette':'Toucher ou manette');
       else s=driver==='head'?'Vise une touche pendant 1,2 s':hasPad?'Croix + A · B retour · Y recentrer':(tracking?'Visée indisponible · ':'')+'Manette ou toucher';
@@ -649,7 +669,10 @@ const VRDesk=(()=>{
       if(startMap&&setupPanel.open){map.read();setupMapInfo()}
       if(active&&mode==='map'){map.read();draw();notice('Carte actualisée')}
     });
-    return {get active(){return active},setup,exit,notice};
+    return {get active(){return active},setup,exit,notice,
+      coding(typing){go(typing?'keys':'code')},
+      stage(src){staged=src;go('preview')}
+    };
   }
   return {mount};
 })();

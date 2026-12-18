@@ -5,7 +5,7 @@ const labDir=path.join(__dirname,'source','engineering-lab');
 const labSource=name=>fs.readFileSync(path.join(labDir,name),'utf8');
 require(path.join(labDir,'checks.cjs'));
 let labPage=labSource('index.html');
-for(const [slot,file] of Object.entries({STYLE:'lab.css',DESK_STYLE:'desk.css',ENGINE:'engine.js',VOICE:'voice.js',DESK_CORE:'desk-core.js',TRAVEL:'travel.js',LIVE:'live-bridge.js',MAP_CORE:'map-core.js',MAP_UI:'map-vr.js',MAP_STYLE:'map.css',DESK:'desk.js',UI:'lab.js'})){
+for(const [slot,file] of Object.entries({STYLE:'lab.css',DESK_STYLE:'desk.css',ENGINE:'engine.js',VOICE:'voice.js',DESK_CORE:'desk-core.js',TRAVEL:'travel.js',LIVE:'live-bridge.js',MAP_CORE:'map-core.js',MAP_UI:'map-vr.js',MAP_STYLE:'map.css',MISSION_CORE:'mission-core.js',MISSION_STYLE:'mission.css',MISSION_TESTS:'mission-tests.js',MISSIONS:'missions.js',DESK:'desk.js',UI:'lab.js'})){
  const body=labSource(file);
  if(file.endsWith('.js'))new vm.Script(body,{filename:file});
  assert.ok(!/<\/(script|style)/i.test(body),'Unexpected closing tag in '+file);
@@ -25,7 +25,7 @@ const archiveSrc=path.join(__dirname,'synapse-archives.js');
 new vm.Script(fs.readFileSync(archiveSrc,'utf8'));
 const ar=require(archiveSrc);
 const minimalSrc=path.join(__dirname,'synapse-minimal.js');
-const liveMap=labSource('travel.js')+'\n'+labSource('vr-rewards.js')+'\n'+once(labSource('native-map.js'),'/* NATIVE_STYLE */',JSON.stringify(labSource('native-map.css')));
+const liveMap=labSource('mission-core.js')+'\n'+labSource('travel.js')+'\n'+labSource('vr-rewards.js')+'\n'+once(labSource('native-map.js'),'/* NATIVE_STYLE */',JSON.stringify(labSource('native-map.css')));
 new vm.Script(liveMap);
 const minimal=fs.readFileSync(minimalSrc,'utf8');new vm.Script(minimal);
 assert.ok(minimal.includes('group.append(element)')&&minimal.includes('menu.hidden=true'));
@@ -58,11 +58,11 @@ assert.equal(kz.achievements([e,{...e,date:'2026-12-17'},{...e,date:'2026-12-18'
 assert.equal(kz.completed({...e,result:''}),false);
 assert.throws(()=>kz.journal(undefined));
 function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a);return s.replace(a,()=>b)}
-const bridge="window.SynapseKaizenAcademy={progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
+const bridge="window.SynapseKaizenAcademy={desk:()=>MissionCore.summary(),progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
  // The distributed map links back to the workspace. The editable project stays byte-for-byte original.
- const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html?v=25#carte">Ma carte VR</a><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
+ const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html?v=26#carte">Ma carte VR</a><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
  fs.writeFileSync(path.join(base,'synapse-vr-2d.html'),map);
  // Preserve old bookmarks.
  fs.writeFileSync(path.join(base,'synapse-vr-lab.html'),labPage);
@@ -114,6 +114,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v4.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v5.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v6.js'),bundled);
+ fs.writeFileSync(path.join(base,'synapse-entry-vr-v7.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-lab-v1.js'),bundled);
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
@@ -122,9 +123,9 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   // The app contains HTML snippets inside JavaScript strings; use the actual final body tag.
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
-  h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=4" defer></script>'+h.slice(body);
-  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v6.js"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=4')&&h.includes('synapse-entry-vr-v6.js"'));
+  h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=5" defer></script>'+h.slice(body);
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v7.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=5')&&h.includes('synapse-entry-vr-v7.js"'));
   fs.writeFileSync(p,h);
   assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
@@ -139,3 +140,5 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(academy,h);
  console.log('Kaizen dashboard and bubble connections checked: '+base);
 }
+// This test uses a disposable local origin and is never published with the app.
+require(path.join(labDir,'mission-smoke.cjs'))(labPage);

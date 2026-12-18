@@ -9,7 +9,8 @@
 <title>Mes projets · Synapse</title>
 <style>/* LAB_STYLE */
 /* LAB_DESK_STYLE */
-/* LAB_MAP_STYLE */</style>
+/* LAB_MAP_STYLE */
+/* LAB_MISSION_STYLE */</style>
 </head>
 <body>
 <main id="home">
@@ -45,6 +46,11 @@
       </div>
     </div>
   </section>
+  <button id="missionHome">
+    <i class="jobBadge" data-icon="timer"></i>
+    <span><strong>Missions Software &amp; DevOps</strong><small id="missionHomeStatus">Synapse VR 2D · 11 étapes</small></span>
+    <i class="jobArrow" data-icon="right"></i>
+  </button>
   <section id="projects" aria-label="Autres projets"></section>
   <button class="wide linkProject" id="add"><i data-icon="plus"></i> Lier un projet</button>
   <p id="notice" role="status"></p>
@@ -54,6 +60,7 @@
   <header>
     <button class="bare" id="back" aria-label="Retour à mes projets"><i data-icon="left"></i></button>
     <div class="grow"><strong id="name"></strong><small id="source"></small></div>
+    <button id="missionBar" aria-label="Missions chronométrées">Mission</button>
     <button class="bare" id="deskFile" aria-label="Bureau VR"><i data-icon="headset"></i> VR</button>
     <button class="bare" id="more" aria-label="Options du fichier"><i data-icon="more"></i></button>
   </header>
@@ -90,6 +97,14 @@
   </div>
 </main>
 
+<dialog id="missionPanel" aria-labelledby="missionHeading">
+  <header>
+    <strong id="missionHeading">Software &amp; DevOps</strong>
+    <button id="missionVR" class="bare" aria-label="Continuer dans le Bureau VR"><i data-icon="headset"></i> VR</button>
+    <button id="missionClose" class="bare" aria-label="Retour à l’éditeur"><i data-icon="x"></i></button>
+  </header>
+  <div id="missionBody" aria-live="polite"></div>
+</dialog>
 <dialog id="panel" aria-labelledby="heading">
   <div class="row"><h2 id="heading"></h2><button class="bare" id="close" aria-label="Fermer"><i data-icon="x"></i></button></div>
   <div id="body"></div><p role="status" id="note" hidden></p>
@@ -133,6 +148,9 @@
 <script>/* LAB_MAP_CORE */</script>
 <script>/* LAB_LIVE */</script>
 <script>/* LAB_MAP_UI */</script>
+<script>/* LAB_MISSION_CORE */</script>
+<script>/* LAB_MISSION_TESTS */</script>
+<script>/* LAB_MISSIONS */</script>
 <script>/* LAB_DESK */</script>
 <script>/* LAB_UI */</script>
 </body>
