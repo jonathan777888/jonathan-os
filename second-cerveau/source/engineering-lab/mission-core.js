@@ -14,6 +14,15 @@ const ProjectCore=(()=>{
     ['Déploiement',15,'Où as-tu installé cette version ? Note son adresse et le plan de retour.'],
     ['Surveillance',10,'Quel retour utilisateur ou quelle erreur guidera ta prochaine amélioration ?']
   ];
+  const day=(now=new Date())=>[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  function question(p){
+    const i=p.index;
+    return ['Je travaille sur mon projet « '+p.name+' ».','Mon objectif est de réaliser ceci — '+p.goal,
+      p.focus&&p.focus!==p.goal?'Ma priorité est de réaliser ceci — '+p.focus:'',
+      'Étape '+role(i)+' · '+steps[i][0]+' · '+p.plan[i].minutes+' min.',
+      'Aide-moi à répondre à cette question pour mon projet. '+steps[i][2],
+      'Guide-moi en anglais simple. Pose une seule question à la fois et attends mon essai avant de me corriger. Aide-moi ensuite à vérifier mon résultat.'].filter(Boolean).join('\n');
+  }
   const role=i=>i<6?'Software Engineering':'DevOps Engineering';
   function account(){
     const auth=JSON.parse(localStorage.getItem('sb-wuhbalxjpcfemsxdnggp-auth-token'));
@@ -97,6 +106,6 @@ const ProjectCore=(()=>{
     try{return summarize(records(),JSON.parse(localStorage.getItem('synapse-software-desk-v1:'+account())))}
     catch{return summarize([],null)}
   }
-  return {steps,role,scope,records,clock,create,elapsed,left,pause,toggle,select,advance,release,date,summarize,summary};
+  return {day,question,steps,role,scope,records,clock,create,elapsed,left,pause,toggle,select,advance,release,date,summarize,summary};
 })();
 if(typeof module!=='undefined')module.exports=ProjectCore;

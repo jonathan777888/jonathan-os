@@ -399,7 +399,7 @@ function synVrInstall(){
   el.addEventListener('click',e=>{
    const a=e.target.closest('a');
    if(a?.hasAttribute('data-syn-lab')||a?.getAttribute('href')?.startsWith('./mes-projets')){
-    e.stopImmediatePropagation();e.preventDefault();bridge.projects();return;
+    e.stopImmediatePropagation();e.preventDefault();synStudioNode=(nodes.get(chosen)||software())?.id||null;bridge.projects();return;
    }
    const b=e.target.closest('button');
    if(b?.textContent.trim()==='Mes projets'){e.stopImmediatePropagation();e.preventDefault();close();bridge.projects();return}
@@ -555,14 +555,16 @@ function synVrInstall(){
   pause(){
    if(shelf.visible)close();
    idle=true;cancelMotion();page.classList.remove('active');
-   if(nativeTesting)finishNativeTest();stopBubbleMusic();stopWorship();stopWorkAudio();
+   if(nativeTesting)finishNativeTest();
+   if(!synStudioNode)synStudioNode=attentionNode(edges.get(xp.edge),xp.t,nodes)?.id||null;
+   frame.chooseAudio?.(synStudioNode);stopWorship();stopWorkAudio();syncBubbleMusic(true);
   },
   resume(){panel?.querySelector('[data-desk-mission]')?.refreshScore?.();
    if(!allowed()){bridge.blocked(guard());return}
-   idle=false;page.classList.add('active');draw();update();
+   idle=false;synStudioNode=null;page.classList.add('active');draw();update();
   }
  };
- synVr={painted,update,tell,checkRewards:shelf.check};
+ synVr={painted,update,tell,resting:()=>idle,checkRewards:shelf.check};
  window.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select')&&e.key!=='Escape')return;
   if(e.key==='Escape'&&face()){e.preventDefault();run('back');return}
