@@ -80,3 +80,38 @@ const desk=fs.readFileSync(path.join(__dirname,'desk.js'),'utf8');
 assert.ok(desk.includes("setAttribute('sandbox','allow-scripts')"));
 assert.doesNotMatch(desk,/allow-same-origin|createWritable|localStorage|\.innerHTML/);
 console.log('VR desk: tested orientation, dwell lock, code selection, gamepad controls and preview sandbox.');
+// Read-only Synapse view, using the actual local tree schema and active archives.
+const M=require('./map-core.js');
+const treeVR={tree:{x:10,y:20,children:[
+  {id:'a',title:'Travail',x:40,y:80,children:[{id:'b',title:'Études',body:'Note',x:160,y:80}]},
+  {id:'hide',title:'Masquée',children:[{id:'hiddenChild',title:'Masquée aussi'}]},
+  {id:'c',title:'Création',x:-50,y:5}
+]}};
+const archiveVR={version:1,records:[{id:'hide',restoredAt:null}]};
+const baseline=JSON.stringify(treeVR);
+const map=M.build(treeVR,archiveVR);
+assert.deepEqual(map.nodes.map(n=>n.label),['Jéhovah','Travail','Études','Création']);
+assert.deepEqual(M.route(map.nodes,2,3),[2,1,0,3]);
+assert.deepEqual(M.route(map.nodes,0,0),[0]);
+assert.equal(map.nodes[2].note,'Note');
+assert.equal(map.nodes[1].x,30);assert.equal(map.nodes[1].y,60);
+assert.equal(M.identify(map.nodes,M.command('Va à Études.').label),2);
+assert.equal(M.command('Retour au centre').id,'mapCenter');
+assert.equal(M.command('Mes projets').id,'projects');
+assert.equal(M.identify(map.nodes,'Masquée'),null);
+assert.equal(JSON.stringify(treeVR),baseline);
+assert.equal(M.build(treeVR,{version:1,records:[{id:'hide',restoredAt:'2026-12-17'}]}).nodes.length,6);
+assert.throws(()=>M.build({tree:{}}));assert.throws(()=>M.build(treeVR,{version:1,records:[{}]}));
+const local=M.layout(map.nodes,1,true);
+assert.deepEqual(local.dots.map(n=>n.i),[1,0,2]);assert.equal(local.edges.length,2);
+const wider=M.build({children:Array.from({length:17},(_,i)=>({id:i,title:'Sujet '+i}))});
+assert.equal(M.layout(wider.nodes,0,true,1).pages,3);
+assert.equal(M.layout(wider.nodes,0,true,2).dots.length,6);
+const all=M.layout(map.nodes,1,false);
+assert.equal(all.edges.length,3);
+assert.ok(all.dots.every(({x,y})=>x>=0&&x<=100&&y>=0&&y<=100));
+const a={x:10,y:20},b={x:40,y:30};
+assert.deepEqual(M.sample(a,b,0),a);assert.deepEqual(M.sample(a,b,1),b);
+const mapSrc=fs.readFileSync(path.join(__dirname,'map-vr.js'),'utf8');
+assert.doesNotMatch(mapSrc,/fetch\(|setItem\(|removeItem\(|\.innerHTML|postMessage\(/);
+console.log('Synapse VR: verified read-only tree, hidden branches, paths, navigation and map commands.');

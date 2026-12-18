@@ -495,4 +495,5 @@
   list();
   if(location.hash==='#vr')open(P.vr);
   if(location.hash==='#casque')desk.setup();
+  if(location.hash==='#carte')desk.setup(true);
 })();

@@ -9,7 +9,22 @@ function synMinimalButton(parent,text,action){
 function synLabMatches(n){
  return !n.center&&(academyIsEngineering(n.label)||/\bsynapse[\s-]*(vr|rv)\b|\bengineering lab\b/i.test(n.label));
 }
+function synOpenVR(){
+ try{
+  const cloud=window.SecondBrainCloudV52;
+  if(cloud?.hasOtherAccountData?.()||cloud?.isRestorePending?.()){
+   msg('Vérifie ton compte ou termine la restauration avant d’ouvrir la carte VR.');return;
+  }
+ }catch{msg('Vérifie ton compte Synapse avant d’ouvrir la carte VR.');return}
+ location.assign('./mes-projets.html?v=21#carte');
+}
 function synLabOpenBubble(){
+ if(location.hash==='#synapse-vr'){
+  document.querySelector('.tab[data-page="synapse"]')?.click();
+  history.replaceState(history.state,'','#synapse');
+  requestAnimationFrame(synOpenVR);
+  return;
+ }
  if(location.hash!=='#synapse-lab')return;
  document.querySelector('.tab[data-page="synapse"]')?.click();
  requestAnimationFrame(()=>{
@@ -56,6 +71,7 @@ function synMinimalInstall(){
  const tools=synMinimalEl('div',null,top,'syn-min-tools');
  const wrap=fn=>()=>{synMinimalCloseMenu();fn()};
  synMinimalButton(tools,'◎ Centre',wrap(()=>home()));
+ const vr=synMinimalButton(tools,'Ma carte VR',wrap(synOpenVR));vr.className='syn-min-vr';
  synMinimalButton(tools,'Kaizen',synMinimalKaizen);
  synMinimalButton(tools,'Historique',wrap(()=>window.SynapseArchiveBridge.history()));
  synMinimalButton(tools,'＋ Bulle',wrap(()=>editBubble(nodes.get('centre'),true)));
@@ -95,7 +111,7 @@ function synMinimalInstall(){
  '#page-synapse .syn-min-level{flex-shrink:0;border-radius:12px;border:1px solid #53698d;background:#1b2d48;color:#e2edff;padding:8px 10px;font-size:13px}'+
  '#page-synapse .syn-min-context{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px;color:#aab9d6}'+
  '#page-synapse .syn-min-context strong{color:#eff7ff;overflow-wrap:anywhere}'+
- '#page-synapse .syn-min-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}'+
+ '#page-synapse .syn-min-tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}'+
  '#page-synapse .syn-min-tools button{font-size:12px;padding:7px 5px;min-height:42px;white-space:normal;overflow-wrap:anywhere}'+
  '#page-synapse .syn-min-menu{border:1px solid #3e5273;background:#15223a;border-radius:12px;padding:9px;margin-top:9px;max-height:42dvh;overflow:auto;overscroll-behavior:contain}'+
  '#page-synapse .syn-min-menu[hidden]{display:none!important}'+
@@ -112,7 +128,8 @@ function synMinimalInstall(){
  '#page-synapse .syn-panel .syn-min-next{padding:8px;border-radius:9px;background:#18372f;color:#d5f5e6;margin:8px 0;font-size:12px}'+
  '#page-synapse .syn-panel .syn-min-next p{margin:4px 0}'+
  '#page-synapse .syn-foot{font-size:11px;padding:5px 6px}'+
- '@media(max-width:400px){#page-synapse .syn-minimal{padding:8px 3px 1px}#page-synapse .syn-min-tools{grid-template-columns:repeat(3,minmax(0,1fr))}#page-synapse .syn-min-tools button{font-size:12px;min-height:38px}}'+
+ '#page-synapse .syn-min-tools .syn-min-vr{background:#185450;border:1px solid #6bf2cc;color:#d9fff4;font-weight:750}'+
+ '@media(max-width:590px){#page-synapse .syn-minimal{padding:8px 3px 1px}#page-synapse .syn-min-tools{grid-template-columns:repeat(3,minmax(0,1fr))}#page-synapse .syn-min-tools button{font-size:12px;min-height:38px}}'+
  '@media(prefers-reduced-motion:reduce){#page-synapse .syn-minimal *{scroll-behavior:auto}}';
  document.head.append(style);
  window.addEventListener('hashchange',synLabOpenBubble);
