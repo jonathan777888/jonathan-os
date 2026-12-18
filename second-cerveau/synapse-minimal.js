@@ -16,9 +16,15 @@ function synOpenVR(){
    msg('Vérifie ton compte ou termine la restauration avant d’ouvrir la carte VR.');return;
   }
  }catch{msg('Vérifie ton compte Synapse avant d’ouvrir la carte VR.');return}
- location.assign('./mes-projets.html?v=21#carte');
+ location.assign('./mes-projets.html?v=22#carte');
 }
 function synLabOpenBubble(){
+ if(location.hash==='#synapse-bible'){
+  tab.click();
+  history.replaceState(history.state,'','#synapse');
+  requestAnimationFrame(()=>{if(canOpenBibleCanvas())openBibleCanvas()});
+  return;
+ }
  if(location.hash==='#synapse-vr'){
   document.querySelector('.tab[data-page="synapse"]')?.click();
   history.replaceState(history.state,'','#synapse');

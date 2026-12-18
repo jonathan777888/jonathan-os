@@ -5,7 +5,7 @@ const labDir=path.join(__dirname,'source','engineering-lab');
 const labSource=name=>fs.readFileSync(path.join(labDir,name),'utf8');
 require(path.join(labDir,'checks.cjs'));
 let labPage=labSource('index.html');
-for(const [slot,file] of Object.entries({STYLE:'lab.css',DESK_STYLE:'desk.css',ENGINE:'engine.js',VOICE:'voice.js',DESK_CORE:'desk-core.js',MAP_CORE:'map-core.js',MAP_UI:'map-vr.js',MAP_STYLE:'map.css',DESK:'desk.js',UI:'lab.js'})){
+for(const [slot,file] of Object.entries({STYLE:'lab.css',DESK_STYLE:'desk.css',ENGINE:'engine.js',VOICE:'voice.js',DESK_CORE:'desk-core.js',TRAVEL:'travel.js',LIVE:'live-bridge.js',MAP_CORE:'map-core.js',MAP_UI:'map-vr.js',MAP_STYLE:'map.css',DESK:'desk.js',UI:'lab.js'})){
  const body=labSource(file);
  if(file.endsWith('.js'))new vm.Script(body,{filename:file});
  assert.ok(!/<\/(script|style)/i.test(body),'Unexpected closing tag in '+file);
@@ -25,6 +25,8 @@ const archiveSrc=path.join(__dirname,'synapse-archives.js');
 new vm.Script(fs.readFileSync(archiveSrc,'utf8'));
 const ar=require(archiveSrc);
 const minimalSrc=path.join(__dirname,'synapse-minimal.js');
+const liveMap=labSource('travel.js')+'\n'+once(labSource('native-map.js'),'/* NATIVE_STYLE */',JSON.stringify(labSource('native-map.css')));
+new vm.Script(liveMap);
 const minimal=fs.readFileSync(minimalSrc,'utf8');new vm.Script(minimal);
 assert.ok(minimal.includes('group.append(element)')&&minimal.includes('menu.hidden=true'));
 const graph={nodes:[{id:'centre',center:true},{id:'a',sourceId:'a'},{id:'b',sourceId:'b'},{id:'c',sourceId:'c'}],edges:[{id:'ca',a:'centre',b:'a'},{id:'ab',a:'a',b:'b'},{id:'cc',a:'centre',b:'c'}]};
@@ -60,7 +62,7 @@ const bridge="window.SynapseKaizenAcademy={progress:academyReadProgress,rewards:
 for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
  // The distributed map links back to the workspace. The editable project stays byte-for-byte original.
- const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html?v=21#carte">Ma carte VR</a><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
+ const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html?v=22#carte">Ma carte VR</a><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
  fs.writeFileSync(path.join(base,'synapse-vr-2d.html'),map);
  // Preserve old bookmarks.
  fs.writeFileSync(path.join(base,'synapse-vr-lab.html'),labPage);
@@ -70,8 +72,17 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s,'function draw(){',bridge+'function draw(){');
  s=once(s,'academyRenderScore(n,note);','academyRenderScore(n,note);if(!n.center)window.SynapseKaizen?.bubble(panel,n);');
  s=once(s,"  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));","  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));window.SynapseArchive.button(switcher,n);");
- s=once(s,'function install(){',minimal+'\nfunction install(){');
- s=once(s," msg('Ouvre Synapse pour explorer ta carte.');"," synMinimalInstall();msg('Ouvre Synapse pour explorer ta carte.');");
+ s=once(s,'function install(){',liveMap+'\n'+minimal+'\nfunction install(){');
+ // Retain native positions, editing, audio and progress in both eye views.
+ s=once(s,'function w(){return Math.max(220,','function w(){return Math.max(synVr?1:220,');
+ s=once(s,'function h(){return Math.max(270,','function h(){return Math.max(synVr?1:270,');
+ s=once(s,'Math.min(1.15,Math.max(.13,','Math.min(synVr?2:1.15,Math.max(synVr ? .00001 : .13,');
+ s=once(s,'camera.z=Math.max(.17,','camera.z=Math.max(synVr ? .00001 : .17,');
+ s=once(s," title.focus();\n}\nfunction inspect("," if(!synVr)title.focus();else title.inputMode='none';\n}\nfunction inspect(");
+ s=once(s,'function msg(s){if(status)status.textContent=s}',"function msg(s){if(status)status.textContent=s;if(synVr&&s&&!s.startsWith('Vue synchronisée'))synVr.tell(s)}");
+ s=once(s,"for(const button of $('[data-do=\"move-bubbles\"]',page))","for(const button of $$('[data-do=\"move-bubbles\"]',page))");
+ s=once(s,"layer.innerHTML=html+'</g>';","layer.innerHTML=html+'</g>';synVr?.painted(active);");
+ s=once(s," msg('Ouvre Synapse pour explorer ta carte.');"," synMinimalInstall();synVrInstall();msg('Ouvre Synapse pour explorer ta carte.');");
  s=once(s," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';"," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';synMinimalUpdate(active,points);");
  s=once(s,"if(showMissions==='skills')renderSkills(n);else renderMissions(n);","if(showMissions==='skills')renderSkills(n);else if(showMissions)renderMissions(n);");
  s=once(s,' panel.hidden=false;draw();panel.scrollTop=0;',' synMinimalBubble(n,showMissions);panel.hidden=false;draw();panel.scrollTop=0;');
@@ -87,6 +98,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  new vm.Script(bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-projects-v1.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v2.js'),bundled);
+ fs.writeFileSync(path.join(base,'synapse-entry-vr-v3.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-lab-v1.js'),bundled);
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
@@ -96,8 +108,8 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
   h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=4" defer></script>'+h.slice(body);
-  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v2.js"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=4')&&h.includes('synapse-entry-vr-v2.js"'));
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v3.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=4')&&h.includes('synapse-entry-vr-v3.js"'));
   fs.writeFileSync(p,h);
   assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
