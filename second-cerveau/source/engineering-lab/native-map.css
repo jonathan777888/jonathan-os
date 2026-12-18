@@ -1,0 +1,52 @@
+/* Applied only within the dedicated Synapse viewport in the phone viewer. */
+html,body{margin:0!important;padding:0!important;overflow:hidden!important;width:100%!important;height:100%!important;background:transparent!important;min-width:0!important;min-height:0!important}
+body> :not(#page-synapse){display:none!important}
+#page-synapse.sv-native{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:100%;place-items:center;
+ position:fixed!important;inset:0!important;padding:0!important;max-width:none!important;width:100%!important;height:100%!important;min-height:0!important;
+ border:0!important;background:none!important;margin:0!important;border-radius:0!important;box-sizing:border-box;overflow:clip;user-select:none;-webkit-user-select:none}
+#page-synapse.sv-native> :not(.syn-stage){display:none!important}
+#page-synapse.sv-native .syn-stage{width:var(--lens-width);max-width:100%;height:100%!important;min-height:0!important;margin:0;box-sizing:border-box;border-radius:12px;isolation:isolate;overflow:clip}
+#page-synapse.sv-native .syn-stage:after,#page-synapse.sv-native .syn-stage:before{animation-delay:0s}
+#page-synapse.sv-native .syn-stage>svg{width:100%!important;height:100%!important;max-height:none;touch-action:none;cursor:grab;pointer-events:auto}
+#page-synapse.sv-native [data-marble],#page-synapse.sv-native .syn-return-hint{visibility:hidden;pointer-events:none}
+#page-synapse.sv-native [data-node]{opacity:.93}
+#page-synapse.sv-native [data-node]>text:not([data-skill-count]):not([data-academy-rank]){visibility:hidden}
+#page-synapse.sv-native .sv-grip{position:absolute;transform:translate(-50%,-50%);z-index:5;touch-action:none;cursor:grab;padding:0;width:clamp(38px,5vw,72px);height:clamp(38px,5vw,72px);border:0;border-radius:50%;background:transparent;display:grid;place-items:center}
+#page-synapse.sv-native .sv-grip[hidden]{display:none}
+#page-synapse.sv-native .sv-grip:before{content:"";position:absolute;inset:12%;background:radial-gradient(ellipse at 32% 24%,#fff 5%,#dfceff 43%,#a786f0);border:2px solid #fcf7ff;border-radius:50%;box-shadow:0 0 0 4px #ad86ff50,0 0 16px #b393fbad}
+#page-synapse.sv-native .sv-grip b{position:relative;font-size:clamp(11px,1.45vw,18px);color:#211345;line-height:1;font-weight:850;letter-spacing:-.02em}
+#page-synapse.sv-native .sv-grip.sv-held{cursor:grabbing;transform:translate(-50%,-50%) scale(1.14)}
+#page-synapse.sv-native .sv-grip.sv-held:before{background:#9afae3;box-shadow:0 0 0 4px #91fae34a,0 0 20px #7affd7}
+#page-synapse.sv-native .syn-move-bubbles .sv-grip{opacity:.35;pointer-events:none}
+#page-synapse .sv-tag{position:absolute;z-index:3;transform:translate(-50%,0);font:650 clamp(10px,1.37vw,19px)/1.17 system-ui;color:white;
+ text-shadow:0 1px 2px #000;letter-spacing:0;border-radius:6px;max-width:29%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ background:#081323e8;box-shadow:inset 0 0 0 1px #53698e73;padding:2px 5px;pointer-events:none}
+#page-synapse .sv-tag.sv-here{color:#fff0b6;z-index:4;box-shadow:inset 0 0 0 1px #e5c478ab}
+#page-synapse .sv-tag.dFocus{background:#8cf4da;color:#101b30;text-shadow:none}
+#page-synapse .sv-grip.dFocus,#page-synapse.sv-native .dFocus:not(.sv-tag){outline:2px solid #85f9d7;outline-offset:1px}
+#page-synapse.sv-native .syn-stage>.syn-panel,#page-synapse.sv-native .syn-stage>.syn-min-menu{position:absolute!important;z-index:7;
+ inset:0!important;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;max-height:none!important;max-width:none!important;
+ width:100%!important;height:100%;margin:0!important;background:#101f36!important;box-shadow:none;padding:clamp(7px,1.12vw,16px)!important;
+ scrollbar-width:thin;border:1px solid #43607b;font:500 clamp(12px,1.6vw,19px)/1.42 system-ui;color:#e6f2ff;text-align:left}
+#page-synapse.sv-native .syn-stage [hidden]{display:none!important}
+#page-synapse.sv-native .syn-panel :is(button,a,summary,label,p,input,select,textarea),#page-synapse.sv-native .syn-min-menu :is(button,input,select,summary,p){font-size:inherit;line-height:1.28}
+#page-synapse.sv-native .syn-stage :is(.syn-panel,.syn-min-menu) button{padding:7px 9px;min-height:31px}
+#page-synapse.sv-native .syn-panel .syn-bubble-form textarea{min-height:55px;height:4em;resize:none}
+#page-synapse.sv-native .syn-panel .syn-bubble-form input{padding:6px}
+#page-synapse.sv-native .syn-stage .sv-actions{display:flex;gap:5px;flex-wrap:wrap}
+#page-synapse.sv-native .syn-stage .sv-actions button{flex:1;margin:0 0 4px;background:#16423f;border-color:#327a73;color:#a1ffe8}
+#page-synapse.sv-native .syn-panel .sv-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#page-synapse.sv-native .syn-panel .sv-list button{margin:0;text-align:left;white-space:normal;overflow-wrap:anywhere;border-left:4px solid var(--hue)}
+#page-synapse.sv-native .syn-stage .sv-mirror>*{pointer-events:none}
+#page-synapse.sv-native .syn-min-menu [data-do=fullscreen],#page-synapse.sv-native .syn-min-menu .sv-skip{display:none!important}
+#page-synapse.sv-native .syn-stage .syn-bubble-form :is(input,textarea){user-select:text;-webkit-user-select:text}
+#page-synapse.sv-native .syn-stage .syn-panel summary{cursor:pointer}
+#page-synapse.sv-native .syn-stage .syn-panel .sv-body{padding:8px 10px;background:#09182c;color:#d8e8fa;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+#page-synapse.sv-native .syn-stage .sv-typing{display:flex;flex-direction:column;gap:4px;padding:5px!important;z-index:9}
+#page-synapse.sv-native .sv-typing .sv-input{resize:none;flex:1;min-height:24px;height:38px;width:100%;border:1px solid #81ddcd;border-radius:6px;padding:4px 7px;box-sizing:border-box;background:#09182e;color:#eff7ff;user-select:text;-webkit-user-select:text;font-size:clamp(12px,1.7vw,18px)}
+#page-synapse.sv-native .sv-rows{display:flex;flex-direction:column;flex:4;gap:3px}
+#page-synapse.sv-native .sv-grid{display:flex;flex:1;gap:3px;min-height:19px}
+#page-synapse.sv-native .syn-stage .sv-typing button{flex:1 0 0;min-width:0;min-height:0;font-size:clamp(10px,1.48vw,22px);padding:1px;margin:0;border-radius:5px}
+#page-synapse.sv-native .sv-typing>.sv-grid button:nth-child(3),#page-synapse.sv-native .sv-typing>.sv-grid button:nth-child(5){flex:2}
+#page-synapse.sv-native .sv-typing>.sv-grid button:last-child{color:#071927;background:#76ecc7}
+#page-synapse.sv-native .syn-stage .sv-mirror *{pointer-events:none!important}

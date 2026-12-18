@@ -7,7 +7,7 @@ const VRMap=(()=>{
     let graph=null,here=0,mode='all',page=0,movement=null,source='',message='',imported=false;
     const parse=x=>typeof x==='string'?JSON.parse(x):x;
     function clear(){
-      graph=null;here=0;mode='all';page=0;movement=null;source='';message='';imported=false;
+      drag=null;graph=null;here=0;mode='all';page=0;movement=null;source='';message='';imported=false;
     }
     function apply(data,archive,label){
       const value=M.build(parse(data),parse(archive));
@@ -187,7 +187,51 @@ const VRMap=(()=>{
       control(parent,mode==='list'?'mapAll':'mapList',mode==='list'?'Tout voir':'Liste','dAccent');
       control(parent,mode==='note'?'mapNear':'mapNote',mode==='note'?'Autour de moi':'Note','dMint');
     }
-    return {read,clear,loadFile,importData,run,hear,pane,bar,animate,title,summary,
+    // JSON and offline copies remain isolated. "Moi" is draggable from
+    // either lens, but a drop never writes to the real map or the JSON.
+    let drag=null;
+    function bind(root,eyes,active,block){
+      function clearDrag(){
+        drag=null;
+        for(const eye of eyes)eye.querySelector('.mMoi')?.classList.remove('isHeld');
+      }
+      root.addEventListener('pointerdown',e=>{
+        if(drag||!active()||!graph||e.button>0)return;
+        const dot=e.target.closest('.mMoi');if(!dot)return;
+        const r=dot.parentNode.getBoundingClientRect();
+        const layout=M.layout(graph.nodes,here,mode==='near',page);
+        drag={id:e.pointerId,r,layout,x:e.clientX,y:e.clientY};movement=null;
+        for(const eye of eyes)eye.querySelector('.mMoi')?.classList.add('isHeld');
+        block();e.preventDefault();
+        try{root.setPointerCapture(e.pointerId)}catch{}
+      });
+      root.addEventListener('pointermove',e=>{
+        if(!drag||e.pointerId!==drag.id||!active())return;
+        const r=drag.r;
+        const x=Math.min(100,Math.max(0,(e.clientX-r.left)/r.width*100));
+        const y=Math.min(100,Math.max(0,(e.clientY-r.top)/r.height*100));
+        for(const eye of eyes){
+          const dot=eye.querySelector('.mMoi');
+          if(dot){dot.style.left=x+'%';dot.style.top=y+'%'}
+        }
+        e.preventDefault();
+      });
+      function release(e){
+        if(!drag||e.pointerId!==drag.id)return;
+        const {r,layout,x,y}=drag;clearDrag();
+        if(!active()||!graph)return;
+        if(e.type==='pointerup'){
+          const p=SynapseTravel.nearestNode(layout.dots,e.clientX-r.left,e.clientY-r.top,
+            n=>({x:n.x*r.width/100,y:n.y*r.height/100}),Math.max(25,Math.min(r.width,r.height)*.10));
+          if(p&&(p.i!==here||Math.hypot(x-e.clientX,y-e.clientY)<4)){
+            visit(p.i);movement=null;draw();block();return;
+          }
+        }
+        draw();block();
+      }
+      for(const name of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(name,release);
+    }
+    return {bind,get dragging(){return !!drag},read,clear,loadFile,importData,run,hear,pane,bar,animate,title,summary,
       get loaded(){return !!graph},get imported(){return imported},
       get position(){return selected()?.label||''}};
   }

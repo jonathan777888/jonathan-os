@@ -35,3 +35,11 @@
  #deskSetup #mapChoice #deskTarget{font-size:12px}
  #mapImport{margin-top:3px}
 }
+.mDock{flex:1;min-height:0;display:grid;align-content:center;justify-items:center;text-align:center;gap:8px;color:#c8d7ef}
+#desk .mNative{position:absolute;inset-inline:0;width:100%;max-width:none;border:0;z-index:2;background:transparent;display:block;margin:0;padding:0}
+#desk .mNative[hidden]{display:none!important}
+#desk .mToolbar button[aria-label^=Zoom]{flex:.55;font-size:1.25em}
+#desk .mStage{touch-action:none}
+#desk .mMoi{pointer-events:auto;touch-action:none;cursor:grab;min-width:28px;text-align:center}
+#desk .mMoi::before{position:absolute;content:"";inset:-10px;border-radius:50%}
+#desk .mMoi.isHeld{color:#092623;background:#8bf3de;cursor:grabbing;box-shadow:0 0 12px #65ffdd}

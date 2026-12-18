@@ -115,3 +115,21 @@ assert.deepEqual(M.sample(a,b,0),a);assert.deepEqual(M.sample(a,b,1),b);
 const mapSrc=fs.readFileSync(path.join(__dirname,'map-vr.js'),'utf8');
 assert.doesNotMatch(mapSrc,/fetch\(|setItem\(|removeItem\(|\.innerHTML|postMessage\(/);
 console.log('Synapse VR: verified read-only tree, hidden branches, paths, navigation and map commands.');
+
+// Regression: all trips and drags stay on actual Synapse edges.
+const Travel=require('./travel.js');
+const graphVR={nodes:['c','a','b','d','e'],edges:['ca','ab','cd','de'].map(id=>({a:id[0],b:id[1],id}))};
+const [edgeCA,edgeAB,edgeCD,edgeDE]=graphVR.edges;
+const routeVR=(edge,t,n)=>Travel.route(graphVR,edge,t,n).map(s=>[s.edge.id,s.begin,s.end]);
+assert.deepEqual(routeVR(edgeAB,.4,'e'),[['ab',.4,0],['ca',1,0],['cd',0,1],['de',0,1]]);
+assert.deepEqual(routeVR(edgeCD,1,'e'),[['de',0,1]]);
+assert.deepEqual(routeVR(edgeDE,.5,'d'),[['de',.5,0]]);
+assert.deepEqual(routeVR(edgeCA,0,'c'),[]);
+assert.deepEqual(routeVR(edgeCA,.5,'a'),[['ca',.5,1]]);
+const crossing=e=>({d:e===edgeDE?0:e===edgeCD?1:30,t:.48});
+assert.equal(Travel.follow(graphVR,edgeCA,.45,crossing).edge,edgeCA);
+assert.equal(Travel.follow(graphVR,edgeCA,.01,crossing).edge,edgeCD);
+assert.equal(Travel.follow(graphVR,edgeCA,.96,crossing).edge,edgeCA);
+assert.equal(Travel.nearestNode([{x:20,y:15}],21,15,n=>n,7).x,20);
+assert.equal(Travel.nearestNode([{x:20,y:15}],33,29,n=>n,7),null);
+console.log('Synapse: midpoint drops, junctions, both directions, no disconnected jumps.');
