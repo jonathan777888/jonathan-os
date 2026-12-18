@@ -50,12 +50,6 @@ body> :not(#page-synapse){display:none!important}
 #page-synapse.sv-native .sv-typing>.sv-grid button:nth-child(3),#page-synapse.sv-native .sv-typing>.sv-grid button:nth-child(5){flex:2}
 #page-synapse.sv-native .sv-typing>.sv-grid button:last-child{color:#071927;background:#76ecc7}
 #page-synapse.sv-native .syn-stage .sv-mirror *{pointer-events:none!important}
-/* The same gold cup follows the handle through either eye and never intercepts a drag. */
-#page-synapse.sv-native .sv-grip::after{
- content:"";position:absolute;right:0;top:0;pointer-events:none;width:34%;height:34%;border:1px solid #ffdb7a;border-radius:50%;
- background:#3a2a23 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffdc78' d='M6 2h12v2h5v3q0 6-7 7l-3 2v3h4v3H7v-3h4v-3l-3-2Q1 13 1 7V4h5zm0 4H3q0 5 4 6L6 9zm12 0v3l-1 3q4-1 4-6z'/%3E%3C/svg%3E") center/72% no-repeat;
- box-shadow:0 2px 5px #080d1b99}
-#page-synapse.sv-native .sv-held::after{display:none}
 #page-synapse.sv-native .syn-stage .sv-actions .sv-reward-open{color:#ffe4a0;background:#372e27;border-color:#966f44;flex-basis:100%}
 #page-synapse.sv-native .sv-awards{display:grid;gap:.55em;overflow-wrap:anywhere;margin:auto;max-width:38em;line-height:1.32}
 #page-synapse.sv-native .sv-awards button{margin:0;white-space:normal;text-align:center;min-width:0}

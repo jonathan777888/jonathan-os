@@ -50,7 +50,7 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   if(value)el('b',value,row,'sv-award-xp');
  }
  function info(text,login){
-  heading('🏆 Mes trophées');
+  heading('🏆 Trophées Software');
   el('div',text,active,'sv-award-info').setAttribute('role','status');
   const nav=el('div',null,active,'sv-award-nav');
   if(login)button(nav,'Se connecter',account,'sv-reward-main');
@@ -92,11 +92,11 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   clear();
   if(!allowed())return;
   active=el('section',null,null,'sv-awards');
-  active.setAttribute('aria-label','Mes trophées');
+  active.setAttribute('aria-label','Trophées Software');
   panel.replaceChildren(active);panel.hidden=false;
   session=academyRewardSession();
   if(!session)return info('Connecte-toi à Synapse Cloud pour voir tes trophées, tes versets et tes XP.',true);
-  heading('🏆 Mes trophées');
+  heading('🏆 Trophées Software');
   el('div','Chargement des trophées…',active,'sv-award-info');paint();
   const req=request=new AbortController();
   const current=()=>request===req&&valid();

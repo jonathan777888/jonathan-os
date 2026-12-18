@@ -23,7 +23,9 @@ function synVrInstall(){
  const menu=$('.syn-min-menu',page);
  const shortcut=(p,label,fn)=>synMinimalButton(p,label,fn);
  const toolbar=synMinimalEl('div',null,null,'sv-actions');
- shortcut(toolbar,'🏆 Mes trophées',trophies).className='sv-reward-open';
+ const software=()=>graph.nodes.find(n=>!n.center&&/^software\b.*full[ -]?stack/i.test(n.label))||
+  graph.nodes.find(n=>!n.center&&/^software(?:\s*&\s*devops engineer)?$/i.test(n.label.trim()));
+ const awards=shortcut(toolbar,'🏆 Software · Trophées',trophies);awards.className='sv-reward-open';
  shortcut(toolbar,'＋ Bulle',()=>{close();editBubble(nodes.get('centre'),true)});
  shortcut(toolbar,'Déplacer les bulles',()=>{close();setMoveBubbles(true);tell('Glisse une bulle, puis touche Terminer.')});
  shortcut(toolbar,'Historique',()=>{close();window.SynapseArchiveBridge.history()});
@@ -39,7 +41,7 @@ function synVrInstall(){
  const copy=document.createElementNS(ns,'svg'),use=document.createElementNS(ns,'use');
  layer.id='synVrWorld';use.setAttribute('href','#synVrWorld');copy.append(use);other.append(copy);
  const stages=[stage,other],pellets=stages.map(target=>{
-  const b=shortcut(target,'',e=>{if(e.detail===0&&!moveBubbles&&!face())trophies()});b.className='sv-grip';b.setAttribute('aria-label','Moi');b.title='Touche pour voir tes trophées ou glisse sur un lien';
+  const b=shortcut(target,'',()=>{});b.className='sv-grip';b.setAttribute('aria-label','Moi');b.title='Glisse Moi le long des liens';
   b.setAttribute('aria-description',b.title);
   synMinimalEl('b','Moi',b);b.tabIndex=-1;return b;
  });
@@ -59,6 +61,7 @@ function synVrInstall(){
  const shelf=synVrShelf({panel,mirror,allowed,update:()=>{screenChange=true;update()},account:()=>outside('account')});
  function trophies(){
   if(!allowed()||idle||gesture||keyboard)return;
+  if(!software()){tell('Ouvre ta carte avec la bulle Software.');return}
   cancelMotion();close();draw();shelf.open();
  }
  function tell(text){bridge?.notice(text)}
@@ -102,6 +105,7 @@ function synVrInstall(){
    dot.setAttribute('r',node.center?17:11);
    dot.setAttribute('fill',node.color);dot.setAttribute('opacity','.92');group.append(dot);
   }
+  const role=software();awards.hidden=!role;
   const p=bead();
   for(const b of pellets){
    b.hidden=!p;b.classList.toggle('sv-held',!!held||gesture?.kind==='marble');
@@ -109,7 +113,7 @@ function synVrInstall(){
   }
   if(labels.length!==graph.nodes.length||labels.some((pair,i)=>pair.node!==graph.nodes[i])){
    for(const pair of labels)pair.els.forEach(el=>el.remove());
-   labels=graph.nodes.map(n=>({node:n,els:stages.map(s=>synMinimalEl('span',n.label,s,'sv-tag'))}));
+   labels=graph.nodes.map(n=>({node:n,els:stages.map(s=>synMinimalEl('span',n===role?'🏆 '+n.label:n.label,s,'sv-tag'))}));
   }
   const W=svg.clientWidth,H=svg.clientHeight;
   const zoomed=camera.z>.8||labels.length<26;
@@ -117,7 +121,7 @@ function synVrInstall(){
   const gripRadius=pellets[0].offsetWidth*.39;
   for(const {node:n,els} of labels){
    const a=point(n),focus=active===n;
-   const off=a.x<0||a.y<0||a.x>W||a.y>H||(!focus&&!n.center&&!zoomed);
+   const off=a.x<0||a.y<0||a.x>W||a.y>H||(!focus&&!n.center&&!zoomed&&n!==role);
    const gap=focus?gripRadius+4:Math.min(24,Math.max(8,(n.center?42:26)*camera.z+2));
    const covered=p&&!focus&&p.y>=a.y&&Math.abs(a.x-p.x)<gripRadius+W*.06&&p.y-a.y<gap+tagHeight+gripRadius;
    const above=(a.y+gap+tagHeight>H||covered)&&a.y>gap+tagHeight;
@@ -162,6 +166,11 @@ function synVrInstall(){
    if(music){music.textContent='Musique';row.append(music)}
    group.before(row);
   }
+  if(n===software()){
+   const actions=synMinimalEl('div',null,null,'sv-actions');
+   shortcut(actions,'🏆 Trophées Software',trophies).className='sv-reward-open';
+   $('h3',panel).after(actions);
+  }
   panel.scrollTop=0;update();
  }
  function catalogue(){
@@ -169,7 +178,7 @@ function synVrInstall(){
   synMinimalEl('h3','Mes bulles',panel);
   const list=synMinimalEl('div',null,panel,'sv-list');
   for(const n of graph.nodes){
-   const b=shortcut(list,n.label,()=>{close();visit(n)});b.style.setProperty('--hue',n.color);
+   const b=shortcut(list,n===software()?'🏆 '+n.label:n.label,()=>{close();visit(n)});b.style.setProperty('--hue',n.color);
   }
   panel.hidden=false;panel.scrollTop=0;update();
  }
@@ -209,7 +218,7 @@ function synVrInstall(){
     if(edges.get(step.edge.id)!==step.edge){journey=null;draw();return}
     xp.edge=step.edge.id;xp.t=step.end;score();
    }
-   if(passed>=path.length){journey=null;save();draw();update();return}
+   if(passed>=path.length){journey=null;save();draw();update();if(inspectAgain&&n===software())details(n);return}
    const s=path[passed],u=at-passed;
    if(edges.get(s.edge.id)!==s.edge){journey=null;draw();return}
    xp.edge=s.edge.id;xp.t=s.begin+(s.end-s.begin)*u*u*(3-2*u);
@@ -300,7 +309,7 @@ function synVrInstall(){
   gesture=null;
   if(g.kind==='marble'){
    if(g.moved)pick(g,toScreen(e,g.surface));
-   else trophies();
+   else{draw();tell('Glisse Moi le long des liens.')}
   }else if(g.kind==='node'){
    if(!canEdit()){finishBubbleDrag(g,true);return}
    finishBubbleDrag(g,false);
@@ -517,7 +526,7 @@ function synVrInstall(){
    const line=$('.sv-input',keyboard);
    line.setRangeText(raw.replace(/^(?:[ée]cris|dicte)\s+/i,''),line.selectionStart,line.selectionEnd,'end');update();return;
   }
-  if(/^(?:(?:ouvre|montre|affiche) )?(?:mes |les )?trophees?$/.test(q))return run('rewards');
+  if(/^(?:(?:ouvre|montre|affiche) )?(?:mes |les )?trophees?(?: software)?$/.test(q))return run('rewards');
   if(shelf.hear(q))return;
   const extras={'prends moi':'grip','deplace moi':'grip','pose moi':'grip','menu':'menu','zoom avant':'plus','zoom arriere':'minus','agrandir':'plus','reduire':'minus'};
   if(Object.hasOwn(extras,q))return run(extras[q]);
@@ -536,7 +545,7 @@ function synVrInstall(){
  }
  const api={
   run,hear,targets,guide,layout,
-  get title(){return shelf.visible?'Moi · Trophées':reported||'Synapse'},
+  get title(){return shelf.visible?'Software · Trophées':reported||'Synapse'},
   get mode(){return theme()},
   get holding(){return !!held},
   get dragging(){return !!gesture},
