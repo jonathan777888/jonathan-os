@@ -37,6 +37,10 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
 #desk::after{content:"";position:absolute;left:50%;inset-block:0;width:1px;background:#26384b;pointer-events:none}
 .deskEye{position:relative;flex:1;display:grid;grid-template-columns:100%;grid-template-rows:100%;place-items:center;min-width:0;overflow:hidden;
  background:radial-gradient(ellipse at 50% 110%,#11878245,transparent 58%),radial-gradient(ellipse at 22% 19%,#41378155,transparent 59%),radial-gradient(ellipse at 82% 40%,#1a578d45,transparent 60%),#050b1a}
+/* Focus and scroll anchoring must never move one lens relative to the other.
+   Only the page inside an HTML preview is allowed to scroll. */
+.deskEye,.dContent,.dPreview,.dCode,.dSearch{overflow-anchor:none;overscroll-behavior:none}
+.deskEye{overflow:clip}
 .deskEye::before,.deskEye::after{content:"";pointer-events:none;position:absolute}
 .deskEye::before{inset:0;background:radial-gradient(circle at 6% 50%,#d2e8ff83 .6px,transparent 1.4px) 0 0/51px 46px,radial-gradient(circle at 94% 15%,#99ffea8c .8px,transparent 1.6px) 0 0/93px 69px}
 .deskEye::after{top:62%;bottom:-70%;left:-45%;right:-45%;background-image:linear-gradient(#76d5ff3b 1px,transparent 1px),linear-gradient(90deg,#76d5ff3b 1px,transparent 1px);background-size:7% 8%;transform:perspective(130px) rotateX(58deg);mask-image:linear-gradient(transparent,#000)}
@@ -92,7 +96,7 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
 #desk .dKeys .dWide{flex:2.65;font:inherit;font-size:.95em}
 #desk .dBar button{min-height:calc(1.08 * var(--key))}
 .dPreview{overflow:hidden;position:relative;flex:1;border-radius:8px;background:white;min-height:0}
-.dPreview iframe{width:160%;height:160%;border:0;transform-origin:top left;transform:scale(.625);pointer-events:none;color-scheme:light}
+.dPreview iframe{display:block;position:absolute;inset:0;width:160%;height:160%;border:0;transform-origin:top left;transform:scale(.625);pointer-events:none;color-scheme:light}
 .dReticle{position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-50%);width:calc(.84 * var(--key));aspect-ratio:1;border-radius:50%;background:conic-gradient(#fff3ac var(--progress,0deg),#06142e99 0);border:1px solid #dcf5ff;box-shadow:0 0 10px #0007}
 .dReticle::after{content:"";position:absolute;inset:34%;background:white;box-shadow:0 0 3px #000;border-radius:50%}
 #rotateDesk{display:none}
@@ -111,3 +115,5 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
  #desk{font-size:11px;--dg:2px}
  .dShell{height:98%}
 }
+
+@supports (overflow:clip){.dContent,.dPreview,.dCode,.dSearch{overflow:clip}}
