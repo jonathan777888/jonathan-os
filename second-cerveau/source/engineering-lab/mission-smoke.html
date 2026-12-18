@@ -1,74 +1,51 @@
-<!doctype html><meta charset="utf-8"><style>body{background:#ddd;font:14px monospace;margin:0}pre{margin:3px;white-space:pre-wrap}iframe{border:0;display:block}</style>
-<pre id="test">Test Synapse</pre><iframe id="app" width="380" height="800"></iframe>
+<!doctype html><meta charset="utf-8"><title>Project workspace regression suite</title>
+<iframe width="390" height="820"></iframe>
 <script>
-const frame=document.querySelector('iframe'),out=document.querySelector('pre');
-const pause=(t=60)=>new Promise(r=>setTimeout(r,t));
-const log=s=>out.textContent+='\n'+s;
-const $=s=>frame.contentDocument.querySelector(s);
-const click=s=>{if(!$(s))throw Error(s+' absent');$(s).click()};
-const text=()=>$('#missionBody').innerText.replaceAll('\n',' ');
-const start=()=>click('#missionBody .primary');
-const answer=async i=>{click('#missionBody .jobChoices button:nth-child('+(i+1)+')');await pause()};
-const check=(v,n)=>{if(!v)throw Error('Échec '+n)};
-const nav=async path=>{await new Promise(resolve=>{frame.onload=resolve;frame.src=path});await pause()};
-const size=async(w,h)=>{frame.width=w;frame.height=h;await pause()};
-async function verify(){
- start();
- for(let i=0;text().includes('en cours…')&&i<140;i++)await pause();
- if($('.jobError'))throw Error(text())
+const frame=document.querySelector('iframe');
+const $=q=>frame.contentDocument.querySelector(q);
+const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+const click=q=>$(q).click();
+const action=label=>{
+  const b=Array.from($('#missionBody').querySelectorAll('button')).find(n=>n.textContent.trim().startsWith(label));
+  check(b,'Missing '+label);b.click();
+};
+function fill(name,value){
+  const el=$('[name="'+name+'"]');
+  el.value=value;el.dispatchEvent(new Event('input'));
 }
-function change(value){
- click('#missionClose');$('#text').value=value;$('#text').dispatchEvent(new Event('input'));
- click('#missionBar')
-}
-async function cycle(m){
- start();
- if(!m){
- await answer(0);check(text().includes('Réessaie'),'retry');
- click('#missionBody .jobRow:last-child button');check(text().includes('Reprendre'),'pause');
- await nav('mes-projets.html?refresh#missions');check(text().includes('Reprendre'),'resume');start();
- }
- await answer([1,0][m]);start();await answer([2,1][m]);start();
- let src=$('#text').value;
- if(!m){
-  start();await pause();check(text().includes('Modifie le fichier'),'original rejected');
-  change(src.replace('Enter VR','Activer la VR').replace('Exit VR','Quitter la VR'));
-  await verify();start();start();
-  for(let i=0;text().includes('en cours…')&&i<140;i++)await pause();
-  check(text().includes('Libellé attendu'),'bad output rejected');
-  log('OK · erreur, pause, reprise et régression détectée');
- }
- change(m?src.replace('Math.min(5,zoom','Math.min(3,zoom').replace('Math.max(.5,zoom','Math.max(.75,zoom'):src.replaceAll('Enter VR','Activer la VR').replaceAll('Exit VR','Quitter la VR'));
- if(m){await verify();start()}
- await verify();
- start();await answer([0,2][m]);start();await answer([1,0][m]);
- for(let i=0;i<5;i++){
- start();await verify()
- }
- check(text().includes('Bilan Kaizen')&&text().includes((m+1)*100+' XP'),'award');
- log('OK · cycle '+(m+1)+' / tests / build / CI / déploiement / contrôle / '+(m+1)*100+' XP');
-}
+const nav=path=>new Promise(resolve=>{frame.onload=resolve;frame.src=path});
 const act=id=>click('#eyeL [data-action="'+id+'"]');
-function lens(){
- const left=$('#eyeL .dContent'),right=$('#eyeR .dContent');
- check(left.innerText===right.innerText,'lentilles');
- check(left.scrollHeight-left.clientHeight<=2,'débordement '+left.scrollHeight+' / '+left.clientHeight+' : '+left.innerText)
-}
-async function vr(){
- await size(740,350);await nav('mes-projets.html?vr');
- click('#deskHome');click('#padMode');click('#enterDesk');await pause(200);
- act('missionTimer');lens();act('job:plan');lens();act('job:step');act('job:timer');lens();act('job:answer0');await pause();lens();act('job:answer1');await pause();lens();act('job:timer');lens();act('job:answer2');await pause();lens();act('job:timer');lens();
- act('job:seek0');check($('#text').value.substring($('#text').selectionStart,$('#text').selectionEnd)==='Enter VR','sélection');
- act('missionTimer');lens();log('OK · VR / deux yeux / aide / recherche');
-}
+const wait=async test=>{
+  for(let i=0;i<100;i++){if(test())return;await new Promise(resolve=>setTimeout(resolve,65))}
+  throw Error('No result');
+};
 (async()=>{
- check(localStorage.length===0,'Fresh browser profile required');
- await vr();
- await nav('blank');
- localStorage.clear(); // Isolated, disposable origin of this test server only.
- await size(380,800);await nav('mes-projets.html#missions');
- await cycle(0);start();await cycle(1);
- await nav('mes-projets.html?reload#missions');check(text().includes('200 XP'),'reloaded');log('OK · reprise des médailles');
- await fetch('/pass',{method:'POST',body:out.textContent});
-})().catch(e=>fetch('/fail',{method:'POST',body:out.textContent+'\n'+e.message+' '+e.stack.slice(0,350)}));
+  check(localStorage.length===0,'A disposable profile is required');
+  await nav('mes-projets.html#nouveau');
+  fill('name','Carnet');fill('goal','Prendre des notes');
+  action('Créer mon projet');
+  action('Démarrer');action('Pause');
+  fill('note','Besoins locaux');action('Étape finie');
+  action('Code');
+  const editor=$('#text');editor.value=editor.value.replace('<h1>Carnet','<h1>Journal');
+  editor.dispatchEvent(new Event('input'));
+  click('#missionBar');action('Tests');fill('expected','Journal');action('Tester');
+  await wait(()=>$('.jobSuccess'));
+  action('Retour');action('Nouvelle version');
+  fill('outcome','Titre mis à jour');fill('next','Ajouter la date');action('Enregistrer');
+  check($('#missionBody').innerText.includes('Ajouter la date'),'Next iteration');
+  click('#missionClose');click('#back');check($('.wsCard').innerText.includes('Carnet'),'Home');
+  await nav('mes-projets.html?reload');
+  click('.wsCard');check($('#text').value.includes('<h1>Journal'),'Persisted file');
+  action('Historique');check($('#missionBody').innerText.includes('Titre mis à jour'),'History');
+  click('#missionClose');click('#back');
+  frame.width=740;frame.height=350;
+  click('#deskHome');click('#padMode');click('#enterDesk');
+  act('pick:0');
+  check($('#eyeL .dContent').innerText===$('#eyeR .dContent').innerText,'Lenses');
+  check($('#eyeL .dContent').innerText.includes('Ajouter la date'),'VR workspace');
+  act('job:notes');act('job:field:note');act('key:a');act('job:acceptEdit');
+  check($('#eyeL .jobField').innerText.endsWith('a'),'VR keyboard');
+  await fetch('/pass',{method:'POST',body:'Create, edit, test, version, reload, VR notes'});
+})().catch(e=>fetch('/fail',{method:'POST',body:e.message+' '+e.stack.slice(0,300)}));
 </script>

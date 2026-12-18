@@ -176,7 +176,8 @@
       }
     }
     last=snapshot();refresh();scrollToCursor();jobs?.changed();
-    if(location.protocol!=='file:'&&location.hash!=='#missions'){
+    if(!p.workspace&&!draft)msg('Ouvre Suivi pour démarrer ton propre projet à partir de ce fichier.');
+    if(location.protocol!=='file:'){
       if(location.hash!=='#vr'&&location.hash!=='#fichier')history.pushState({},'',isVR(p)?'#vr':'#fichier');
       else history.replaceState({},'',isVR(p)?'#vr':'#fichier');
     }
@@ -184,7 +185,13 @@
   }
   function persist(){
     clearTimeout(draftTimer);
-    if(!current||!current.p.repo||current.protect||!unsaved)return;
+    if(!current||current.protect||!unsaved)return;
+    if(current.p.workspace){
+      try{jobs.saveCode(text.value);unsaved=false;refresh()}
+      catch(e){msg(e.message)}
+      return;
+    }
+    if(!current.p.repo)return;
     const k=draftKey(current.p);
     try{
       const existing=read(k);
@@ -243,7 +250,7 @@
       $('numbers').textContent=Array.from({length:Math.min(20000,n)},(_,i)=>i+1).join('\n')+'\n';
       $('numbers').dataset.count=n;
     }
-    $('saved').textContent=current.p.repo?(unsaved?'Non enregistré':text.value===current.base?'Source':'Brouillon local'):
+    $('saved').textContent=current.p.workspace?(unsaved?'Non enregistré':'Projet local enregistré'):current.p.repo?(unsaved?'Non enregistré':text.value===current.base?'Source':'Brouillon local'):
       text.value===current.exported?(current.exported===current.base?'Fichier local':'Copie téléchargée'):'Modifié';
     position();$('numbers').scrollTop=text.scrollTop;
   }
@@ -252,7 +259,7 @@
   text.onbeforeinput=()=>{last=snapshot()};
   function changed(){
     last=snapshot();unsaved=true;refresh();clearTimeout(draftTimer);
-    if(current.p.repo&&!current.protect)draftTimer=setTimeout(persist,300);
+    if((current.p.repo||current.p.workspace)&&!current.protect)draftTimer=setTimeout(persist,300);
   }
   function remember(item){
     if(!item)return;
@@ -349,6 +356,7 @@
   function options(){
     const p=current.p;
     dialog('Options du fichier');el('p',p.path);
+    button(p.workspace?'Suivi du projet':'Créer un projet avec ce fichier',()=>{close();jobs.show()});
     if(p.repo){
       el('p',current.from+' · '+p.repo+' · '+(p.branch||'branche par défaut'));
       link('Voir sur GitHub ↗',P.site(p));
@@ -472,27 +480,28 @@
   $('speak').onclick=listen;
   // The split view owns only presentation and input. All edits share this
   // editor, history and per-file draft. It cannot publish or write to disk.
-  jobs=DeskMissions.mount({
+  jobs=ProjectDesk.mount({
     editor:text,state:()=>current,isVR,persist,
-    openDefault(){edit(P.vr,offlineSource,'Version de formation · fd258b7')},
-    code(offset,inDesk){
-      view(false);if(offset)jump(offset);
-      if(inDesk)desk.coding(!!offset);
-      else text.focus({preventScroll:true});
+    edit,safe:()=>!current||!unsaved||text.value===current.exported,
+    openDesk:()=>desk.openProject(),
+    tool(id,inDesk){
+      if(inDesk)return desk.tool(id);
+      view(id==='preview');
+      if(id==='code')text.focus({preventScroll:true});
     },
     stage(src,inDesk){
       if(inDesk)return desk.stage(src);
       keyboard(false);persist();$('editor').hidden=true;$('viewer').hidden=false;
       $('code').setAttribute('aria-pressed','false');$('preview').setAttribute('aria-pressed','true');
       $('keys').disabled=true;
-      $('previewInfo').textContent='Version déployée en local · Code pour revenir au brouillon.';
+      $('previewInfo').textContent='Version enregistrée · Code pour revenir au fichier en cours.';
       $('frame').srcdoc=P.preview(src);
     },
     headset:()=>desk.setup(false,true)
   });
   desk=VRDesk.mount({
     jobs,
-    state:()=>current,projects:()=>[P.vr,...projects],editor:text,meta:()=>$('saved').textContent,
+    state:()=>current,projects:()=>[...jobs.projects(),P.vr,...projects],editor:text,meta:()=>$('saved').textContent,
     prepare(){stopMic();close();if(current){view(false);keyboard(false);persist()}},
     safeSwitch(){
       persist();
@@ -514,14 +523,9 @@
     persist,language:()=>lang
   });
   list();
-  // Resolve exactly one route. The editor can change the hash while opening.
-  $('missionPanel').addEventListener('close',()=>{
-    if(current&&location.protocol!=='file:'&&location.hash==='#missions'){
-      history.replaceState({},'',isVR(current.p)?'#vr':'#fichier');
-    }
-  });
+  // Old bookmarks now lead to the user's projects.
   switch(location.hash){
-    case '#missions':jobs.show();break;
+    case '#nouveau':jobs.show(false,()=>{},true);break;
     case '#vr':open(P.vr);break;
     case '#casque':desk.setup();break;
     case '#carte':desk.setup(true);break;

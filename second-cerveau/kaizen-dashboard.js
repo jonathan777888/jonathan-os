@@ -83,8 +83,8 @@ function render(force=false){
  link(ac,'Mes projets','./mes-projets.html');
  const desk=window.SynapseKaizenAcademy?.desk?.();
  if(desk){
-  const work=card(metrics,'Software & DevOps · Bureau VR',desk.total+' XP locaux',desk.cards.map(c=>c.name+' · '+c.ref).join(' / ')||'11 étapes par mission · progression sur cet appareil');
-  link(work,'Missions chronométrées','./mes-projets.html?v=26#missions');
+  const work=card(metrics,'Software & DevOps · Bureau VR',desk.projects+' projet(s)',desk.versions+' version(s) · '+desk.verified+' améliorations vérifiées · '+desk.total+' XP locaux');
+  link(work,'Ouvrir mes projets','./mes-projets.html?v=28');
  }
  const mc=card(metrics,'Missions Synapse',done+' / '+total,'Missions enregistrées, archives comprises');bar(mc,done,total);
  const sc=card(metrics,'Compétences',mastered+' / '+skillTotal,'Compétences maîtrisées, archives comprises');bar(sc,mastered,skillTotal);
