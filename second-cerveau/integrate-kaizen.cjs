@@ -62,7 +62,7 @@ const bridge="window.SynapseKaizenAcademy={progress:academyReadProgress,rewards:
 for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
  // The distributed map links back to the workspace. The editable project stays byte-for-byte original.
- const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html?v=22#carte">Ma carte VR</a><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
+ const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html?v=23#carte">Ma carte VR</a><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
  fs.writeFileSync(path.join(base,'synapse-vr-2d.html'),map);
  // Preserve old bookmarks.
  fs.writeFileSync(path.join(base,'synapse-vr-lab.html'),labPage);
@@ -82,7 +82,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s,'function msg(s){if(status)status.textContent=s}',"function msg(s){if(status)status.textContent=s;if(synVr&&s&&!s.startsWith('Vue synchronisée'))synVr.tell(s)}");
  s=once(s,"for(const button of $('[data-do=\"move-bubbles\"]',page))","for(const button of $$('[data-do=\"move-bubbles\"]',page))");
  s=once(s,"layer.innerHTML=html+'</g>';","layer.innerHTML=html+'</g>';synVr?.painted(active);");
- s=once(s," msg('Ouvre Synapse pour explorer ta carte.');"," synMinimalInstall();synVrInstall();msg('Ouvre Synapse pour explorer ta carte.');");
+ s=once(s," msg('Ouvre Synapse pour explorer ta carte.');"," synMinimalInstall();synVrInstall();if(!synVr)msg('Ouvre Synapse pour explorer ta carte.');");
  s=once(s," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';"," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';synMinimalUpdate(active,points);");
  s=once(s,"if(showMissions==='skills')renderSkills(n);else renderMissions(n);","if(showMissions==='skills')renderSkills(n);else if(showMissions)renderMissions(n);");
  s=once(s,' panel.hidden=false;draw();panel.scrollTop=0;',' synMinimalBubble(n,showMissions);panel.hidden=false;draw();panel.scrollTop=0;');
@@ -99,6 +99,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'synapse-entry-projects-v1.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v2.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v3.js'),bundled);
+ fs.writeFileSync(path.join(base,'synapse-entry-vr-v4.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-lab-v1.js'),bundled);
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
@@ -108,8 +109,8 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
   h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=4" defer></script>'+h.slice(body);
-  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v3.js"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=4')&&h.includes('synapse-entry-vr-v3.js"'));
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v4.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=4')&&h.includes('synapse-entry-vr-v4.js"'));
   fs.writeFileSync(p,h);
   assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
