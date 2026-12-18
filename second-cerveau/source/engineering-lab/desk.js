@@ -40,7 +40,7 @@ const VRDesk=(()=>{
     function setupMapInfo(){
       $('mapImport').hidden=!startMap;
       $('enterDesk').disabled=startMap&&!map.loaded&&!interactive();
-      $('deskIntro').textContent=startMap?'Tourne le téléphone à l’horizontale. Glisse « Moi » sur un lien, au doigt ou à la souris. Dans le casque, vise « Moi » puis la destination.':'Tourne le téléphone à l’horizontale. Entre dans le bureau, puis mets le casque et regarde droit devant toi.';
+      $('deskIntro').textContent=startMap?'Tourne le téléphone à l’horizontale. '+(interactive()?'Touche « Moi » pour tes trophées ou glisse sur un lien. ':'Glisse « Moi » sur un lien. ')+'Dans le casque, vise « Moi » puis la destination.':'Tourne le téléphone à l’horizontale. Entre dans le bureau, puis mets le casque et regarde droit devant toi.';
       $('deskTitle').textContent=startMap?'Synapse en VR':'Bureau VR';
       $('enterTitle').textContent=startMap?'Entrer dans ma carte':'Entrer dans le bureau';
       if(startMap){

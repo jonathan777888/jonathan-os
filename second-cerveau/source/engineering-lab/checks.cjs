@@ -133,3 +133,15 @@ assert.equal(Travel.follow(graphVR,edgeCA,.96,crossing).edge,edgeCA);
 assert.equal(Travel.nearestNode([{x:20,y:15}],21,15,n=>n,7).x,20);
 assert.equal(Travel.nearestNode([{x:20,y:15}],33,29,n=>n,7),null);
 console.log('Synapse: midpoint drops, junctions, both directions, no disconnected jumps.');
+// Synthetic fixtures only. Deduplicate awards by their key, never by their verse.
+const {synRewardCollection}=require('./vr-rewards.js');
+const mockReward={reward_key:'example',title:'Example',quality:'Example',earned_on:'2026-01-01',verse:'Livre 1:2–3 (test) « Texte complet. »'};
+const demoRewards=synRewardCollection([mockReward,mockReward,{...mockReward,reward_key:'second'},{...mockReward,reward_key:' '}],xs=>({total:100*xs.length}));
+assert.equal(demoRewards.cards.length,2);
+assert.equal(demoRewards.total,200);
+assert.equal(demoRewards.cards[0].quote,'Texte complet.');
+assert.equal(demoRewards.cards[0].ref,'Livre 1:2–3');
+assert.equal(demoRewards.cards[0].edition,'test');
+assert.equal(synRewardCollection([],()=>{throw Error('No award')}).total,0);
+assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'vr-rewards.js'),'utf8'),/\.innerHTML|localStorage|postMessage|insertAdjacentHTML/);
+console.log('Synapse VR: distinct rewards, XP and full verse rendering checked.');
