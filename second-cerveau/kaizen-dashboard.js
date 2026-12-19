@@ -288,7 +288,15 @@ function bubble(panel,node){
  if(!panel||!node||node.center||blocked())return;
  const id=String(node.sourceId??node.id),item=data().items.find(x=>x.id===id);
  const title=String(node.label||node.title||item?.title||'').toLowerCase().replace(/[^a-z]/g,'');
- if(/bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(title)){agriPilot(panel,id);return}
+ if(/agr[oi]pil[oô]t/.test(title)){
+   const heading=panel.querySelector('h3');
+   const link=el('a','Ouvrir AgriPilot Studio · Psychologie humaine',panel);
+   link.href='https://agripilot-studio.la-ferme-de-2211.chatgpt.site/#psychologie';
+   link.target='_blank';link.rel='noopener noreferrer';
+   link.style.cssText='display:block;background:#a9f3cf;color:#103932;padding:14px;border-radius:12px;margin:10px 0;font-weight:700;text-align:center';
+   queueMicrotask(()=>{if(heading?.parentNode===panel&&panel.contains(link))heading.after(link)});
+   return;
+ }
  const box=el('section',null,null,'kz-bubble');el('strong','Kaizen · '+(item?.level||'Non évalué'),box);
  el('p',item?item.done+'/'+item.total+' missions · '+item.mastered+'/'+item.skills+' compétences maîtrisées':'Définis un petit progrès dans cette bulle.',box);
  button(box,'Mon prochain petit pas',()=>open(id));panel.append(box);
