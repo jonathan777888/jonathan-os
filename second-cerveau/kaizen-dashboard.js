@@ -152,9 +152,9 @@ function psychology(box,key,owner,account){
 ["Vendre maintenant ou attendre","À Sokodé, un producteur accepte un prix inférieur pour un paiement immédiat.","Il ne pense jamais au lendemain.","Quelles conséquences aurait un paiement dans deux semaines ?","Pourquoi sacrifiez-vous toujours votre avenir ?","Les ouvriers doivent être payés vendredi. L’autre acheteur a déjà payé en retard.","Comparer le prix, le délai, la fiabilité et les obligations. Une offre plus élevée peut créer un déficit immédiat.","Proverbes 21:5","Examiner soigneusement les options avant de décider.","Comparer les deux offres après frais et dates de paiement. Étudier une vente fractionnée si elle couvre les salaires à temps."],
 ["Quand une personne manque","À Dapaong, les expéditions s’arrêtent dès que la coordinatrice est absente.","Ses collègues manquent d’autonomie.","Pourquoi attendez-vous toujours qu’on vous aide ?","Que faut-il pour valider un départ en son absence ?","Elle seule connaît le tarif convenu et possède l’autorisation de valider le bon.","La dépendance peut venir de la répartition des droits et des connaissances. Vérifier les responsabilités officielles.","Galates 6:5","Réfléchir à la responsabilité que chacun peut assumer.","Faire approuver une délégation limitée, former un remplaçant et simuler un départ. Vérifier le délai et la conformité du bon."]
  ];
- const root=el('details',null,box);
+ const root=el('details',null,box);root.open=true;
  root.style.cssText='margin:12px 0;padding:12px;background:#f4f6ed;color:#153c34;border-radius:12px;line-height:1.5';
- const head=el('summary','Psychologie humaine · Togo et clientèle',root);
+ const head=el('summary','Togo · 8 études de cas en psychologie humaine',root);
  head.style.cssText='cursor:pointer;font-weight:bold;color:#153c34';
  el('p','Un stéréotype généralise une idée à un groupe. Un biais peut orienter les indices que tu retiens. Cherche un fait qui pourrait changer ton avis.',root);
  const score=el('strong','',root);
@@ -322,5 +322,30 @@ function install(){
  if(location.hash==='#kaizen')open();
 }
 window.SynapseKaizen={open,bubble};
+function directTogo(){
+ if(new URLSearchParams(location.search).get('agripilot')!=='togo')return;
+ const modal=el('dialog',null,document.body);
+ modal.style.cssText='box-sizing:border-box;width:min(96vw,630px);max-height:90dvh;padding:14px;border:0;border-radius:18px;background:#123c34;color:white;overflow:auto';
+ const back=el('button','Retour à Synapse',modal);
+ back.style.cssText='color:white;background:#245e50;padding:10px;border:1px solid #9acbbb;border-radius:10px';
+ back.onclick=()=>modal.close();
+ modal.onclose=()=>{modal.remove();const u=new URL(location.href);u.searchParams.delete('agripilot');history.replaceState(null,'',u)};
+ modal.showModal();
+ const container=el('div',null,modal);
+ function display(){
+   container.replaceChildren();
+   if(blocked()){
+     el('p','Termine la restauration de ton compte dans Synapse avant de reprendre.',container);
+     button(container,'Réessayer',display);return;
+   }
+   const match=collect(read(SOURCE)?.tree,{},{}).find(n=>/bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(n.title.toLowerCase().replace(/[^a-z]/g,'')));
+   if(!match)el('p','Bulle introuvable sur cet appareil. La progression de cet accès direct est séparée.',container);
+   const owner=()=>read(AUTH)?.user?.id||'local',account=owner();
+   const key=(account==='local'?'':'second-brain-')+'agripilot:v1:'+JSON.stringify([account,match?.id||'direct-togo']);
+   psychology(container,key,owner,account);
+ }
+ display();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',directTogo,{once:true});else directTogo();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
