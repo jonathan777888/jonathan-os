@@ -136,9 +136,89 @@ function open(id){
  for(const p of document.querySelectorAll('.page'))p.classList.toggle('active',p===page);
  lastData='';render(true);if(id&&[...select.options].some(o=>o.value==='b:'+id))select.value='b:'+id;startEditor();window.scrollTo(0,0);
 }
+function agriPilot(panel,id){
+ const phases=[
+ ['Besoin du maraîcher','Décrire la décision à prendre avant d’ajouter un tunnel de tomates.','Rédiger une question à poser au producteur et un critère de réussite.'],
+ ['Données','Lister les plants, le rendement par plant, les pertes et le prix par kg pour chaque variété.','Créer un formulaire avec unités et refuser les pertes hors de 0 à 100 %.'],
+ ['Rentabilité','Calculer les kilos vendables et le chiffre d’affaires par variété.','Séparer charges fixes et variables puis calculer le résultat annuel.'],
+ ['Aide à la décision','Comparer un et cinq tunnels en faisant varier le prix et les pertes.','Présenter une recommandation avec ses hypothèses et ses limites.'],
+ ['Passage à l’action','Demander au producteur ce qui bloque sa décision sans présumer de la cause.','Proposer une petite action au choix et prévoir une date de suivi.'],
+ ['Validation','Vérifier que 300 plants à 4 kg avec 15 % de pertes donnent 1 020 kg vendables.','Tester avec un producteur, recueillir son avis et documenter une amélioration.']
+ ];
+ const tasks=phases.flatMap(([phase,...lines],i)=>lines.map((line,j)=>({phase,line,key:i+'-'+j})));
+ const box=el('section',null,null,'kz-bubble');
+ // The compact view groups secondary controls after the bubble hook returns.
+ const title=panel.querySelector('h3');
+ panel.append(box);
+ queueMicrotask(()=>{
+   if(!panel.contains(box)||!title||title.parentNode!==panel)return;
+   if(panel.querySelector('[data-missions],[data-skills]'))return;
+   panel.querySelector('.syn-min-next')?.remove();
+   title.after(box);
+ });
+ box.style.cssText='background:#123c34;color:#effff6;padding:14px;border-radius:14px;overflow-wrap:anywhere;text-align:left';
+ el('small','BUSINESS ANALYST  /  PROJET',box);
+ el('h3','AgriPilot · Tomates sous tunnel',box);
+ const owner=()=>{try{return JSON.parse(session()||'null')?.user?.id||'local'}catch{return 'local'}};
+ const account=owner(),key=(account==='local'?'':'second-brain-')+'agripilot:v1:'+JSON.stringify([account,id]);
+ const read=()=>{
+   const value=JSON.parse(localStorage.getItem(key)??'{}');
+   if(!object(value))throw Error();
+   return value;
+ };
+ const progress=el('strong','',box);
+ const meter=el('progress',null,box);meter.max=tasks.length;
+ meter.style.cssText='display:block;width:100%;accent-color:#72e4b8;margin:8px 0';
+ const focus=el('p','',box);
+ const list=el('details',null,box);
+ el('summary','Voir les étapes et les tâches',list);
+ const checks=[];
+ for(const t of tasks){
+   if(t.key.endsWith('-0'))el('h4',t.phase,list);
+   const label=el('label',null,list);
+   label.style.cssText='display:flex;align-items:start;gap:8px;padding:8px 0;color:inherit';
+   const c=el('input',null,label);c.type='checkbox';c.style.cssText='width:20px;height:20px;flex:none';
+   el('span',t.line,label);checks.push(c);
+   c.onchange=()=>{
+     try{
+       if(blocked()||account!==owner())throw Error();
+       const state=read();state[t.key]=c.checked;
+       localStorage.setItem(key,JSON.stringify(state));refresh(state);
+     }catch{c.checked=!c.checked;status.textContent='Modification non enregistrée. Rouvre la bulle et vérifie le stockage.'}
+   };
+ }
+ const obstacle=el('select',null,box);
+ obstacle.setAttribute('aria-label','Besoin du moment');
+ obstacle.style.cssText='width:100%;margin:10px 0;color:#123c34;background:white;padding:8px';
+ for(const choice of ['Je veux avancer','Je manque de temps','Je ne comprends pas cette étape','Je crains de me tromper'])el('option',choice,obstacle);
+ const prompt=el('textarea',null,box);prompt.readOnly=true;prompt.rows=5;
+ prompt.setAttribute('aria-label','Question pour ChatGPT');
+ prompt.style.cssText='width:100%;box-sizing:border-box;background:#f2fff8;color:#123c34;padding:8px';
+ button(box,'Copier pour ChatGPT',async()=>{
+   try{await navigator.clipboard.writeText(prompt.value);status.textContent='Question copiée.'}
+   catch{prompt.focus();prompt.select();status.textContent='Texte sélectionné. Utilise la commande Copier.'}
+ });
+ const status=el('p','',box);status.setAttribute('role','status');
+ el('small',account==='local'?'Progression locale sur cet appareil.':'Sauvegarde locale · synchronisation selon l’état de Synapse Cloud.',box);
+ function refresh(state){
+   tasks.forEach((t,i)=>checks[i].checked=state[t.key]===true);
+   const count=checks.filter(c=>c.checked).length;
+   meter.value=count;progress.textContent=count+' / '+tasks.length+' · '+Math.round(count/tasks.length*100)+' %';
+   const task=tasks.find((t,i)=>!checks[i].checked);
+   focus.textContent=task?task.phase+' — '+task.line:'Projet terminé ! Prépare ta démonstration.';
+   function question(){
+     status.textContent='';
+     prompt.value='Je développe AgriPilot pour analyser la rentabilité de tunnels de tomates. '+focus.textContent+' '+obstacle.value+'. Peux-tu me poser une seule question pour avancer en 10 minutes, attendre mon essai et ensuite m’aider à le vérifier ?';
+   }
+   obstacle.onchange=question;question();
+ }
+ try{refresh(read())}catch{status.textContent='Lecture impossible. Vérifie le stockage du navigateur.'}
+}
 function bubble(panel,node){
  if(!panel||!node||node.center||blocked())return;
  const id=String(node.sourceId??node.id),item=data().items.find(x=>x.id===id);
+ const title=String(node.label||node.title||item?.title||'').toLowerCase().replace(/[^a-z]/g,'');
+ if(/bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(title)){agriPilot(panel,id);return}
  const box=el('section',null,null,'kz-bubble');el('strong','Kaizen · '+(item?.level||'Non évalué'),box);
  el('p',item?item.done+'/'+item.total+' missions · '+item.mastered+'/'+item.skills+' compétences maîtrisées':'Définis un petit progrès dans cette bulle.',box);
  button(box,'Mon prochain petit pas',()=>open(id));panel.append(box);
