@@ -136,6 +136,61 @@ function open(id){
  for(const p of document.querySelectorAll('.page'))p.classList.toggle('active',p===page);
  lastData='';render(true);if(id&&[...select.options].some(o=>o.value==='b:'+id))select.value='b:'+id;startEditor();window.scrollTo(0,0);
 }
+function psychology(box,key,owner,account){
+ const cases=[
+ ['Le prix au kiosque','Une étudiante compare deux barquettes et repart sans acheter.','Les étudiants veulent toujours le prix le plus bas.','Vous cherchez le moins cher, comme les autres étudiants ?','Qu’est-ce qui a compté dans votre choix aujourd’hui ?','Je vis seule. Je ne finirais pas ce grand format avant que les tomates se gâtent.','Le stéréotype attribue une préférence à tout un groupe. Ici, la quantité utile compte. Le budget reste à vérifier.','Jacques 1:19','Écouter avant de répondre.','Proposer un petit format avec le prix au kilo visible. Comparer les achats et les invendus sur deux journées semblables.'],
+ ['Le carnet du producteur','Un producteur de 64 ans saisit ses récoltes sur papier après une démonstration d’AgriPilot.','À son âge, il résiste à la technologie.','Pouvez-vous me montrer comment vous notez une récolte dans le tunnel ?','Est-ce que l’application est trop compliquée à votre âge ?','Je travaille avec des gants et le réseau coupe. Le soir je recopie tout sur mon ordinateur.','L’âge ne révèle pas la cause. Observe le lieu, les outils et la double saisie avant de recommander une formation.','Proverbes 18:13','Prendre le temps d’entendre les faits avant de conclure.','Tester une saisie hors ligne avec de grands boutons. Mesurer le temps et les erreurs sur dix récoltes, puis demander son avis.'],
+ ['Le tunnel reporté','Une maraîchère reporte pour la troisième fois sa décision d’ajouter un tunnel.','Elle manque de motivation.','Pourquoi avez-vous si peur de grandir ?','Qu’est-ce qui devrait être clarifié pour que vous puissiez décider ?','Les ventes sont bonnes en août, mais je dois payer le tunnel au printemps.','Attribuer le retard à son caractère masque une contrainte possible de trésorerie. Un projet rentable peut manquer de liquidités.','Luc 14:28','Par analogie, calculer la dépense avant de s’engager.','Comparer avec elle les soldes mensuels avec et sans tunnel. Repérer le mois le plus serré et convenir du seuil qui justifierait un report.'],
+ ['Le décideur invisible','Un couple visite le kiosque. Une seule personne pose des questions sur les paniers.','La personne qui parle prend forcément la décision.','Comment choisissez-vous votre panier à la maison ?','Vous décidez donc seul de l’abonnement ?','Je compare les prix. Ma conjointe vérifie les horaires, car elle récupère les paniers.','Le porte-parole, le payeur et la personne qui utilise le service peuvent être différents. Vérifie les rôles sans les attribuer selon le genre.','Proverbes 20:5','Aider la personne à exprimer ce qui guide son choix.','Fournir une fiche partageable avec tarifs et horaires. Demander aux deux personnes si elles peuvent identifier une option qui leur convient.'],
+ ['Le silence après l’achat','Trois clients ne renouvellent pas leur abonnement. Aucun ne dépose de plainte.','Mon collègue pense que le produit est excellent. Je ne questionne que les abonnés fidèles.','Qu’aimez-vous le plus dans nos paniers ?','Comment s’est passée votre dernière saison et qu’est-ce qui a influencé votre décision ?','Nous aimions les produits. Le point de retrait a changé et le trajet est devenu trop long.','Le biais de confirmation favorise les témoignages qui confortent une conviction. Une réponse ne représente pas les trois clients.','Proverbes 18:17','Examiner aussi un autre point de vue.','Avec leur accord, interroger anciens et nouveaux abonnés de la même façon. Si le trajet revient souvent, tester un autre lieu et compter les retraits.']
+ ];
+ const root=el('details',null,box);
+ root.style.cssText='margin:12px 0;padding:12px;background:#f4f6ed;color:#153c34;border-radius:12px;line-height:1.5';
+ const head=el('summary','Psychologie humaine · Atelier de l’analyste',root);
+ head.style.cssText='cursor:pointer;font-weight:bold;color:#153c34';
+ el('p','Un stéréotype généralise une idée à un groupe. Un biais peut orienter les indices que tu retiens. Cherche un fait qui pourrait changer ton avis.',root);
+ const score=el('strong','',root);
+ const pick=el('select',null,root);pick.setAttribute('aria-label','Situation à analyser');
+ pick.style.cssText='width:100%;margin:10px 0;padding:9px;background:white;color:#153c34';
+ cases.forEach((r,i)=>el('option',(i+1)+' · '+r[0],pick));
+ const area=el('div',null,root);
+ const storeKey=key+'-psychologie-v1';
+ const load=()=>{if(blocked()||owner()!==account)throw Error();const v=JSON.parse(localStorage.getItem(storeKey)||'{}');if(!object(v))throw Error();return v};
+ function update(){try{const s=load();score.textContent=cases.filter((_,i)=>s[i]===true).length+' / '+cases.length+' analyses terminées'}catch{score.textContent='Suivi indisponible'} }
+ function show(){
+   area.replaceChildren();update();
+   const i=pick.selectedIndex,[,fact,belief,a,b,reply,why,verse,principle,test]=cases[i];
+   const line=(title,body)=>{el('strong',title,area);const p=el('p',body,area);p.style.cssText='font-size:14px;color:#153c34;margin:4px 0 12px'};
+   line('Observation',fact);line('Jugement à vérifier',belief);
+   line('Quelle question poserais-tu ?','Choisis celle qui laisse la personne expliquer son point de vue.');
+   const choices=el('div',null,area),feedback=el('p','',area);feedback.setAttribute('role','status');
+   [a,b].forEach((q,j)=>{
+     button(choices,q,()=>{
+       if(j!==[1,0,1,0,1][i]){feedback.textContent='Cette formulation suggère déjà une réponse. Essaie une question qui laisse place à une surprise.';return}
+       choices.remove();feedback.remove();
+       line('Réponse simulée','« '+reply+' »');
+       line('À toi de proposer un test','Que changerais-tu et comment vérifierais-tu si cela aide ? Évite les noms et les données personnelles.');
+       const draft=el('textarea',null,area);draft.rows=4;draft.setAttribute('aria-label','Ma solution et mon indicateur');
+       draft.style.cssText='width:100%;box-sizing:border-box;background:white;color:#153c34;padding:8px';
+       el('small','Brouillon temporaire effacé en changeant de cas ou en quittant la bulle.',area);
+       const compare=el('div',null,area),hint=el('p','',area);
+       button(compare,'Comparer mon analyse',()=>{
+         if(!draft.value.trim()){hint.textContent='Écris d’abord une idée, même courte.';draft.focus();return}
+         compare.remove();hint.remove();line('Ce que tu peux vérifier',why);line(verse+' · Application biblique',principle);line('Une solution à tester',test);
+         line('Retour sur ton idée','Quelle observation te ferait abandonner ou modifier ta solution ?');
+         const end=el('div',null,area);
+         button(end,'Terminer cette analyse',()=>{
+           try{const s=load();s[i]=true;localStorage.setItem(storeKey,JSON.stringify(s));update();end.textContent='Analyse terminée. Choisis un autre cas dans la liste.'}
+           catch{end.textContent='Progression non enregistrée. Vérifie ton compte et le stockage.'}
+         });
+       });
+     });
+     choices.lastChild.style.cssText='display:block;width:100%;white-space:normal;background:#155447;color:white;padding:10px;margin:6px 0;border-radius:8px;text-align:left';
+   });
+ }
+ pick.onchange=show;show();
+ el('small','Cas fictifs. Repères marketing tirés de P. Filiatrault et F. Rodier, Comment faire un plan de marketing stratégique (2021), sections sur les motivations et le comportement d’achat. Les applications bibliques sont proposées pour ta réflexion personnelle.',root);
+}
 function agriPilot(panel,id){
  const phases=[
  ['Besoin du maraîcher','Décrire la décision à prendre avant d’ajouter un tunnel de tomates.','Rédiger une question à poser au producteur et un critère de réussite.'],
@@ -166,6 +221,7 @@ function agriPilot(panel,id){
    if(!object(value))throw Error();
    return value;
  };
+ psychology(box,key,owner,account);
  const progress=el('strong','',box);
  const meter=el('progress',null,box);meter.max=tasks.length;
  meter.style.cssText='display:block;width:100%;accent-color:#72e4b8;margin:8px 0';
