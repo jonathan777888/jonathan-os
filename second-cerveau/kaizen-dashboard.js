@@ -290,8 +290,8 @@ function bubble(panel,node){
  const title=String(node.label||node.title||item?.title||'').toLowerCase().replace(/[^a-z]/g,'');
  if(/agr[oi]pil[oô]t/.test(title)){
    const heading=panel.querySelector('h3');
-   const link=el('a','Ouvrir AgriPilot Studio · Psychologie humaine',panel);
-   link.href='https://agripilot-studio.la-ferme-de-2211.chatgpt.site/#psychologie';
+   const link=el('a','Ouvrir AgriPilot AI · Psychologie humaine',panel);
+   link.href='https://agripilot-ai-rho.vercel.app/psychologie.html';
    link.target='_blank';link.rel='noopener noreferrer';
    link.style.cssText='display:block;background:#a9f3cf;color:#103932;padding:14px;border-radius:12px;margin:10px 0;font-weight:700;text-align:center';
    queueMicrotask(()=>{if(heading?.parentNode===panel&&panel.contains(link))heading.after(link)});
