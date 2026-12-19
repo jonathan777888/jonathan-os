@@ -294,7 +294,14 @@ function bubble(panel,node){
    link.href='https://agripilot-ai-rho.vercel.app/psychologie.html';
    link.target='_blank';link.rel='noopener noreferrer';
    link.style.cssText='display:block;background:#a9f3cf;color:#103932;padding:14px;border-radius:12px;margin:10px 0;font-weight:700;text-align:center';
-   queueMicrotask(()=>{if(heading?.parentNode===panel&&panel.contains(link))heading.after(link)});
+   queueMicrotask(()=>{
+     if(!panel.contains(link))return;
+     // Synapse adds the stored shortcut after this hook, inside the details section.
+     for(const old of panel.querySelectorAll('a[href]')){
+       if(old!==link&&old.textContent.trim()==='Ouvrir le lien associé')old.remove();
+     }
+     if(heading?.parentNode===panel)heading.after(link);
+   });
    return;
  }
  const box=el('section',null,null,'kz-bubble');el('strong','Kaizen · '+(item?.level||'Non évalué'),box);
