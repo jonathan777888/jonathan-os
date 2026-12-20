@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {normalize,parse,resolve,dispatch}=require('./voice-navigation.js');
+const {normalize,parse,resolve,dispatch,recognize,confirmation}=require('./voice-navigation.js');
 const software={label:'Software Development'},agri={label:'AgriPilot',link:'https://example.invalid/'},center={label:'Jéhovah',center:true},items=[software,agri,center,{label:'Software Business Analyst'}];
 assert.equal(normalize('  RAMÈNE-moi  à Jéhovah ! '),'ramene moi a jehovah');
 for(const [phrase,kind] of [['Ramène-moi au centre','center'],['Montre mes trophées','trophies'],['Lis mes notes','read'],['Arrête la musique','stopMusic'],['Reprends la musique','playMusic'],['Ouvre Kaizen','kaizen'],['Ouvre Synapse VR','vr'],['Ouvre mes projets','projects'],['Ouvre le lien associé','link'],['Va vers Jéhovah','visit'],['Ouvre AgriPilot','open'],['Open Software','open']])assert.equal(parse(phrase).kind,kind,phrase);
@@ -12,3 +12,15 @@ dispatch('montre mes trophées',a);dispatch('arrête la musique',a);assert.ok(ca
 a.allowed=()=>false;const before=calls.filter(c=>c[0]==='center').length;dispatch('retour au centre',a);assert.equal(calls.filter(c=>c[0]==='center').length,before);assert.ok(calls.at(-1)[1].includes('bloquée'));
 assert.equal(dispatch('supprime tout',a),false);
 console.log('PASS: command grammar, node resolution, ambiguity, read-only allowlist and account guard');
+
+assert.equal(parse('Va sur Jéhovah').kind,'visit');
+const h=(text,confidence)=>({text,confidence});
+assert.equal(recognize([h('Va sur Jéhovah',.97)],items,software).auto,true);
+assert.equal(recognize([h('Va sur Jéhovah',.3)],items,software).auto,false);
+assert.equal(recognize([h('Va sur Jéhovah',undefined)],items,software).auto,false);
+assert.equal(recognize([h('Va sur Jéhovah',.98),h('Va sur AgriPilot',.5)],items,software).choices.length,2);
+assert.equal(recognize([h('Va sur Jéhovah',.98),h('Va vers AgriPilot',.5)],items,software).auto,false);
+assert.equal(recognize([h('Va sur Jupiter',.99),h('Va sur Jéhovah',.5)],items,software).auto,false);
+assert.equal(recognize([h('Va sur Jupiter',.99)],items,software).choices.length,0);
+assert.equal(confirmation('option deux'),2);assert.equal(confirmation('annule'),-1);
+console.log('PASS: recognition alternatives, confidence, explicit confirmation and spoken variants');

@@ -59,7 +59,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       };
     };
     // Fixed same-origin URL, never supplied by a project or an imported file.
-    f.src='./index.html?v=30-voice#synapse';
+    f.src='./index.html?v=31-voice-motion#synapse';
     timer=setTimeout(()=>{if(f===frame&&!app)problem('Impossible de charger Synapse. Vérifie la connexion.')},18000);
   }
   function place(){
@@ -124,6 +124,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     app?.run(id.slice(4));
   }
   function hear(text){return app?.hear(text,SynapseMapCore.command(text))}
+  function hearSpeech(h){return app?.hearSpeech(h,t=>SynapseMapCore.command(t))}
   function status(){
     if(failed)return 'Carte indisponible';
     if(!app)return 'Chargement de ta carte…';
@@ -133,6 +134,6 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     if(app.mode==='panel')return 'Défile avec ↑ et ↓';
     return app.holding?'Déplace le viseur pour guider Moi':'Glisse « Moi » sur un lien';
   }
-  return {online,show,place,pane,bar,targets,guide,run,hear,status,destroy,
+  return {online,show,place,pane,bar,targets,guide,run,hear,hearSpeech,status,destroy,
     get title(){return app?.title||'Synapse'},get active(){return enabled},get dragging(){return !!app?.dragging}};
 }

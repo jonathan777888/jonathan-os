@@ -7,8 +7,8 @@ function serve(req,res){
  if(!p.startsWith(root+path.sep)&&p!==root){res.writeHead(403);res.end();return}
  let file=p;try{if(fs.statSync(file).isDirectory())file=path.join(file,'index.html');const data=fs.readFileSync(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8');res.end(data)}catch{res.writeHead(404);res.end()}
 }
-async function emit(frame,text){
- await frame.locator('body').evaluate((_,t)=>{const rec=window.__recognition;if(!rec)throw Error('No active recognizer');rec.onresult?.({resultIndex:0,results:[Object.assign([{transcript:t}],{isFinal:true})]})},text);
+async function emit(frame,text,confidence=.97){
+ await frame.locator('body').evaluate((_,h)=>{const rec=window.__recognition;if(!rec)throw Error('No active recognizer');rec.onresult?.({resultIndex:0,results:[Object.assign(h,{isFinal:true})]})},Array.isArray(text)?text:[{transcript:text,confidence}]);
 }
 (async()=>{
  const server=http.createServer(serve);await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;

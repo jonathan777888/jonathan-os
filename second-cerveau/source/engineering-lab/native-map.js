@@ -46,7 +46,7 @@ function synVrInstall(){
   synMinimalEl('b','Moi',b);b.tabIndex=-1;return b;
  });
  const mirror=synMinimalEl('aside',null,other,'syn-panel sv-mirror');mirror.hidden=true;
- let reported='',idle=false,gesture=null,held=null,journey=null,labels=[],buttonMap=new Map(),seq=0;
+ let voicePending=[],reported='',idle=false,gesture=null,held=null,journey=null,labels=[],buttonMap=new Map(),seq=0;
  let bridge=null,refreshId=0,screenChange=false,field=null,keyboard=null,stale=false;
  let stageSize='',lastMode='',lastPage=null;
  const ids=new WeakMap();
@@ -147,7 +147,7 @@ function synVrInstall(){
   update();
  }
  function close(){
-  shelf.clear();
+  voicePending=[];shelf.clear();
   stopTyping(false);synMinimalCloseMenu();chosen=null;panel.hidden=true;screenChange=true;update();
  }
  function details(n){
@@ -208,10 +208,11 @@ function synVrInstall(){
   if(!path.length){
    commit();if(inspectAgain)details(n);return;
   }
-  const speed=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.min(260,1350/path.length);
+  const speed=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.max(350,Math.min(850,3600/path.length));
   const run=journey={id:0},begin=performance.now();let passed=0;
   function tick(time){
    if(journey!==run||idle)return;
+   if(!allowed()){cancelMotion(false);return}
    const at=speed?Math.max(0,(time-begin)/speed):path.length;
    while(passed<Math.min(path.length,Math.floor(at))){
     const step=path[passed++];
@@ -547,8 +548,35 @@ function synVrInstall(){
    close();visit(graph.nodes[i]);
   }
  }
+ function hearSpeech(hypotheses,command){
+  const raw=hypotheses[0]?.text||'';
+  if(!allowed()||idle||gesture||held){tell('Commande bloquée.');return}
+  if(keyboard)return hear(raw,command(raw));
+  const pick=SynapseVoiceNavigation.confirmation(raw);
+  if(voicePending.length&&pick!==null&&Number(hypotheses[0]?.confidence)>=0.85){
+   if(pick===-1){close();tell('Commande annulée.');return}
+   const c=pick===0?(voicePending.length===1?voicePending[0]:null):voicePending[pick-1];
+   if(c){close();return hear(c.raw,command(c.raw))}
+  }
+  // Preserve explicit headset controls, but never auto-route fuzzy mapName matches.
+  const extra=t=>{
+   const q=SynapseVoiceNavigation.normalize(t);
+   if(/^(?:prends moi|deplace moi|pose moi|menu|agrandir|reduire|trophees software|mes trophees software)$/.test(q)||command(t).id!=='mapName')return 'vr:'+q;
+   return null;
+  };
+  const result=SynapseVoiceNavigation.recognize(hypotheses,graph.nodes,synSoftware(),extra);
+  tell('Entendu : '+raw.slice(0,120));
+  if(result.auto){if(voicePending.length)close();return hear(result.choices[0].raw,command(result.choices[0].raw))}
+  if(!result.choices.length){if(voicePending.length)close();tell('Non reconnu : '+raw.slice(0,100)+' · Réessaie ou utilise la commande écrite.');return}
+  cancelMotion(false);close();voicePending=result.choices;panel.replaceChildren();panel.hidden=false;
+  synMinimalEl('h3','Confirmer la commande',panel);
+  synMinimalEl('p','Entendu : '+result.raw.slice(0,200),panel);
+  voicePending.forEach((c,i)=>shortcut(panel,(i+1)+'. '+c.label,()=>{close();const next=hear(c.raw,command(c.raw));if(next==='projects')bridge.projects();else if(next==='center')run('home')}));
+  shortcut(panel,'Annuler',()=>{close();tell('Commande annulée.')});
+  tell('Choisis une commande ou dis « option un ».');update();
+ }
  const api={
-  run,hear,targets,guide,layout,
+  run,hear,hearSpeech,targets,guide,layout,
   get title(){return shelf.visible?'Software · Trophées':reported||'Synapse'},
   get mode(){return theme()},
   get holding(){return !!held},
@@ -557,7 +585,7 @@ function synVrInstall(){
   get editing(){return !!keyboard},
   get rewards(){return shelf.visible},
   pause(){
-   if(shelf.visible)close();
+   if(shelf.visible||voicePending.length)close();
    idle=true;cancelMotion();page.classList.remove('active');
    if(nativeTesting)finishNativeTest();
    if(!synStudioNode)synStudioNode=attentionNode(edges.get(xp.edge),xp.t,nodes)?.id||null;
