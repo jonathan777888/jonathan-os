@@ -8,6 +8,7 @@ on:
       - 'second-cerveau/email-auth.css'
       - 'second-cerveau/email-auth.js'
       - 'second-cerveau/email-auth-entry.js'
+      - 'second-cerveau/verify-published-auth.cjs'
       - '.github/workflows/pages-second-cerveau.yml'
       - '.github/workflows/verify-email-auth.yml'
   workflow_dispatch:
@@ -33,7 +34,6 @@ jobs:
           html=(root/'compte.html').read_text()
           module=(root/'email-auth.js').read_text()
           tab=(root/'email-auth-entry.js').read_text()
-          workflow=Path('.github/workflows/pages-second-cerveau.yml').read_text()
           class Check(HTMLParser):
               def __init__(self):
                   super().__init__(); self.ids=set();self.scripts=[]
@@ -55,14 +55,18 @@ jobs:
           assert "page-email-account" in tab
           assert "allow-top-navigation-by-user-activation" in tab
           assert 'cloudSyncV52' in ''.join(p.read_text() for p in sorted((root/'source').glob('part-*.txt')))
-          for filename in ('email-auth.js','email-auth.css','email-auth-entry.js','compte.html'):
-              assert ("cp second-cerveau/"+filename+" public/"+filename) in workflow,filename
-          assert 'email-auth-entry.js' in workflow
-          print('Email auth add-on validation passed: existing application and storage code remain untouched')
+          print('Legacy email auth add-on source checks passed')
           PY
 
-      - name: Check build references
+      - name: Checkout the actual published app source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/email-otp-supabase-sync-v53-20261118
+          path: _published_source
+          persist-credentials: false
+
+      - name: Build and test the actual published email OTP login
         run: |
-          grep -Fq 'script=' .github/workflows/pages-second-cerveau.yml
-          grep -Fq 'email-auth-entry.js' .github/workflows/pages-second-cerveau.yml
-          grep -Fq 'node --check public/email-auth.js' .github/workflows/pages-second-cerveau.yml
+          grep -Fq 'ref: feature/email-otp-supabase-sync-v53-20261118' .github/workflows/pages-second-cerveau.yml
+          node _published_source/second-cerveau/build_site.cjs "$RUNNER_TEMP/auth-build"
+          node second-cerveau/verify-published-auth.cjs "$RUNNER_TEMP/auth-build/index.html"

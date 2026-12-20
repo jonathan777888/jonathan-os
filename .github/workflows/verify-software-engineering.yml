@@ -77,8 +77,23 @@ jobs:
           PY
           node --check second-cerveau/software-engineering-entry.js
 
-      - name: Confirm workflow serves both workshop files
+      - name: Checkout the actual published app source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/email-otp-supabase-sync-v53-20261118
+          path: _published_source
+          persist-credentials: false
+
+      - name: Build the published workspace and verify its actual assets
         run: |
-          grep -Fq 'cp second-cerveau/atelier-genie-logiciel.html public/atelier-genie-logiciel.html' .github/workflows/pages-second-cerveau.yml
-          grep -Fq 'cp second-cerveau/software-engineering-entry.js public/software-engineering-entry.js' .github/workflows/pages-second-cerveau.yml
-          grep -Fq 'software-engineering-entry.js' .github/workflows/pages-second-cerveau.yml
+          grep -Fq 'ref: feature/email-otp-supabase-sync-v53-20261118' .github/workflows/pages-second-cerveau.yml
+          node _published_source/second-cerveau/build_site.cjs "$RUNNER_TEMP/workshop-build"
+          test -s "$RUNNER_TEMP/workshop-build/atelier-genie-logiciel.html"
+          test -s "$RUNNER_TEMP/workshop-build/software-engineering-entry.js"
+          node --check "$RUNNER_TEMP/workshop-build/software-engineering-entry.js"
+          node --check "$RUNNER_TEMP/workshop-build/engineering-guided-v54.js"
+          node --check "$RUNNER_TEMP/workshop-build/eli-coding-coach-v55.js"
+          grep -Fq 'software-engineering-entry.js' "$RUNNER_TEMP/workshop-build/index.html"
+          grep -Fq 'atelier-genie-logiciel.html' "$RUNNER_TEMP/workshop-build/software-engineering-entry.js"
+          grep -Fq 'engineering-guided-v54.js' "$RUNNER_TEMP/workshop-build/atelier-genie-logiciel.html"
+          grep -Fq 'eli-coding-coach-v55.js' "$RUNNER_TEMP/workshop-build/atelier-genie-logiciel.html"
