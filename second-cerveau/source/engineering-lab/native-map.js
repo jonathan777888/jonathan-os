@@ -549,6 +549,7 @@ function synVrInstall(){
   }
  }
  function hearSpeech(hypotheses,command){
+  const execute=raw=>{if(voiceCommand(raw))return;return hear(raw,command(raw))};
   const raw=hypotheses[0]?.text||'';
   if(!allowed()||idle||gesture||held){tell('Commande bloquée.');return}
   if(keyboard)return hear(raw,command(raw));
@@ -556,7 +557,7 @@ function synVrInstall(){
   if(voicePending.length&&pick!==null&&Number(hypotheses[0]?.confidence)>=0.85){
    if(pick===-1){close();tell('Commande annulée.');return}
    const c=pick===0?(voicePending.length===1?voicePending[0]:null):voicePending[pick-1];
-   if(c){close();return hear(c.raw,command(c.raw))}
+   if(c){close();return execute(c.raw)}
   }
   // Preserve explicit headset controls, but never auto-route fuzzy mapName matches.
   const extra=t=>{
@@ -566,12 +567,12 @@ function synVrInstall(){
   };
   const result=SynapseVoiceNavigation.recognize(hypotheses,graph.nodes,synSoftware(),extra);
   tell('Entendu : '+raw.slice(0,120));
-  if(result.auto){if(voicePending.length)close();return hear(result.choices[0].raw,command(result.choices[0].raw))}
+  if(result.auto){if(voicePending.length)close();return execute(result.choices[0].raw)}
   if(!result.choices.length){if(voicePending.length)close();tell('Non reconnu : '+raw.slice(0,100)+' · Réessaie ou utilise la commande écrite.');return}
   cancelMotion(false);close();voicePending=result.choices;panel.replaceChildren();panel.hidden=false;
   synMinimalEl('h3','Confirmer la commande',panel);
   synMinimalEl('p','Entendu : '+result.raw.slice(0,200),panel);
-  voicePending.forEach((c,i)=>shortcut(panel,(i+1)+'. '+c.label,()=>{close();const next=hear(c.raw,command(c.raw));if(next==='projects')bridge.projects();else if(next==='center')run('home')}));
+  voicePending.forEach((c,i)=>shortcut(panel,(i+1)+'. '+c.label,()=>{close();const next=execute(c.raw);if(next==='projects')bridge.projects();else if(next==='center')run('home')}));
   shortcut(panel,'Annuler',()=>{close();tell('Commande annulée.')});
   tell('Choisis une commande ou dis « option un ».');update();
  }

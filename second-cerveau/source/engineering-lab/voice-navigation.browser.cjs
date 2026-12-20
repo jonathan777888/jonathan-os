@@ -22,7 +22,7 @@ async function emit(frame,text,confidence=.97){
     class FakeSpeech{start(){window.__recognition=this}abort(){if(window.__recognition===this)window.__recognition=null}}
     window.SpeechRecognition=window.webkitSpeechRecognition=FakeSpeech;
    });
-   const page=await context.newPage();
+   const page=await context.newPage();page.on('pageerror',e=>console.error('PAGE ERROR',e.message));
    await page.goto(origin+base+'/index.html#synapse',{waitUntil:'domcontentloaded'});
    const trigger=page.locator('.syn-min-tools [data-syn-voice-open]');await trigger.waitFor({timeout:30000});
    await trigger.click();
@@ -34,6 +34,20 @@ async function emit(frame,text,confidence=.97){
    await section.getByRole('button',{name:'Écouter'}).click();
    await emit(page,'Ramène-moi au centre');
    await page.waitForFunction(()=>document.querySelector('[data-syn-voice-status]')?.textContent==='Retour au centre.');
+   await page.waitForFunction(()=>document.querySelector('#page-synapse .syn-panel:not([hidden]) h3')?.textContent==='Jéhovah');
+   await trigger.click();
+   await section.getByRole('button',{name:'Écouter'}).click();
+   await emit(page,'Va vers Software',.30);
+   await section.getByRole('button',{name:'1. Aller vers Software',exact:false}).waitFor();
+   assert.match(await section.locator('[data-syn-voice-status]').textContent(),/Confirme/);
+   await section.getByRole('button',{name:'Annuler',exact:true}).click();
+   await section.getByRole('button',{name:'Écouter'}).click();
+   await emit(page,[{transcript:'Va vers Software',confidence:.96},{transcript:'Va vers Jéhovah',confidence:.75}]);
+   await section.getByRole('button',{name:'2. Aller vers Jéhovah'}).waitFor();
+   await page.evaluate(()=>{window.__marbleFrames=new Set();window.__marbleTimer=setInterval(()=>{const m=document.querySelector('#page-synapse [data-marble]');if(m)window.__marbleFrames.add(m.outerHTML)},25)});
+   await section.getByRole('button',{name:'1. Aller vers Software',exact:false}).click();
+   await page.waitForFunction(()=>/^Software/i.test(document.querySelector('#page-synapse .syn-panel:not([hidden]) h3')?.textContent||''));
+   assert.ok(await page.evaluate(()=>{clearInterval(window.__marbleTimer);return window.__marbleFrames.size>=3}),'Moi should pass through multiple intermediate positions');
    // Unknown command is inert, and the written fallback stays usable.
    await trigger.click();
    await section.getByLabel('Commande écrite Synapse').fill('Supprime toutes les bulles');
@@ -51,11 +65,18 @@ async function emit(frame,text,confidence=.97){
    await workspace.locator('#enterDesk').click();
    const vr=workspace.frameLocator('#synapseLiveVR');
    await vr.locator('#page-synapse.sv-native').waitFor({timeout:30000});
+   await workspace.locator('.dStatus').first().waitFor({state:'visible'});
+   await vr.locator('#page-synapse.sv-native').evaluate(el=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    // Use the existing headset voice control; fake speech supplies the final transcript.
    await workspace.locator('button[data-action="voice"]').first().evaluate(b=>b.click());
    await emit(workspace,'Ouvre Jéhovah');
-   await vr.locator('#page-synapse .syn-panel h3').filter({hasText:'Jéhovah'}).first().waitFor({timeout:15000});
+   console.log('VR command status',await workspace.locator('.dStatus').allTextContents());
+   try{await vr.locator('#page-synapse .syn-panel h3').filter({hasText:'Jéhovah'}).first().waitFor({timeout:15000});}catch(e){console.error('VR status',await workspace.locator('.dStatus').allTextContents(),'panel',await vr.locator('#page-synapse .syn-panel').allTextContents());throw e}
    assert.equal(await vr.locator('[data-syn-voice]').count(),0,'VR child must not open a second recognizer');
+   await workspace.locator('button[data-action="voice"]').first().evaluate(b=>b.click());
+   await emit(workspace,'Va sur Jéhovah',.25);
+   await vr.locator('#page-synapse .syn-panel h3').filter({hasText:'Confirmer la commande'}).first().waitFor({timeout:15000});
+   await vr.getByRole('button',{name:'Annuler',exact:true}).first().evaluate(b=>b.click());
    await workspace.locator('button[data-action="voice"]').first().evaluate(b=>b.click());
    await emit(workspace,'Arrête la musique');
    console.log('PASS: 2D written/recognized commands and VR parent microphone routing '+(base||'root'));
