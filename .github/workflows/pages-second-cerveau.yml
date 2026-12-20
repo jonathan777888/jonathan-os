@@ -16,6 +16,9 @@ on:
       - 'second-cerveau/synapse-archives.js'
       - 'second-cerveau/synapse-minimal.js'
       - 'second-cerveau/integrate-kaizen.cjs'
+      - 'second-cerveau/audio-engine.js'
+      - 'second-cerveau/integrate-audio-fft.cjs'
+      - 'second-cerveau/audio-engine.test.cjs'
       - '.github/workflows/pages-second-cerveau.yml'
   workflow_dispatch:
 
@@ -30,7 +33,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -470,6 +473,13 @@ jobs:
 
       - name: Integrate and test Synapse Kaizen dashboard
         run: node _academy_source/second-cerveau/integrate-kaizen.cjs
+
+      - name: Integrate and test Synapse Audio FFT
+        run: |
+          node _academy_source/second-cerveau/integrate-audio-fft.cjs
+          npm install --prefix "$RUNNER_TEMP/fft-test" --no-save --no-package-lock playwright@1.57.0
+          "$RUNNER_TEMP/fft-test/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/audio-engine.test.cjs
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
