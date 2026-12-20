@@ -38,17 +38,20 @@ module.exports=function smoke(lab,synapse){
     console.log('Desk browser check:',message);
     if(!started&&!ok)console.warn('::warning::Project browser test unavailable. Node checks ran separately.');
     if(started&&!ok)process.exitCode=1;
-    browser?.kill();
+    // Kill only the isolated Chrome process group started by this test.
+    if(browser?.pid){try{process.kill(-browser.pid,'SIGTERM')}catch(e){if(e.code!=='ESRCH')browser.kill()}}
   }
   server.listen(0,'127.0.0.1',()=>{
     const url='http://127.0.0.1:'+server.address().port+'/';
     browser=spawn(chrome,['--headless=new','--autoplay-policy=no-user-gesture-required','--disable-gpu','--no-first-run','--disable-background-networking',
-      '--disable-dev-shm-usage','--user-data-dir='+dir,url],{stdio:'ignore'});
+      '--disable-dev-shm-usage','--user-data-dir='+dir,url],{stdio:'ignore',detached:true});
     browser.on('error',()=>end(false,'Chrome unavailable'));
     browser.on('close',(code,signal)=>{
       end(false,'Chrome stopped before results · '+(signal||code));
       // Chrome subprocesses can flush the disposable profile just after the parent closes.
-      fs.rmSync(dir,{recursive:true,force:true,maxRetries:12,retryDelay:150});
+      // A disposable CI profile is not part of the application or test verdict.
+      // Keep actual test failures fatal; a runner-only cleanup race is a warning.
+      try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}catch(e){if(!['ENOTEMPTY','EBUSY','EPERM'].includes(e.code))throw e;console.warn('::warning::Disposable Chromium profile cleanup deferred to runner: '+e.code)}
     });
     timer=setTimeout(()=>end(false,'Timeout'),35000);
   });
