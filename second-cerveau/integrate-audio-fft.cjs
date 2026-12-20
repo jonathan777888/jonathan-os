@@ -6,7 +6,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.copyFileSync(source,path.join(base,'audio-engine.js'));
  for(const name of ['index.html','app.html','local.html','echelle.html','mon-niveau.html','synapse-archives-v2.html','synapse-minimal.html']){
   const file=path.join(base,name);let html=fs.readFileSync(file,'utf8');
-  assert.ok(html.includes('synapse-entry-vr-v10-voice.js"'),'Expected Synapse build: '+file);
+  assert.ok(html.includes('synapse-entry-vr-v11-voice-motion.js"'),'Expected Synapse build: '+file);
   assert.ok(!html.includes('audio-engine.js?v=1'),'Duplicate FFT module: '+file);
   const body=html.lastIndexOf('</body>');assert.ok(body>0&&/^<\/body>\s*<\/html>\s*$/i.test(html.slice(body)),file);
   html=html.slice(0,body)+'<script src="./audio-engine.js?v=1" defer></script>'+html.slice(body);

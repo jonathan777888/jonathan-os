@@ -171,13 +171,15 @@ const VRDesk=(()=>{
       if(!test&&!voiceAllowed){resume=mode;mode='consent';draw();return}
       if(test)voiceAllowed=true;
       try{
-        const mic=rec=new Speech();mic.lang=host.language();mic.interimResults=false;mic.continuous=false;
+        const mic=rec=new Speech();mic.lang=host.language();mic.interimResults=false;mic.continuous=false;mic.maxAlternatives=5;
         if(test)$('testVoiceLabel').textContent='Arrêter le test';
         tell(test?'Dis un mot pour tester le micro. Aucun fichier ne sera modifié.':'Je t’écoute…');
         mic.onresult=e=>{
           if(mic!==rec)return;
-          const raw=e.results[0][0].transcript.trim();stopVoice();
+          const result=e.results[e.resultIndex||0];if(!result||result.isFinal===false)return;
+          const hypotheses=Array.from(result,h=>({text:h.transcript,confidence:h.confidence}));const raw=String(hypotheses[0]?.text||'').trim();stopVoice();
           if(test)info('Micro prêt. Dans le casque, vise « Voix » avant chaque commande.');
+          else if(active&&mode==='map'&&interactive()){const next=live.hearSpeech(hypotheses);if(next)action(next)}
           else if(active)voice(raw);
         };
         mic.onerror=e=>{
