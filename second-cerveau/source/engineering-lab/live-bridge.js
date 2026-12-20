@@ -34,7 +34,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
   function create(){
     const f=frame=make(root,'iframe','mNative');
     f.parentAudio=window.frameElement?.id==='synSoftwareWorkspace';
-    if(f.parentAudio)f.chooseAudio=id=>window.frameElement.chooseAudio?.(id);
+    if(f.parentAudio){f.chooseAudio=id=>window.frameElement.chooseAudio?.(id);f.voiceMusic=action=>window.frameElement.voiceMusic?.(action)}
     f.id='synapseLiveVR';f.title='Synapse · Carte interactive';
     f.referrerPolicy='no-referrer';f.setAttribute('allow',"microphone 'none'; camera 'none'; geolocation 'none'");
     f.style.visibility='hidden';
@@ -59,7 +59,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       };
     };
     // Fixed same-origin URL, never supplied by a project or an imported file.
-    f.src='./index.html?v=29#synapse';
+    f.src='./index.html?v=30-voice#synapse';
     timer=setTimeout(()=>{if(f===frame&&!app)problem('Impossible de charger Synapse. Vérifie la connexion.')},18000);
   }
   function place(){

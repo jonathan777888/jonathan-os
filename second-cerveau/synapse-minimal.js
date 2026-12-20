@@ -10,6 +10,7 @@ function synLabMatches(n){
  return !n.center&&(academyIsEngineering(n.label)||/\bsynapse[\s-]*(vr|rv)\b|\bengineering lab\b/i.test(n.label));
 }
 function synOpenVR(){
+ const fft=page?.querySelector('[data-syn-fft]');if(fft?.querySelector('select')?.value==='mic')Array.from(fft.querySelectorAll('button')).find(b=>b.textContent==='Arrêter'&&!b.disabled)?.click();
  try{
   const cloud=window.SecondBrainCloudV52;
   if(cloud?.hasOtherAccountData?.()||cloud?.isRestorePending?.()){
@@ -127,7 +128,7 @@ function synMinimalInstall(){
   group.append(element);
  }
  if(!groups.cloud.querySelector('[data-synapse-cloud-toggle]')){synMinimalEl('p','Les sauvegardes restent accessibles dans le menu principal du Second Cerveau.',groups.cloud);}
- controls.prepend(top);
+ controls.prepend(top);synVoiceInstall();
  const style=document.createElement('style');style.id='syn-minimal-v1-css';style.textContent=
  '#page-synapse .syn-minimal{min-width:0;margin:0 0 9px;padding:10px 8px 2px;color:#edf3ff}'+
  '#page-synapse .syn-min-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}'+
@@ -313,6 +314,7 @@ function synOpenStudio(n,id,map=false){
   frame.id='synSoftwareWorkspace';frame.title='Mes projets · Software et DevOps';
   frame.allowFullscreen=true;
   frame.returnToMap=back;
+  frame.voiceMusic=action=>{if(box.open&&scope===ProjectCore.scope()&&synVoiceAccountOK()&&['stop','play'].includes(action)){synVoiceMusic(action);synStudioPlayback();return true}return false};
   frame.chooseAudio=id=>{
    const node=nodes.get(id);
    if(!box.open||scope!==ProjectCore.scope())return;
@@ -326,7 +328,7 @@ function synOpenStudio(n,id,map=false){
   };
   box.addEventListener('cancel',ev=>{ev.preventDefault();back()});
   synStudio={box,frame,caption,scope,audio};
-  frame.src='./mes-projets.html?v=29';
+  frame.src='./mes-projets.html?v=30-voice';
  }
  const {box,frame,caption,audio}=synStudio;
  synStudyLink=null;synStudioNode=n?.id||musicActive()?.id||null;

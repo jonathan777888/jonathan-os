@@ -47,7 +47,8 @@ module.exports=function smoke(lab,synapse){
     browser.on('error',()=>end(false,'Chrome unavailable'));
     browser.on('close',(code,signal)=>{
       end(false,'Chrome stopped before results · '+(signal||code));
-      fs.rmSync(dir,{recursive:true,force:true,maxRetries:2});
+      // Chrome subprocesses can flush the disposable profile just after the parent closes.
+      fs.rmSync(dir,{recursive:true,force:true,maxRetries:12,retryDelay:150});
     });
     timer=setTimeout(()=>end(false,'Timeout'),35000);
   });

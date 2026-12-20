@@ -518,6 +518,9 @@ function synVrInstall(){
   }
   return result;
  }
+ function voiceCommand(raw){
+  return synVoiceVR(raw,{allowed:()=>allowed()&&!idle&&!gesture&&!held,editing:()=>!!keyboard,details,visit,current,close,run,trophies,tell,outside,projects:()=>bridge.projects(),update,frame});
+ }
  function hear(raw,cmd){
   const q=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/[.!?]$/,'');
   if(keyboard){
@@ -528,6 +531,7 @@ function synVrInstall(){
   }
   if(/^(?:(?:ouvre|montre|affiche) )?(?:mes |les )?trophees?(?: software)?$/.test(q))return run('rewards');
   if(shelf.hear(q))return;
+  if(voiceCommand(raw))return;
   const extras={'prends moi':'grip','deplace moi':'grip','pose moi':'grip','menu':'menu','zoom avant':'plus','zoom arriere':'minus','agrandir':'plus','reduire':'minus'};
   if(Object.hasOwn(extras,q))return run(extras[q]);
   if(cmd.id==='projects'||cmd.id==='center')return cmd.id;
@@ -575,6 +579,12 @@ function synVrInstall(){
  }
  bridge=host(api);
  if(!bridge)return;
+ const voicePanel=synMinimalEl('div',null,menu,'sv-voice-text');voicePanel.hidden=true;
+ shortcut(toolbar,'Commande écrite',()=>{voicePanel.hidden=!voicePanel.hidden;update();if(!voicePanel.hidden)voicePanel.scrollIntoView({block:'nearest'})});
+ synMinimalEl('p','Ex. Ouvre Software · Arrête la musique · Montre mes trophées',voicePanel);
+ const command=synMinimalEl('input',null,voicePanel);command.type='text';command.maxLength=200;command.placeholder='Commande Synapse';command.setAttribute('aria-label','Commande écrite VR');
+ shortcut(voicePanel,'Exécuter la commande',()=>{if(!voiceCommand(command.value))tell('Commande non reconnue. Dis ou écris le nom exact de la bulle.');});
+
  if(!page.classList.contains('active'))tab.click();
  if(!graph.nodes.length)refresh();
  layout(bridge.width(),true);painted(current());update();

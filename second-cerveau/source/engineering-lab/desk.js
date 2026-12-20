@@ -489,6 +489,7 @@ const VRDesk=(()=>{
         if(mode==='consent'){
           make(box,'strong','','Commande vocale');
           make(box,'p','','Ton navigateur peut transmettre ta voix à son service vocal. Évite de dicter des secrets.');
+          if(resume==='map')make(box,'p','','Dis « Ouvre Software », « Ramène-moi au centre », « Montre mes trophées » ou « Arrête la musique ». Sans micro, utilise Menu puis Commande écrite.');
           control(box,'allow','Utiliser le micro','dMint');
         }else if(mode==='wait')make(box,'strong','','Ouverture depuis GitHub…');
         else{

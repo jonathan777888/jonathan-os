@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   mobile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
@@ -134,7 +134,7 @@ jobs:
             localStorage.setItem('second-brain-learning-v33',JSON.stringify({topic:'Test multi-appareils',answer:'bonjour'}));
             localStorage.setItem('second-brain-verify-token-v43','SECRET-NE-DOIT-PAS-ETRE-SYNCHRONISE');
             localStorage.setItem('second-brain-private-api-key','SECRET-API');
-            window.__mockUpserts=[];
+            window.__mockWrites=[];
             const remoteRow=remote;
             window.supabase={
               createClient:()=>({
@@ -148,11 +148,19 @@ jobs:
                   select(){return this},
                   eq(){return this},
                   async maybeSingle(){return {data:remoteRow,error:null}},
-                  upsert(row){
-                    window.__mockUpserts.push(JSON.parse(JSON.stringify(row)));
+                  insert(row){
+                    window.__mockWrites.push(JSON.parse(JSON.stringify(row)));
                     return {
                       select(){return this},
-                      async single(){return {data:{updated_at:new Date().toISOString()},error:null}}
+                      async maybeSingle(){return {data:{updated_at:new Date().toISOString()},error:null}}
+                    };
+                  },
+                  update(row){
+                    window.__mockWrites.push(JSON.parse(JSON.stringify(row)));
+                    return {
+                      eq(){return this},
+                      select(){return this},
+                      async maybeSingle(){return {data:{updated_at:new Date().toISOString()},error:null}}
                     };
                   }
                 })
@@ -166,9 +174,9 @@ jobs:
               await page.addInitScript(installMock,{remote:null});
               await page.goto('http://127.0.0.1:8766/',{waitUntil:'domcontentloaded'});
               await page.locator('#secondBrainCloudV52').waitFor({state:'attached'});
-              await page.waitForFunction(()=>window.__mockUpserts.length===1);
+              await page.waitForFunction(()=>window.__mockWrites.length===1);
               const first=await page.evaluate(()=>({
-                row:window.__mockUpserts[0],
+                row:window.__mockWrites[0],
                 email:document.getElementById('cloudEmailV52')?.textContent||'',
                 badge:document.getElementById('cloudBadgeV52')?.textContent||''
               }));
@@ -188,7 +196,7 @@ jobs:
               const conflict=await page2.evaluate(()=>({
                 hidden:document.getElementById('cloudConflictV52').hidden,
                 local:JSON.parse(localStorage.getItem('second-brain-learning-v33')).topic,
-                pushes:window.__mockUpserts.length
+                pushes:window.__mockWrites.length
               }));
               assert.equal(conflict.hidden,false,'First use on a device with cloud data must ask which copy to keep');
               assert.equal(conflict.local,'Test multi-appareils','Local data must not be overwritten before the user chooses');
