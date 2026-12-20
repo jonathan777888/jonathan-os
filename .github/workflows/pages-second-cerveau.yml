@@ -20,6 +20,14 @@ on:
       - 'second-cerveau/integrate-audio-fft.cjs'
       - 'second-cerveau/audio-engine.test.cjs'
       - '.github/workflows/pages-second-cerveau.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'second-cerveau/source/engineering-lab/**'
+      - 'second-cerveau/synapse-minimal.js'
+      - 'second-cerveau/integrate-kaizen.cjs'
+      - 'second-cerveau/integrate-audio-fft.cjs'
+      - '.github/workflows/pages-second-cerveau.yml'
   workflow_dispatch:
 
 permissions:
@@ -481,12 +489,20 @@ jobs:
           "$RUNNER_TEMP/fft-test/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/audio-engine.test.cjs
 
+      - name: Test voice command grammar and 2D/VR browser routing
+        run: |
+          node _academy_source/second-cerveau/source/engineering-lab/voice-navigation.test.cjs
+          NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/source/engineering-lab/voice-navigation.browser.cjs public
+
       - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: public
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

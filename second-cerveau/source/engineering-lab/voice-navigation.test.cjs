@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {normalize,parse,resolve,dispatch}=require('./voice-navigation.js');
+const software={label:'Software Development'},agri={label:'AgriPilot',link:'https://example.invalid/'},center={label:'Jéhovah',center:true},items=[software,agri,center,{label:'Software Business Analyst'}];
+assert.equal(normalize('  RAMÈNE-moi  à Jéhovah ! '),'ramene moi a jehovah');
+for(const [phrase,kind] of [['Ramène-moi au centre','center'],['Montre mes trophées','trophies'],['Lis mes notes','read'],['Arrête la musique','stopMusic'],['Reprends la musique','playMusic'],['Ouvre Kaizen','kaizen'],['Ouvre Synapse VR','vr'],['Ouvre mes projets','projects'],['Ouvre le lien associé','link'],['Va vers Jéhovah','visit'],['Ouvre AgriPilot','open'],['Open Software','open']])assert.equal(parse(phrase).kind,kind,phrase);
+assert.equal(parse('supprime toutes les bulles'),null);assert.equal(parse('publie sur GitHub'),null);assert.equal(parse('envoie ma sauvegarde'),null);
+assert.equal(resolve(items,'software',software),software);assert.equal(resolve(items,'agri pilot',software),agri);assert.equal(resolve(items,'software business',software),items[3]);assert.equal(resolve(items,'introuvable',software),null);
+const calls=[],a={allowed:()=>true,nodes:()=>items,software:()=>software,say:t=>calls.push(['say',t]),open:n=>calls.push(['open',n.label]),visit:n=>calls.push(['visit',n.label]),center:()=>calls.push(['center']),trophies:()=>calls.push(['trophies']),stopMusic:()=>calls.push(['stopMusic'])};
+assert.equal(dispatch('ouvre agripilot',a),true);assert.deepEqual(calls[0],['open','AgriPilot']);assert.ok(calls[1][1].includes('lien associé'));
+dispatch('va vers Jéhovah',a);assert.ok(calls.some(c=>c[0]==='visit'&&c[1]==='Jéhovah'));
+dispatch('montre mes trophées',a);dispatch('arrête la musique',a);assert.ok(calls.some(c=>c[0]==='trophies'));assert.ok(calls.some(c=>c[0]==='stopMusic'));
+a.allowed=()=>false;const before=calls.filter(c=>c[0]==='center').length;dispatch('retour au centre',a);assert.equal(calls.filter(c=>c[0]==='center').length,before);assert.ok(calls.at(-1)[1].includes('bloquée'));
+assert.equal(dispatch('supprime tout',a),false);
+console.log('PASS: command grammar, node resolution, ambiguity, read-only allowlist and account guard');
