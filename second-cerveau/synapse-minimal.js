@@ -134,7 +134,8 @@ function synMinimalInstall(){
  '#page-synapse .syn-min-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}'+
  '#page-synapse .syn-min-heading h2{font-size:clamp(20px,4vw,28px);margin:0;letter-spacing:.06em}'+
  '#page-synapse .syn-min-purpose{font-size:12px;line-height:1.35;margin:4px 0 0;color:#d9c7a0}'+
- '#page-synapse .syn-min-level{flex-shrink:0;border-radius:12px;border:1px solid #53698d;background:#1b2d48;color:#e2edff;padding:8px 10px;font-size:13px}'+
+ // Mission XP remains available in missions; the header is reserved for the private personal assessment.
+ '#page-synapse .syn-min-level{display:none!important}'+
  '#page-synapse .syn-min-context{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:12px 0 8px;font-size:12px;color:#aab9d6}'+
  '#page-synapse .syn-min-context strong{color:#eff7ff;overflow-wrap:anywhere}'+
  '#page-synapse .syn-min-tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}'+
