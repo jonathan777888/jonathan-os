@@ -17,6 +17,9 @@ function mountLevel(readStatus, retry) {
     '.sb-estimate small{display:block;font-size:13px;line-height:1.5;margin-top:5px;color:#42604e}',
     '.sb-estimate button{margin-top:10px;min-height:44px;background:#24543b;color:white;border:0;border-radius:10px;padding:10px 15px;font-weight:bold;cursor:pointer}',
     '.sb-estimate button[hidden]{display:none}',
+    '#page-synapse .syn-private-progress{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;max-width:44%;min-width:0}',
+    '#page-synapse .syn-private-phase{border:1px solid #a58b51;background:#2a2930;color:#f5dfa9;border-radius:10px;padding:5px 8px;text-align:right;font-size:11px;line-height:1.25;overflow-wrap:anywhere;font-weight:750}',
+    '#page-synapse .syn-private-phase[hidden]{display:none!important}',
     '#spiritualLadderCard{margin-top:16px;scroll-margin-top:12px;min-width:0}',
     '#spiritualLadderCard h2{font-size:clamp(19px,4vw,23px);margin:0;line-height:1.25}',
     '#ladder-estimate{border:1px solid #c9e0d0}',
@@ -92,9 +95,40 @@ function mountLevel(readStatus, retry) {
     draw('','','Lecture de ta sauvegarde privée…');
     retry().catch(() => status(true));
   }
+  // Use only the already authenticated map read. Never expose private values in the build.
+  let phase = '';
+  let phaseAccount = null;
+  function renderPhase() {
+    const state = readStatus();
+    const heading = document.querySelector('#page-synapse .syn-min-heading');
+    const level = heading?.querySelector('[data-min-level]');
+    if (!level) return false;
+    let badge = heading.querySelector('.syn-private-phase');
+    if (!badge) {
+      const group = document.createElement('div');
+      group.className = 'syn-private-progress';
+      badge = document.createElement('span');
+      badge.className = 'syn-private-phase';
+      badge.title = 'Phase du bilan personnel, distincte du niveau des missions';
+      badge.hidden = true;
+      level.before(group);
+      group.append(badge,level);
+    }
+    const visible = !!phase && !!state.id && state.id === phaseAccount && !state.blocked;
+    badge.textContent = visible ? phase : '';
+    badge.hidden = !visible;
+    return true;
+  }
+  const observer = new MutationObserver(() => { if (renderPhase()) observer.disconnect(); });
+  if (!renderPhase()) observer.observe(document.documentElement,{childList:true,subtree:true});
   let owner;
   function status(failed = false) {
     const state = readStatus();
+    if (state.blocked || !state.id || state.id !== phaseAccount || failed) {
+      phase = '';
+      phaseAccount = null;
+    }
+    renderPhase();
     if (state.blocked) {
       owner = null;
       draw('','','Recharge la page avec le compte associé à cet appareil.', 'Recharger', () => location.reload());
@@ -109,10 +143,13 @@ function mountLevel(readStatus, retry) {
       if (returning) { const target = returning; returning = null; frame(() => reveal(target)); }
     }
   }
-  function receive(id, raw) {
+  function receive(id, raw, mapRaw) {
     const state = readStatus();
     if (!id || id !== state.id || state.blocked) { status(); return; }
     owner = id;
+    phaseAccount = id;
+    phase = extractPhase(mapRaw);
+    renderPhase();
     const entry = extractRow(raw);
     if (!entry) {
       draw('','','Aucun niveau estimé dans cette sauvegarde.', 'Actualiser', again);
@@ -161,6 +198,28 @@ function extractRow(raw) {
   return null;
 }
 
+function extractPhase(raw) {
+  try {
+    const tree = JSON.parse(raw)?.tree;
+    const queue = tree ? [tree] : [];
+    let phase = '';
+    while (queue.length) {
+      const node = queue.pop();
+      if (!node || typeof node !== 'object') continue;
+      if (typeof node.title === 'string' && node.title.trim().toLowerCase() === 'la foi' && typeof node.body === 'string') {
+        for (const line of node.body.split(/\r?\n/)) {
+          const match = /^Phase de progression\s*:\s*(.{1,120})$/u.exec(line.trim());
+          if (!match) continue;
+          const label = match[1].replace(/\s*\([^)]*\)\.?\s*$/u,'').replace(/\.\s*$/u,'').trim();
+          if (label && label.length <= 80) phase = label;
+        }
+      }
+      if (Array.isArray(node.children)) queue.push(...node.children);
+    }
+    return phase;
+  } catch { return ''; }
+}
+
 function integrate(html) {
   // The two pinned builds include the old exercise panel inline. Keep its
   // journal on the device and leave the calendar and other modules alone.
@@ -181,16 +240,16 @@ function integrate(html) {
     return body.replace(before, () => after);
   }
   const anchor = '  window.SecondBrainCloudV52={';
-  const install = extractRow.toString()+'\n'+mountLevel.toString()+
+  const install = extractRow.toString()+'\n'+extractPhase.toString()+'\n'+mountLevel.toString()+
     '\n  let levelView;\n  try { levelView=mountLevel(() => ({id:user?.is_anonymous ? null : user?.id, blocked:hasOtherAccountData()||restorePending}), fetchRemote); } catch { /* Keep cloud sync independent of presentation. */ }\n';
   let updated = once(script,anchor,install+anchor);
   const checked = 'assertAccount(id,version);if(r.error)throw r.error;return r.data||null;';
   updated = once(updated,checked,
-    "assertAccount(id,version);\n    try { if (r.error) levelView?.failed(); else levelView?.receive(id,r.data?.payload?.['second-brain-relation-jesus-v1']); } catch {}\n    if(r.error)throw r.error;return r.data||null;");
+    "assertAccount(id,version);\n    try { if (r.error) levelView?.failed(); else levelView?.receive(id,r.data?.payload?.['second-brain-relation-jesus-v1'],r.data?.payload?.['second-brain-current']); } catch {}\n    if(r.error)throw r.error;return r.data||null;");
   new (require('node:vm').Script)(updated.slice(updated.indexOf('>')+1));
   // Opening the level is a read. It must not mark an unchanged sheet dirty.
   return once(html.slice(0,start)+updated+html.slice(end),
     "relState.activeSheet=kind;saveRel('');",
     "if(relState.activeSheet!==kind){relState.activeSheet=kind;saveRel('')}");
 }
-module.exports = {integrate, extractRow, mountLevel};
+module.exports = {integrate, extractRow, extractPhase, mountLevel};
