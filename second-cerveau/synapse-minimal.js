@@ -448,7 +448,7 @@ function synDecemberStudy(){
  ['Bilan et prière','Psaume 103:13-14','Philippiens 4:6-7','Relis le passage qui t’a le plus touché.','Quelle qualité de Jéhovah as-tu remarquée ?','Quelle action veux-tu retenir pour ce soir ?','Que souhaites-tu confier à Jéhovah dans ta prière ?']
  ];
  const original=document.createDocumentFragment();
- while(page.firstChild)original.append(page.firstChild);
+ for(const item of Array.from(page.childNodes))if(!item.classList?.contains('sbopen'))original.append(item);
  const card=document.createElement('article');
  card.id='cross-study';
  card.style.cssText='grid-column:1/-1;box-sizing:border-box;width:100%;max-width:720px;margin:auto;padding:clamp(16px,4vw,32px);background:#102335;color:#eff9ff;border-radius:20px;line-height:1.6;overflow-wrap:anywhere';
@@ -526,3 +526,194 @@ function synDecemberStudy(){
  setTimeout(restore,end-Date.now()+100);
  document.addEventListener('visibilitychange',restore);
 }
+
+// Independent reading workspace. No personal notes or cloud writes.
+function synBibleLibrary(){
+ if(window!==window.top||document.getElementById('syn-bible'))return;
+ const hosts=['page-learning','page-schedule'].map(id=>document.getElementById(id)).filter(Boolean);
+ if(!hosts.length)return;
+ const books=`Genèse|50|12:1-3|Galates 3:8|La promesse à Abraham
+Exode|40|12:21-28|1 Corinthiens 5:7|La Pâque
+Lévitique|27|19:18|Matthieu 22:39|Aimer son prochain
+Nombres|36|21:4-9|Jean 3:14-15|Le serpent de cuivre
+Deutéronome|34|6:4-9|Marc 12:29-30|Aimer Jéhovah
+Josué|24|2:1-14|Hébreux 11:31|La foi de Rahab
+Juges|21|6:11-16|Hébreux 11:32-34|Gédéon et le courage
+Ruth|4|4:13-22|Matthieu 1:5-6|La famille de David
+1 Samuel|31|21:1-6|Marc 2:25-26|David et les pains
+2 Samuel|24|7:12-16|Luc 1:32-33|Le trône de David
+1 Rois|22|19:9-18|Romains 11:2-5|Élie et le sentiment d’être seul
+2 Rois|25|5:1-14|Luc 4:27|La guérison de Naamân
+1 Chroniques|29|16:8-15|Psaume 105:1-8|Se souvenir des actes de Dieu
+2 Chroniques|36|36:22-23|Esdras 1:1-4|La proclamation de Cyrus
+Esdras|10|7:10|Jacques 1:22|Étudier et agir
+Néhémie|13|8:1-8|Actes 8:30-35|Expliquer une lecture
+Esther|10|4:13-16|Proverbes 31:8-9|Parler pour autrui
+Job|42|42:1-6|Jacques 5:11|L’endurance de Job
+Psaumes|150|110:1|Matthieu 22:41-46|Le Seigneur de David
+Proverbes|31|3:11-12|Hébreux 12:5-6|La correction
+Ecclésiaste|12|4:9-12|Hébreux 10:24-25|Le soutien mutuel
+Chant de Salomon|8|8:6-7|1 Corinthiens 13:4-8|La force de l’amour
+Isaïe|66|53:7-8|Actes 8:32-35|Le serviteur souffrant
+Jérémie|52|31:31-34|Hébreux 8:8-12|La nouvelle alliance
+Lamentations|5|3:21-26|Romains 15:4|Espérer dans l’épreuve
+Ézéchiel|48|34:11-16|Jean 10:11-16|Le berger
+Daniel|12|7:13-14|Marc 14:62|Le Fils de l’homme
+Osée|14|6:6|Matthieu 9:13|La miséricorde
+Joël|3|2:28-32|Actes 2:16-21|L’esprit répandu
+Amos|9|9:11-12|Actes 15:13-18|Les nations
+Abdias|1|1:11-15|Proverbes 24:17|Le malheur d’autrui
+Jonas|4|1:17|Matthieu 12:40|Le signe de Jonas
+Michée|7|5:2|Matthieu 2:4-6|Bethléem
+Nahum|3|1:15|Isaïe 52:7|L’annonce de la paix
+Habacuc|3|2:4|Romains 1:17|La foi
+Sophonie|3|3:9|Romains 15:5-6|Servir ensemble
+Aggée|2|2:6-7|Hébreux 12:26-28|Ce qui demeure
+Zacharie|14|9:9|Matthieu 21:4-5|L’entrée du roi
+Malachie|4|3:1|Marc 1:2-4|Préparer le chemin
+Matthieu|28|4:1-4|Deutéronome 8:3|Répondre à la tentation
+Marc|16|6:30-32|1 Rois 19:5-8|Le repos
+Luc|24|4:16-21|Isaïe 61:1-2|La bonne nouvelle
+Jean|21|1:1-5|Genèse 1:1-5|Le commencement
+Actes|28|17:10-12|Proverbes 2:1-5|Examiner les Écritures
+Romains|16|4:1-5|Genèse 15:6|La foi d’Abraham
+1 Corinthiens|16|10:1-6|Exode 14:21-31|Apprendre du passé
+2 Corinthiens|13|8:13-15|Exode 16:16-18|Le partage
+Galates|6|5:13-14|Lévitique 19:18|Liberté et amour
+Éphésiens|6|6:1-3|Exode 20:12|Le respect des parents
+Philippiens|4|4:6-9|Psaume 55:22|Confier ses inquiétudes
+Colossiens|4|3:12-14|Proverbes 19:11|Pardonner
+1 Thessaloniciens|5|5:11|Hébreux 3:13|S’encourager
+2 Thessaloniciens|3|3:7-12|Proverbes 14:23|Le travail
+1 Timothée|6|6:6-10|Proverbes 30:7-9|Le contentement
+2 Timothée|4|3:14-17|Psaume 119:105|L’utilité des Écritures
+Tite|3|2:6-8|1 Timothée 4:12|Donner l’exemple
+Philémon|1|1:15-17|Galates 3:28|Accueillir un frère
+Hébreux|13|11:17-19|Genèse 22:1-14|Abraham et Isaac
+Jacques|5|1:13-15|Genèse 3:1-6|Le désir et le choix
+1 Pierre|5|2:21-25|Isaïe 53:4-9|Suivre Jésus
+2 Pierre|3|3:8-9|Psaume 90:4|La patience
+1 Jean|5|4:7-12|Jean 13:34-35|L’amour fraternel
+2 Jean|1|1:5-6|Jean 14:15|Amour et obéissance
+3 Jean|1|1:5-8|Hébreux 13:2|L’hospitalité
+Jude|1|1:14-15|Genèse 5:21-24|Hénoch
+Révélation|22|21:1-5|Isaïe 65:17-19|Une création nouvelle`.split('\n').map(x=>x.split('|'));
+ const stages=['Origines et Loi','Histoire d’Israël','Poésie et sagesse','Prophètes','Vie de Jésus','Premiers chrétiens et lettres','Révélation'];
+ const authors=['Benoît de Nursie · La Règle de saint Benoît — rythme de vie et repos','Jean Cassien · Les Conférences — attention et discernement','Les Apophtegmes des Pères du désert — réactions aux pensées','Thomas Merton · Nouvelles semences de contemplation — solitude et relations','Thomas Merton · La Sagesse du désert — humilité et compassion'];
+ const delays=[1,3,7,14,30];
+ const stage=n=>[5,17,22,39,43,65,66].findIndex(x=>n<x);
+ const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000};
+ const box=document.createElement('dialog');
+ box.id='syn-bible';box.setAttribute('aria-label','Parcours biblique');
+ document.body.append(box);
+ const style=document.createElement('style');
+ style.textContent=`
+ #syn-bible{width:min(94vw,700px);max-width:94vw;max-height:90dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid #477b81;background:#0d2031;color:#eefaff;border-radius:20px;padding:0;text-align:left;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+ #syn-bible::backdrop{background:#04101ce0}
+ #syn-bible *{box-sizing:border-box}
+ #syn-bible section{display:block;padding:16px}
+ #syn-bible .sbrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+ #syn-bible .sbhead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;background:#102c42;padding:10px 16px;color:#a3efdc}
+ #syn-bible :is(button,a,select,textarea),button.sbopen{font:inherit;background:#18394e;color:white;border:1px solid #5c9195;padding:10px 12px;border-radius:12px;min-height:44px;max-width:100%;white-space:normal;cursor:pointer}
+ #syn-bible :is(a,button.primary),button.sbopen{display:inline-block;background:#a3efdc;color:#092331;text-decoration:none;font-weight:650}
+ button.sbopen{grid-column:1/-1;margin:8px 0}
+ #syn-bible :is(select,textarea,progress){display:block;width:100%;margin:6px 0 12px;accent-color:#93eddb}
+ #syn-bible :is(p,h2,h3,summary){color:inherit;margin:10px 0}
+ #syn-bible h2{font-size:22px}
+ #syn-bible :is(small,label){color:#c5dcea}
+ #syn-bible details{border-top:1px solid #335065;margin-top:12px}
+ #syn-bible summary{cursor:pointer;font-weight:bold}
+ #syn-bible .sbpanel{padding:14px;background:#183449;border-radius:14px;margin:12px 0}
+ #syn-bible button:disabled{opacity:.48;cursor:default}
+ `;
+ document.head.append(style);
+ function el(p,t,s,c){const v=document.createElement(t);if(s!=null)v.textContent=s;if(c)v.className=c;p.append(v);return v}
+ function btn(p,s,fn,c){const v=el(p,'button',s,c);v.type='button';v.onclick=fn;return v}
+ function row(p){return el(p,'div',null,'sbrow')}
+ function link(p,s,url){const a=el(p,'a',s);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+ function choose(p,title,items,value,change){
+ const label=el(p,'label',title),s=el(label,'select');
+ items.forEach(([k,v])=>{const o=el(s,'option',v);o.value=k});
+ s.value=value;s.onchange=()=>change(Number(s.value));return s
+ }
+ const head=el(box,'div',null,'sbhead');el(head,'b','PARCOURS · 66 LIVRES');btn(head,'Fermer',()=>box.close());
+ const wrap=el(box,'section');
+ let key,data,b=0,ch=1,q=0,mode=0,author=0,failed=false,review=false;
+ function account(){return 'syn-bible-v1:'+(typeof ProjectCore!=='undefined'&&typeof ProjectCore.scope==='function'?ProjectCore.scope():typeof workAccount==='function'?workAccount():'local')}
+ function read(){
+ key=account();failed=false;data={};
+ try{data=JSON.parse(localStorage.getItem(key)||'{}');if(!data||typeof data!=='object')data={}}catch{failed=true}
+ }
+ function save(){
+ if(key!==account()){box.close();return}
+ try{localStorage.setItem(key,JSON.stringify(data));failed=false}catch{failed=true}
+ }
+ const id=()=>b+'.'+ch;
+ function list(){
+ const out=[];
+ books.forEach((book,n)=>{for(let j=1;j<=Number(book[1]);j++){
+ const r=data[n+'.'+j];if(r&&Number.isInteger(r.start)&&Number.isInteger(r.step)&&r.step>=0&&r.step<=5)out.push({n,j,r,due:r.step<5?Math.max(r.start+delays[r.step],(r.last??r.start)+1):Infinity})
+ }});return out
+ }
+ function jump(n,j,rev=false){b=n;ch=j;review=rev;q=0;mode=rev?2:0;draw();box.scrollTop=0}
+ function draw(){
+ wrap.replaceChildren();
+ const records=list(),today=day(),due=records.filter(x=>x.due<=today).sort((x,y)=>x.due-y.due);
+ const counts=books.map((_,n)=>records.filter(x=>x.n===n).length);
+ const book=books[b],label=book[0]+' '+ch,cur=records.find(x=>x.n===b&&x.j===ch);
+ const done=counts.filter((x,n)=>x===Number(books[n][1])).length;
+ el(wrap,'small',records.length+' / 1 189 chapitres étudiés · '+done+' / 66 livres terminés');
+ const meter=el(wrap,'progress');meter.max=1189;meter.value=records.length;meter.setAttribute('aria-label','Chapitres étudiés');
+ el(wrap,'small',failed?'Stockage indisponible. Garde la fenêtre ouverte.':'Suivi sur cet appareil uniquement · aucune réponse enregistrée.');
+ const rev=el(wrap,'details');el(rev,'summary','Révisions du jour · '+due.length);
+ el(rev,'p','Rappels à J+1, 3, 7, 14 et 30. Une révision par chapitre et par jour au maximum. Les rappels apparaissent ici.');
+ const next=records.filter(x=>x.due>today&&Number.isFinite(x.due)).sort((x,y)=>x.due-y.due)[0];
+ if(next)el(rev,'small','Prochaine échéance le '+new Date(next.due*86400000).toLocaleDateString('fr-CA',{timeZone:'UTC'}));
+ const queue=row(rev);due.slice(0,12).forEach(x=>btn(queue,books[x.n][0]+' '+x.j+' · J+'+delays[x.r.step],()=>jump(x.n,x.j,true)));
+ if(due.length>12)el(rev,'small','Les 12 premières révisions sont affichées.');
+ choose(wrap,'Étape',stages.map((s,n)=>[n,(n+1)+' · '+s]),stage(b),v=>jump(books.findIndex((_,n)=>stage(n)===v),1));
+ choose(wrap,'Livre',books.map((x,n)=>[n,x[0]+' · '+counts[n]+'/'+x[1]]).filter(([n])=>stage(n)===stage(b)),b,v=>jump(v,1));
+ choose(wrap,'Chapitre',Array.from({length:+book[1]},(_,i)=>[i+1,(i+1)+(data[b+'.'+(i+1)]?' · étudié':'')]),ch,v=>jump(b,v));
+ const routine=el(wrap,'details');el(routine,'summary','Séance de 60 minutes · rythme adaptable');
+ el(routine,'p','5 min de prière · 25 min de lecture · 5 min de pause · 15 min de croisements · 5 min de comparaison avec un ouvrage · 5 min d’application et de prière.');
+ el(wrap,'h2',(review?'Révision · ':'')+label);
+ link(wrap,'Lire sur JW.org ↗','https://wol.jw.org/fr/wol/b/r30/lp-f/nwt/'+(b+1)+'/'+ch);
+ const cross=book[0]+' '+book[2]+' ↔ '+book[3]+' · '+book[4];
+ const focus=el(wrap,'div',null,'sbpanel');el(focus,'b','Croisement du livre');el(focus,'p',cross);
+ el(focus,'small','Relis les deux passages en contexte. Quel lien observes-tu et où s’arrête la comparaison ?');
+ choose(wrap,'Ouvrage à comparer',authors.map((s,n)=>[n,s]),author,v=>{author=v;draw()});
+ const questions=['Qui parle ou agit dans ce chapitre ? À qui et dans quelles circonstances ?','Comment résumerais-tu le chapitre avec tes mots ? Quel verset appuie ton résumé ?','Que révèle ce passage sur Jéhovah ou sur les choix humains ?','Quel autre passage éclaire ce chapitre ? Comment son contexte diffère-t-il ?','Que peux-tu rapprocher de l’ouvrage choisi ? Où vois-tu une différence ?','Quel geste concret pourrais-tu essayer aujourd’hui ?'];
+ const block=el(wrap,'div',null,'sbpanel');block.setAttribute('aria-live','polite');
+ el(block,'small','Question '+(q+1)+' / '+questions.length);el(block,'p',questions[q]);
+ const nav=row(block);btn(nav,'Retour',()=>{q--;draw()}).disabled=q===0;
+ if(q<5)btn(nav,'Question suivante',()=>{q++;draw()},'primary');
+ else el(block,'small','Fin de la séance · fais le bilan avec tes propres mots.');
+ const modes=[['Étudier avec ChatGPT','Explique brièvement le contexte historique, le genre et les personnages, puis pose la question choisie sans donner sa réponse.'],['Approfondir','Cherche deux passages qui éclairent précisément ce chapitre, dans deux autres livres bibliques. Explique le lien et ses limites. Si une prophétie est évoquée, distingue texte et interprétations.'],['Tester mes connaissances','Fais un quiz progressif de trois questions sur ce chapitre. Attends ma réponse avant chaque correction et cite le verset pertinent.']];
+ choose(wrap,'Accompagnement',modes.map(([s],n)=>[n,s]),mode,v=>{mode=v;draw()});
+ const prompt=['Guide-moi en français simple dans une étude de '+label+'. Privilégie la Traduction du monde nouveau sur jw.org. Vérifie les références.','Repère pour le livre entier (ne force pas de lien avec le chapitre) : '+cross,'Question de départ : '+questions[q],'Piste facultative : '+authors[author]+'. Compare seulement si pertinent. Distingue le texte biblique, les interprétations et l’application. Ne fabrique aucune citation.',modes[mode][1],'Une question à la fois. Attends ma réponse.'].join('\n');
+ el(wrap,'small','Le lien transmet cette consigne à ChatGPT dans l’adresse. Tu peux aussi la copier.');
+ const show=el(wrap,'details');el(show,'summary','Voir ou copier la consigne');const field=el(show,'textarea');field.rows=6;field.readOnly=true;field.value=prompt;field.setAttribute('aria-label','Consigne');
+ btn(show,'Copier',async e=>{const target=e.currentTarget;try{await navigator.clipboard.writeText(prompt);target.textContent='Copié'}catch{field.focus();field.select();target.textContent='Sélectionné · utilise Copier'}});
+ link(row(wrap),modes[mode][0]+' ↗','https://chatgpt.com/?q='+encodeURIComponent(prompt));
+ const actions=row(wrap);
+ if(!cur)btn(actions,'Marquer comme étudié',()=>{data[id()]={start:day(),step:0};data.resume=[b,ch];save();draw()},'primary');
+ else{
+ if(cur.due<=today)btn(actions,'Valider la révision J+'+delays[cur.r.step],()=>{cur.r.step++;cur.r.last=day();save();review=false;draw()},'primary');
+ else el(actions,'small',cur.r.step===5?'Cinq révisions terminées':'Chapitre étudié · '+cur.r.step+'/5 révisions');
+ btn(actions,'Annuler le suivi du chapitre',()=>{if(confirm('Retirer uniquement le suivi de '+label+' et ses révisions ?')){delete data[id()];save();draw()}});
+ }
+ if(ch<+book[1]||b<65)btn(actions,'Chapitre suivant →',()=>{const n=ch<+book[1]?b:b+1,j=n===b?ch+1:1;data.resume=[n,j];save();jump(n,j)});
+ }
+ function open(){
+ if(!key||key!==account()||!failed)read();
+ const [n,j]=Array.isArray(data.resume)?data.resume:[0,1];
+ author=0;
+ if(Number.isInteger(n)&&books[n]&&Number.isInteger(j)&&j>=1&&j<=+books[n][1])jump(n,j);else jump(0,1);
+ box.showModal();
+ }
+ hosts.forEach(h=>{const launch=btn(h,'Bibliothèque biblique · 66 livres',open,'sbopen');h.prepend(launch)});
+ window.addEventListener('secondbrain:auth-change',()=>{box.close();wrap.replaceChildren();key=null;data={}});
+ window.addEventListener('storage',e=>{if(e.key===key&&box.open){read();draw()}});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',synBibleLibrary,{once:true});
+else synBibleLibrary();
