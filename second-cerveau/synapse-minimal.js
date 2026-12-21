@@ -340,8 +340,84 @@ function synOpenStudio(n,id,map=false){
  frame.pendingMap=map;frame.pendingProject=id||null;
  frame.resumeProject?.();
 }
+function synStudyPause(){
+ const page=document.getElementById('page-learning');
+ if(!page||document.getElementById('syn-pause'))return;
+ const dialog=document.createElement('dialog');
+ dialog.id='syn-pause';
+ dialog.setAttribute('aria-labelledby','syn-pause-title');
+ dialog.innerHTML=`<style>
+ #syn-pause{box-sizing:border-box;width:min(92vw,440px);max-height:88dvh;overflow:auto;background:#102335;color:#eef7ff;border:1px solid #528c89;border-radius:20px;padding:22px;text-align:left;font:16px/1.5 system-ui}
+ #syn-pause::backdrop{background:#03101ddd}
+ #syn-pause strong,#syn-pause a{color:#98efdb}
+ #syn-pause h2{font-size:22px;margin:6px 0 16px;color:white}
+ #syn-pause input,#syn-pause button,#syn-focus button{box-sizing:border-box;min-height:44px;border-radius:10px;padding:10px;background:#17384a;color:white;border:1px solid #568782;font:inherit}
+ #syn-pause input,#syn-pause button{display:block;width:100%;margin-top:9px}
+ #syn-pause button:first-of-type{background:#98efdb;color:#092331;font-weight:bold}
+ #syn-focus{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;background:#102335;color:#eef7ff;border-radius:14px;overflow-wrap:anywhere}
+ </style>
+ <strong>Avant ma séance</strong>
+ <h2 id="syn-pause-title">Je vais le faire pour Jéhovah.</h2>
+ <p><strong>1 · Lire</strong><br>Lis <a href="https://www.jw.org/fr/bibliothèque/bible/bible-etude/livres/proverbes/21/#v20021005" target="_blank" rel="noopener noreferrer">Proverbes 21:5</a> ou un passage de ton choix.</p>
+ <p><strong>2 · Méditer</strong><br>Comment appliquer cette pensée à mon activité ?</p>
+ <p><strong>3 · Prier</strong><br>Prends un moment pour parler à Jéhovah.</p>
+ <label for="syn-intent"><strong>4 · Choisir un objectif</strong></label>
+ <input id="syn-intent" autocomplete="off" maxlength="160" placeholder="Expliquer la FFT avec mes mots">
+ <button type="button">Commencer · 25 min</button>
+ <button type="button">Continuer sans minuteur</button>
+ <button type="button">Passer cette préparation</button>`;
+ const bar=document.createElement('section');
+ bar.id='syn-focus';
+ bar.innerHTML='<button type="button">Préparer ma séance</button><span style="flex:1;min-width:110px"></span><time></time><button type="button" hidden>Terminer</button>';
+ page.prepend(bar);document.body.append(dialog);
+ const [prepare,stop]=bar.querySelectorAll('button'), label=bar.querySelector('span'),clock=bar.querySelector('time'),input=dialog.querySelector('input');
+ const [begin,free,skip]=dialog.querySelectorAll('button');
+ let prepared=false,timer,active=false,pending=null,replay=null;
+ function reset(){
+  prepared=false;clearInterval(timer);active=false;stop.hidden=true;clock.textContent=label.textContent=input.value='';pending=null;
+ }
+ function show(action=null){
+  if(dialog.open)return;
+  pending=action;dialog.showModal();dialog.scrollTop=0;
+ }
+ function finish(timed,pass=false){
+  const action=pending;pending=null;dialog.close();
+  if(!pass){
+   const goal=input.value.trim();reset();prepared=!action;active=true;stop.hidden=false;label.textContent=goal||'Séance en cours';
+   if(timed){
+    const end=Date.now()+1500000;
+    const tick=()=>{
+     const left=Math.max(0,Math.ceil((end-Date.now())/1000));
+     clock.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+     if(!left){prepared=false;clearInterval(timer);active=false;clock.textContent='Pause de 5 min';}
+    };
+    timer=setInterval(tick,1000);tick();
+   }
+  }
+  if(action?.isConnected){replay=action;try{action.click()}finally{replay=null}}
+ }
+ prepare.onclick=()=>show();stop.onclick=reset;
+ begin.onclick=()=>finish(true);free.onclick=()=>finish(false);skip.onclick=()=>finish(false,true);
+ dialog.oncancel=()=>{pending=null};
+ window.addEventListener('secondbrain:auth-change',()=>{dialog.close();reset()});
+ document.addEventListener('click',e=>{
+  const b=e.target.closest?.('button');
+  if(!b||b===replay||bar.contains(b))return;
+  if(b.matches('.tab[data-page="learning"]')){
+   requestAnimationFrame(()=>{if(!active&&page.classList.contains('active'))show()});return;
+  }
+  if(!page.contains(b))return;
+  const title=b.textContent.trim().replace(/^[^a-zÀ-ÿ]+/i,'');
+  if(/^(nouveau sujet|nouvelle activité|nouvelle séance|utiliser ce sujet|commencer|démarrer|lancer (la séance|l.exercice|le quiz))/i.test(title)){
+   if(prepared){prepared=false;return}
+   e.preventDefault();e.stopImmediatePropagation();show(b);
+  }
+ },true);
+ if(page.classList.contains('active'))show();
+}
 function synStudyInstall(){
  if(window!==window.top)return;
+ synStudyPause();
  const checkAccount=()=>{
   if(synStudio&&synStudio.scope!==ProjectCore.scope()){
    synStudio.frame.suspend?.();synStudio.box.remove();synStudio=null;
