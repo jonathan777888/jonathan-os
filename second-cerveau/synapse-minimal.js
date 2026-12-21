@@ -466,6 +466,49 @@ function synDecemberStudy(){
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button">Retour</button><button type="button">${i===14?'Terminer':i%3===2?'Après la pause →':'Question suivante →'}</button></div>`;
  const [prev,next]=card.querySelectorAll('button');
  for(const b of [prev,next])b.style.cssText='min-height:44px;background:#98efdb;color:#092331;border:0;padding:10px 16px;border-radius:12px;font-weight:bold';
+ const modes=[
+ ['Étudier avec ChatGPT','Explique brièvement le contexte des passages et leur lien. Pose ensuite la question indiquée sans donner la réponse.'],
+ ['Approfondir','Cherche deux passages complémentaires dans des livres différents. Explique le lien et les limites de la comparaison avec les lectures proposées. Termine par une question d’application.'],
+ ['Tester mes connaissances','Propose un quiz progressif de trois questions sur ces lectures, une à la fois. Attends ma réponse avant chaque correction et cite le verset pertinent. Ne révèle pas les réponses à l’avance.']
+ ];
+ const toolsBox=document.createElement('div');
+ toolsBox.style.cssText='margin-top:18px;display:grid;gap:9px;min-width:0';
+ const tip=document.createElement('small');
+ tip.textContent='Chaque lien ouvre ChatGPT avec la consigne et les références de cette question. Si la conversation est vide, copie la consigne ci-dessous et colle-la dans ChatGPT.';
+ const details=document.createElement('details');
+ const summary=document.createElement('summary');
+ summary.textContent='Voir et copier la consigne';
+ const field=document.createElement('textarea');
+ field.readOnly=true;field.rows=6;field.setAttribute('aria-label','Consigne pour ChatGPT');
+ field.style.cssText='width:100%;box-sizing:border-box;background:#fff;color:#102335;font-size:16px';
+ const copy=document.createElement('button');
+ copy.type='button';copy.textContent='Copier la consigne';
+ copy.style.cssText=next.style.cssText;
+ const status=document.createElement('div');
+ status.setAttribute('role','status');
+ const select=document.createElement('select');
+ select.setAttribute('aria-label','Mode d’étude');
+ select.style.cssText='width:100%;min-height:44px;background:white;color:#102335;font-size:16px';
+ const prompts=modes.map((m,index)=>{
+ const prompt=['Guide-moi en français simple dans cette étude biblique. Privilégie la Traduction du monde nouveau sur jw.org. Distingue le texte biblique, son interprétation et les pistes pratiques. Ne suppose rien sur ma vie.',
+ 'Thème : '+l[0], 'Lectures : '+l[1]+' · '+l[2], 'Piste de réflexion : '+l[3], 'Question : '+l[i%3+4],m[1],'Une seule question à la fois. Attends ma réponse.'].join('\n');
+ const link=document.createElement('a');
+ link.textContent=m[0];link.href='https://chatgpt.com/?q='+encodeURIComponent(prompt);
+ link.target='_blank';link.rel='noopener noreferrer';
+ link.style.cssText='display:block;text-align:center;padding:12px;border:1px solid #98efdb;border-radius:12px;color:#98efdb;font-weight:bold';
+ link.onclick=()=>{select.selectedIndex=index;select.onchange()};
+ toolsBox.append(link);
+ const option=document.createElement('option');option.textContent=m[0];select.append(option);
+ return prompt;
+ });
+ select.onchange=()=>{field.value=prompts[select.selectedIndex];status.textContent=''};
+ select.onchange();
+ copy.onclick=async()=>{
+ try{await navigator.clipboard.writeText(field.value);status.textContent='Consigne copiée.'}
+ catch{field.focus();field.select();status.textContent='Utilise la commande Copier de ton appareil.'}
+ };
+ details.append(summary,select,field,copy,status);
+ toolsBox.append(tip,details);card.append(toolsBox);
  prev.disabled=!i;prev.style.opacity=i?1:.4;
  prev.onclick=()=>{i--;paint()};
  next.onclick=()=>{
