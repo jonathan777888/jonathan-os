@@ -127,7 +127,8 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  for(const name of ['index.html','app.html','local.html']){
   const p=path.join(base,name);let h=relationLevel.integrate(fs.readFileSync(p,'utf8'));
   // Also install the header visibility rule in HTML, independently of a cached Synapse bundle.
-  h=once(h,'</head>','<style id="synapse-hide-mission-level">#page-synapse [data-min-level]{display:none!important}</style></head>');
+  assert.ok(h.includes('</head>'),'HTML head missing');
+  h=h.replace('</head>','<style id="synapse-hide-mission-level">#page-synapse [data-min-level]{display:none!important}</style></head>');
   // The app contains HTML snippets inside JavaScript strings; use the actual final body tag.
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
