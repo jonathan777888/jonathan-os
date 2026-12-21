@@ -58,7 +58,7 @@ assert.equal(kz.achievements([e,{...e,date:'2026-12-17'},{...e,date:'2026-12-18'
 assert.equal(kz.completed({...e,result:''}),false);
 assert.throws(()=>kz.journal(undefined));
 function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a);return s.replace(a,()=>b)}
-const bridge="window.SynapseKaizenAcademy={desk:()=>ProjectCore.summary(),progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
+const bridge="window.SynapseKaizenAcademy={desk:()=>{const d=ProjectCore.summary();return {...d,...analystReward(d)}},progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
  // The distributed map links back to the workspace. The editable project stays byte-for-byte original.
@@ -99,7 +99,9 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s," msg('Ouvre Synapse pour explorer ta carte.');"," synMinimalInstall();synVrInstall();if(!synVr)msg('Ouvre Synapse pour explorer ta carte.');");
  s=once(s," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';"," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';synMinimalUpdate(active,points);");
  s=once(s,"if(showMissions==='skills')renderSkills(n);else renderMissions(n);","if(showMissions==='skills')renderSkills(n);else if(showMissions)renderMissions(n);");
- s=once(s,' panel.hidden=false;draw();panel.scrollTop=0;',' synMinimalBubble(n,showMissions);panel.hidden=false;draw();panel.scrollTop=0;');
+ s=once(s,'function synMinimalBubble(n,mode){',"function analystReward(collection){\n const card={name:'Architecte de la coopération entrepreneuriale',xp:500,title:'Software Engineer · Business Analyst',date:'21/12/2026',ref:'Ecclésiaste 4:9',quote:'Deux valent mieux qu’un, parce qu’ils ont une bonne récompense pour leur dur travail.'};\n const cloud=window.SecondBrainCloudV52;\n if(cloud?.hasOtherAccountData?.()||cloud?.isRestorePending?.())return collection;\n const labels=(graph?.nodes||[]).filter(n=>!n.center).map(n=>String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,''));\n if(!labels.some(x=>/^software/.test(x))||!labels.some(x=>/bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(x)))return collection;\n if(collection.cards.some(c=>c.name===card.name))return collection;\n return {cards:[card,...collection.cards],total:collection.total+card.xp};\n}\nfunction showAnalystReward(n,mode){\n if(mode||n.center||!/^software|bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,'')))return;\n const c=analystReward({cards:[],total:0}).cards[0];\n if(!c||panel.querySelector('[data-ba-award]'))return;\n const box=document.createElement('section');\n box.dataset.baAward='cooperation-20261221';\n box.style.cssText='background:#143732;color:#fff;padding:14px;border-radius:14px;margin:10px 0;overflow-wrap:anywhere;text-align:left';\n for(const [tag,text] of [['strong','Business Analyst · +'+c.xp+' XP'],['p','🏆 '+c.name],['small',c.ref+' · '+c.date],['p','« '+c.quote+' »']]){\n const child=document.createElement(tag);child.textContent=text;box.append(child);\n }\n panel.querySelector('h3')?.after(box);\n}\nfunction synMinimalBubble(n,mode){");
+ s=once(s,'return {cards:[...local.cards,...cloud.cards],total:local.total+cloud.total};','return analystReward({cards:[...local.cards,...cloud.cards],total:local.total+cloud.total});');
+ s=once(s,' panel.hidden=false;draw();panel.scrollTop=0;',' synMinimalBubble(n,showMissions);showAnalystReward(n,showMissions);panel.hidden=false;draw();panel.scrollTop=0;');
  const archiveBridge="window.SynapseArchiveBridge={refresh:()=>{if(!page?.classList.contains('active'))return;chosen=null;panel.hidden=true;refresh()},history:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive.history(panel,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()},choose:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive.choose(panel,graph.nodes,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()}};\n";
  s=once(s,'function draw(){',archiveBridge+'function draw(){');
  s=once(s,' graph=convert(r);nodes=new Map',' const fullGraph=convert(r);graph=window.SynapseArchive?.filter(fullGraph)||fullGraph;nodes=new Map');
@@ -120,7 +122,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v8.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v9a.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v10-voice.js'),bundled);
- fs.writeFileSync(path.join(base,'synapse-entry-vr-v11-voice-motion.js'),bundled);
+ fs.writeFileSync(path.join(base,'synapse-entry-vr-v12-analyst-reward.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-lab-v1.js'),bundled);
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
@@ -133,8 +135,8 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
   h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=6" defer></script>'+h.slice(body);
-  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v11-voice-motion.js"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=6')&&h.includes('synapse-entry-vr-v11-voice-motion.js"'));
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v12-analyst-reward.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=6')&&h.includes('synapse-entry-vr-v12-analyst-reward.js"'));
   fs.writeFileSync(p,h);
   assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
