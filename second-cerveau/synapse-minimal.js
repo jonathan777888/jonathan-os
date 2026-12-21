@@ -161,7 +161,7 @@ function synMinimalInstall(){
  document.head.append(style);
  const refreshDesk=()=>panel?.querySelector('[data-desk-mission]')?.refreshScore?.();
  window.addEventListener('storage',refreshDesk);window.addEventListener('pageshow',refreshDesk);
- synStudyInstall();window.addEventListener('hashchange',synLabOpenBubble);
+ synDecemberStudy();synStudyInstall();window.addEventListener('hashchange',synLabOpenBubble);
  synLabOpenBubble();
  // The originals are moved, not cloned; IDs, event handlers and form values remain intact.
  const foot=$('.syn-foot',page);
@@ -433,4 +433,53 @@ function synStudyInstall(){
   else if(synStudyLink){synStudyLink=null;synStudioNode=null;requestAnimationFrame(()=>syncBubbleMusic())}
  },true);
  window.addEventListener('storage',checkAccount);
+}
+
+function synDecemberStudy(){
+ const page=document.getElementById('page-schedule');
+ if(!page||page.querySelector('#cross-study'))return;
+ const end=Date.parse('2026-12-22T00:00:00-05:00');
+ if(Date.now()<end-86400000||Date.now()>=end)return;
+ const lessons=[
+ ['Face à la tentation','Genèse 3:1-6 · Genèse 39:7-12','Matthieu 4:1-11 · Jacques 1:13-15','Dans les Conférences, Cassien compare l’esprit à un moulin. Que choisit-on de lui donner à moudre ?','Quelle différence vois-tu entre la réaction d’Ève et celle de Joseph ?','Comment Jésus répond-il à chaque proposition ?','Quel geste pourrais-tu préparer pour changer de direction à temps ?'],
+ ['Solitude et compagnie','1 Rois 19:1-18 · Psaume 25:16','Luc 5:15-16 · Marc 6:30-32 · Hébreux 10:24-25','Dans Nouvelles semences de contemplation, Merton examine les raisons de chercher la solitude.','De quoi Élie a-t-il besoin avant de poursuivre sa route ?','Quand Jésus se retire-t-il seul et quand invite-t-il ses amis à se reposer avec lui ?','Ce soir, quel moment de calme ou de compagnie te ferait du bien ?'],
+ ['Repentir et pardon','Psaume 51:1-12 · Isaïe 55:6-7','Luc 15:11-24 · 2 Corinthiens 7:9-11 · 1 Jean 2:1-2','Dans La Sagesse du désert, le panier percé de Moïse rappelle aux anciens leurs propres fautes avant de juger un frère.','Que demande David à Jéhovah au verset 10 ?','Quel geste du père dans la parabole de Jésus éclaire le retour de son fils ?','Quel changement concret peux-tu choisir avec douceur ?'],
+ ['Maîtrise de soi','Proverbes 4:23 · Daniel 6:10','Matthieu 26:40-41 · Galates 5:22-23 · Philippiens 4:8 · Révélation 2:10','Benoît propose un rythme de vie régulier. Dans les Apophtegmes, Poemen illustre par le vent les pensées qui surgissent.','Que t’apprend la régularité de Daniel ?','Comment Jésus tient-il compte de la fatigue de ses disciples ?','Quelle habitude simple veux-tu essayer ce soir pour orienter ton attention ?'],
+ ['Bilan et prière','Psaume 103:13-14','Philippiens 4:6-7','Relis le passage qui t’a le plus touché.','Quelle qualité de Jéhovah as-tu remarquée ?','Quelle action veux-tu retenir pour ce soir ?','Que souhaites-tu confier à Jéhovah dans ta prière ?']
+ ];
+ const original=document.createDocumentFragment();
+ while(page.firstChild)original.append(page.firstChild);
+ const card=document.createElement('article');
+ card.id='cross-study';
+ card.style.cssText='grid-column:1/-1;box-sizing:border-box;width:100%;max-width:720px;margin:auto;padding:clamp(16px,4vw,32px);background:#102335;color:#eff9ff;border-radius:20px;line-height:1.6;overflow-wrap:anywhere';
+ page.append(card);
+ let i=0;
+ function paint(){
+ const k=Math.floor(i/3),l=lessons[k];
+ card.innerHTML=`<b style="color:#98efdb">21 DÉCEMBRE · ÉTUDE BIBLIQUE</b>
+ <h2 style="color:white;margin:8px 0">${l[0]}</h2>
+ <div>Étape ${k+1}/5 · ${k===4?'10 min':'25 min puis 5 min de pause'} · À ton rythme</div>
+ <progress style="width:100%;accent-color:#98efdb" max="15" value="${i+1}"></progress>
+ <p style="color:white"><b>Lectures croisées</b><br>${l[1]}<br>${l[2]}</p>
+ <p style="color:#b9d7e6">${l[3]}</p>
+ <div aria-live="polite" style="background:#18384a;padding:16px;border-radius:14px;margin:16px 0"><small>Question ${i%3+1}/3</small><br><strong style="color:white">${l[i%3+4]}</strong></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button">Retour</button><button type="button">${i===14?'Terminer':i%3===2?'Après la pause →':'Question suivante →'}</button></div>`;
+ const [prev,next]=card.querySelectorAll('button');
+ for(const b of [prev,next])b.style.cssText='min-height:44px;background:#98efdb;color:#092331;border:0;padding:10px 16px;border-radius:12px;font-weight:bold';
+ prev.disabled=!i;prev.style.opacity=i?1:.4;
+ prev.onclick=()=>{i--;paint()};
+ next.onclick=()=>{
+ if(i<14){i++;paint();return}
+ card.innerHTML='<h2 style="color:white">Étude terminée</h2><p style="color:white">Prends un moment pour te reposer.</p><button type="button">Relire les passages</button>';
+ card.querySelector('button').onclick=()=>{i=0;paint()};
+ };
+ }
+ paint();
+ function restore(){
+ if(Date.now()<end)return;
+ card.replaceWith(original);
+ document.removeEventListener('visibilitychange',restore);
+ }
+ setTimeout(restore,end-Date.now()+100);
+ document.addEventListener('visibilitychange',restore);
 }
