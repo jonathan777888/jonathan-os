@@ -122,7 +122,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v8.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v9a.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-vr-v10-voice.js'),bundled);
- fs.writeFileSync(path.join(base,'synapse-entry-vr-v12-analyst-reward.js'),bundled);
+ fs.writeFileSync(path.join(base,'synapse-entry-vr-v11-voice-motion.js'),bundled);
  fs.writeFileSync(path.join(base,'synapse-entry-lab-v1.js'),bundled);
  fs.writeFileSync(syn,bundled);fs.writeFileSync(path.join(base,'synapse-entry-archives-v2.js'),bundled);fs.writeFileSync(path.join(base,'synapse-entry-minimal-v1.js'),bundled);
  assert.ok(bundled.includes('window.SynapseArchive.button(switcher,n)')&&bundled.includes('data-do="archive-choose"'));
@@ -135,8 +135,8 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   const body=h.lastIndexOf('</body>');
   assert.ok(body>=0&&/^<\/body>\s*<\/html>\s*$/i.test(h.slice(body)),'Final document body not found: '+p);
   h=h.slice(0,body)+'<script src="./kaizen-dashboard.js?v=6" defer></script>'+h.slice(body);
-  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v12-analyst-reward.js"');
-  assert.ok(h.includes('kaizen-dashboard.js?v=6')&&h.includes('synapse-entry-vr-v12-analyst-reward.js"'));
+  h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v11-voice-motion.js"');
+  assert.ok(h.includes('kaizen-dashboard.js?v=6')&&h.includes('synapse-entry-vr-v11-voice-motion.js"'));
   fs.writeFileSync(p,h);
   assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
