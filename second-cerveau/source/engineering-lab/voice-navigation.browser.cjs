@@ -88,7 +88,17 @@ async function emit(frame,text,confidence=.97){
    await emit(workspace,'Va sur Jéhovah',.25);
    await vr.locator('#page-synapse .syn-panel h3').filter({hasText:'Confirmer la commande'}).first().waitFor({timeout:15000});
    await vr.getByRole('button',{name:'Annuler',exact:true}).first().evaluate(b=>b.click());
-   await workspace.locator('button[data-action="voice"]').first().evaluate(b=>b.click());
+   // The child closes its confirmation panel and the bridge redraws the parent
+   // controls on animation frames. Do not click a detached pre-redraw button.
+   await vr.locator('#page-synapse .syn-panel h3').filter({hasText:'Confirmer la commande'}).first().waitFor({state:'hidden',timeout:15000});
+   await vr.locator('body').evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   await workspace.locator('body').evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   await workspace.locator('body').evaluate(()=>{
+    const b=document.querySelector('button[data-action="voice"]');
+    if(!b||b.disabled||b.textContent.trim()!=='Voix'||window.__recognition)throw Error('Voice control not ready after cancellation');
+    b.click();
+    if(!window.__recognition)throw Error('Voice control did not start recognition after cancellation');
+   });
    await emit(workspace,'Arrête la musique');
    console.log('PASS: 2D written/recognized commands and VR parent microphone routing '+(base||'root'));
    await context.close();
