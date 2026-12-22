@@ -439,41 +439,62 @@ function synStudyHistoryLink(){
  const host=document.getElementById('page-schedule');
  if(!host||document.getElementById('syn-study-completed'))return;
  const key='second-brain-bible-canvas-v18-history';
- const box=document.createElement('article');
+ const box=document.createElement('aside');
  box.id='syn-study-completed';
- box.style.cssText='grid-column:1/-1;box-sizing:border-box;width:100%;max-width:720px;margin:auto;padding:20px;background:#102335;color:#eff9ff;border-radius:20px;line-height:1.6';
  box.setAttribute('aria-live','polite');
- box.hidden=true;
- host.prepend(box);
- let last;
+ const wrap=document.createElement('div');
+ wrap.style.cssText='grid-column:1/-1;display:flex;align-items:flex-start;justify-content:center;gap:clamp(10px,2vw,28px);flex-wrap:wrap;width:100%;min-width:0';
+ const lesson=host.querySelector('#cross-study');
+ if(lesson){
+  lesson.before(wrap);wrap.append(box,lesson);
+  lesson.style.cssText+=';flex:1 1 360px;min-width:0;margin:0';
+ }else{host.prepend(wrap);wrap.append(box)}
+ box.style.cssText='box-sizing:border-box;width:clamp(142px,17vw,190px);padding:18px 10px;border-radius:20px;background:#102335;color:white;text-align:center;font:600 16px/1.4 system-ui;overflow-wrap:anywhere';
+ const cloud=()=>window.SecondBrainCloudV52;
+ const account=()=>cloud()?.getAccountId?.()||'';
+ let owner='',remote=[],last='',nextRead=0,serial=0;
+ function parse(raw){try{const a=JSON.parse(raw);return Array.isArray(a)?a:[]}catch{return []}}
+ async function pull(id,ticket){
+  try{
+   const session=await cloud().getSession();
+   if(!session?.access_token||session.user?.id!==id||ticket!==serial)return;
+   const url=new URL('https://wuhbalxjpcfemsxdnggp.supabase.co/rest/v1/second_brain_sync');
+   url.searchParams.set('select','history:payload->>'+key);
+   url.searchParams.set('user_id','eq.'+id);
+   const res=await fetch(url,{cache:'no-store',headers:{apikey:'sb_publishable_mPFAK_h6L8JjUQRuVx5RVg_odLPQNRn',Authorization:'Bearer '+session.access_token}});
+   if(!res.ok)return;
+   const rows=await res.json();
+   if(ticket!==serial||account()!==id)return;
+   remote=parse(rows[0]?.history);last='';refresh();
+  }catch{}
+ }
  function refresh(){
-  if(!box.isConnected)host.prepend(box);
-  let raw='';
-  try{raw=localStorage.getItem(key)||''}catch{}
-  if(last===raw)return;
-  last=raw;
-  box.hidden=true;box.replaceChildren();
-  const lesson=host.querySelector('#cross-study');
-  if(lesson)lesson.hidden=false;
-  let rows;
-  try{rows=JSON.parse(raw)}catch{return}
-  if(!Array.isArray(rows))return;
-  const done=rows.map(row=>row?.state).filter(s=>typeof s?.title==='string'&&(s.schedule?.completed===true||/ — Étude terminée$/iu.test(s.title))&&/^\d{4}-\d{2}-\d{2}$/.test(s.date)).sort((a,b)=>b.date.localeCompare(a.date));
-  if(!done.length)return;
-  const current=done[0];
-  const title=document.createElement('strong'),meter=document.createElement('progress'),label=document.createElement('div');
-  title.textContent=current.title;
-  label.textContent='Étude biblique du '+current.date.split('-').reverse().join('/')+' · 5/5';
-  meter.max=5;meter.value=5;meter.style.cssText='width:100%;accent-color:#98efdb';
-  meter.setAttribute('aria-label',current.title);
-  box.append(title,label,meter);box.hidden=false;
-  if(lesson&&current.date==='2026-12-21'&&current.title.split(' — ')[0]===lesson.querySelector('h2')?.textContent){
-   lesson.hidden=true;
-   const review=document.createElement('button');
-   review.type='button';review.textContent='Revoir le parcours et les autres thèmes';
-   review.onclick=()=>{lesson.hidden=false;review.hidden=true};
-   box.append(review);
+  const id=account();
+  if(owner!==id){owner=id;remote=[];serial++;nextRead=0;last=''}
+  if(id&&Date.now()>=nextRead&&!document.hidden&&host.classList.contains('active')){
+   nextRead=Date.now()+60000;pull(id,++serial);
   }
+  let raw='';
+  try{if(!cloud()?.hasOtherAccountData?.())raw=localStorage.getItem(key)||''}catch{}
+  const state=id+'|'+raw+'|'+!!lesson?.isConnected;
+  if(state===last)return;
+  last=state;
+  const done=remote.concat(parse(raw)).map(r=>r?.state).filter(s=>typeof s?.title==='string'&&(s.schedule?.completed===true||/ — Étude terminée$/iu.test(s.title))&&/^\d{4}-\d{2}-\d{2}$/.test(s.date)).sort((a,b)=>b.date.localeCompare(a.date));
+  const current=lesson?.isConnected?done.find(s=>s.date==='2026-12-21'&&s.title.split(' — ')[0]==='Face à la tentation'):done[0];
+  box.replaceChildren();
+  if(!current){
+   box.textContent=id?'Progression en attente de synchronisation':'Connecte-toi pour voir ta progression';
+   const login=document.querySelector('button.tab[data-page="backup"]');
+   if(login){const btn=document.createElement('button');btn.type='button';btn.textContent='Mon compte';btn.onclick=()=>login.click();box.append(document.createElement('br'),btn)}
+   return;
+  }
+  const ring=document.createElement('div'),label=document.createElement('div'),name=document.createElement('small');
+  ring.style.cssText='box-sizing:border-box;width:85%;aspect-ratio:1;margin:0 auto 12px;border:11px solid #98efdb;border-radius:50%;display:grid;place-items:center;font-size:clamp(24px,3vw,34px);font-weight:800';
+  ring.textContent='5/5';ring.setAttribute('role','progressbar');ring.setAttribute('aria-valuemax','5');ring.setAttribute('aria-valuenow','5');ring.setAttribute('aria-label',current.title);
+  label.textContent='Étude terminée';
+  name.style.cssText='display:block;color:#98efdb;margin-top:8px';
+  name.textContent=current.title.split(' — ')[0]+' · '+current.date.split('-').reverse().join('/');
+  box.append(ring,label,name);
  }
  refresh();
  window.addEventListener('storage',refresh);
@@ -569,7 +590,7 @@ function synDecemberStudy(){
  paint();
  function restore(){
  if(Date.now()<end)return;
- card.replaceWith(original);
+ const layout=card.parentElement; if(layout!==page){layout.after(original);card.remove()}else card.replaceWith(original);
  document.removeEventListener('visibilitychange',restore);
  }
  setTimeout(restore,end-Date.now()+100);
