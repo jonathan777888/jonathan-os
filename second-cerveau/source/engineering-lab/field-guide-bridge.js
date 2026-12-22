@@ -27,5 +27,5 @@ function fieldGuideInspect(n){
  const h=document.createElement('h3');h.textContent='Lab ECE · Guide terrain';panel.append(h);
  const p=document.createElement('p');p.textContent=n.body+' Fiches, étapes de raisonnement, rappel actif et mode casque.';panel.append(p);
  fieldGuideLink(panel);
- panel.hidden=false;draw();panel.scrollTop=0;
+ panel.hidden=false;panel.scrollTop=0;draw();
 }
