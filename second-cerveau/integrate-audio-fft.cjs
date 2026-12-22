@@ -10,6 +10,9 @@ for(const base of ['public','public/synapse-cloud-pilot']){
   assert.ok(!html.includes('audio-engine.js?v=1'),'Duplicate FFT module: '+file);
   const body=html.lastIndexOf('</body>');assert.ok(body>0&&/^<\/body>\s*<\/html>\s*$/i.test(html.slice(body)),file);
   html=html.slice(0,body)+'<script src="./audio-engine.js?v=1" defer></script>'+html.slice(body);
+  const bundle='synapse-entry-vr-v11-voice-motion.js';
+  const version=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(base,bundle))).digest('hex').slice(0,12);
+  html=html.replace(bundle+'"',bundle+'?v='+version+'"');
   fs.writeFileSync(file,html)
  }
  console.log('Audio FFT integrated: '+base)

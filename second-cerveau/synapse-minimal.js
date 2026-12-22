@@ -452,6 +452,9 @@ function synStudyHistoryLink(){
  box.style.cssText='box-sizing:border-box;width:clamp(142px,17vw,190px);padding:18px 10px;border-radius:20px;background:#102335;color:white;text-align:center;font:600 16px/1.4 system-ui;overflow-wrap:anywhere';
  const cloud=()=>window.SecondBrainCloudV52;
  const account=()=>cloud()?.getAccountId?.()||'';
+ const localMark='synapse:guest:study:2026-12-21:01';
+ let guestDone=false;
+ try{guestDone=localStorage.getItem(localMark)==='done'}catch{}
  let owner='',remote=[],last='',nextRead=0,serial=0;
  function parse(raw){try{const a=JSON.parse(raw);return Array.isArray(a)?a:[]}catch{return []}}
  async function pull(id,ticket){
@@ -476,25 +479,45 @@ function synStudyHistoryLink(){
   }
   let raw='';
   try{if(!cloud()?.hasOtherAccountData?.())raw=localStorage.getItem(key)||''}catch{}
-  const state=id+'|'+raw+'|'+!!lesson?.isConnected;
+  const state=id+'|'+guestDone+'|'+raw+'|'+!!lesson?.isConnected;
   if(state===last)return;
   last=state;
   const done=remote.concat(parse(raw)).map(r=>r?.state).filter(s=>typeof s?.title==='string'&&(s.schedule?.completed===true||/ — Étude terminée$/iu.test(s.title))&&/^\d{4}-\d{2}-\d{2}$/.test(s.date)).sort((a,b)=>b.date.localeCompare(a.date));
   const current=lesson?.isConnected?done.find(s=>s.date==='2026-12-21'&&s.title.split(' — ')[0]==='Face à la tentation'):done[0];
   box.replaceChildren();
-  if(!current){
-   box.textContent=id?'Progression en attente de synchronisation':'Connecte-toi pour voir ta progression';
+  const guest=!current&&!id&&guestDone;
+  function toggleMark(){
+   const toggle=document.createElement('button');
+   toggle.type='button';toggle.textContent=guest?'Annuler sur cet appareil':'Marquer à 5/5';
+   toggle.style.cssText='display:block;width:100%;margin:10px auto;padding:10px 4px;border:0;border-radius:10px;background:#98efdb;color:#102335;font-weight:bold;cursor:pointer';
+   toggle.onclick=()=>{
+    if(account())return refresh();
+    guestDone=!guestDone;
+    try{if(guestDone)localStorage.setItem(localMark,'done');else localStorage.removeItem(localMark)}catch{}
+    refresh();
+   };
+   box.append(toggle);
+  }
+  if(!current&&!guest){
+   box.textContent=id?'Progression en attente de synchronisation':'Ma progression';
+   if(!id){
+    const hint=document.createElement('small');
+    hint.style.cssText='display:block;margin:8px 0;color:#98efdb';
+    hint.textContent='Face à la tentation · 21/12/2026';
+    box.append(hint);toggleMark();
+    box.append('Sur cet appareil. Connecte-toi pour retrouver ton suivi cloud.');
+   }
    const login=document.querySelector('button.tab[data-page="backup"]');
    if(login){const btn=document.createElement('button');btn.type='button';btn.textContent='Mon compte';btn.onclick=()=>login.click();box.append(document.createElement('br'),btn)}
    return;
   }
   const ring=document.createElement('div'),label=document.createElement('div'),name=document.createElement('small');
   ring.style.cssText='box-sizing:border-box;width:85%;aspect-ratio:1;margin:0 auto 12px;border:11px solid #98efdb;border-radius:50%;display:grid;place-items:center;font-size:clamp(24px,3vw,34px);font-weight:800';
-  ring.textContent='5/5';ring.setAttribute('role','progressbar');ring.setAttribute('aria-valuemax','5');ring.setAttribute('aria-valuenow','5');ring.setAttribute('aria-label',current.title);
+  ring.textContent='5/5';ring.setAttribute('role','progressbar');ring.setAttribute('aria-valuemax','5');ring.setAttribute('aria-valuenow','5');ring.setAttribute('aria-label',current?.title||'Face à la tentation');
   label.textContent='Étude terminée';
   name.style.cssText='display:block;color:#98efdb;margin-top:8px';
-  name.textContent=current.title.split(' — ')[0]+' · '+current.date.split('-').reverse().join('/');
-  box.append(ring,label,name);
+  name.textContent=guest?'Face à la tentation · 21/12/2026 · Sur cet appareil':current.title.split(' — ')[0]+' · '+current.date.split('-').reverse().join('/');
+  box.append(ring,label,name);if(guest)toggleMark();
  }
  refresh();
  window.addEventListener('storage',refresh);
