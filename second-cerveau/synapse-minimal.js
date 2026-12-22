@@ -161,7 +161,7 @@ function synMinimalInstall(){
  document.head.append(style);
  const refreshDesk=()=>panel?.querySelector('[data-desk-mission]')?.refreshScore?.();
  window.addEventListener('storage',refreshDesk);window.addEventListener('pageshow',refreshDesk);
- synDecemberStudy();synStudyInstall();window.addEventListener('hashchange',synLabOpenBubble);
+ synDecemberStudy();synStudyHistoryLink();synStudyInstall();window.addEventListener('hashchange',synLabOpenBubble);
  synLabOpenBubble();
  // The originals are moved, not cloned; IDs, event handlers and form values remain intact.
  const foot=$('.syn-foot',page);
@@ -435,6 +435,55 @@ function synStudyInstall(){
  window.addEventListener('storage',checkAccount);
 }
 
+function synStudyHistoryLink(){
+ const host=document.getElementById('page-schedule');
+ if(!host||document.getElementById('syn-study-completed'))return;
+ const key='second-brain-bible-canvas-v18-history';
+ const box=document.createElement('article');
+ box.id='syn-study-completed';
+ box.style.cssText='grid-column:1/-1;box-sizing:border-box;width:100%;max-width:720px;margin:auto;padding:20px;background:#102335;color:#eff9ff;border-radius:20px;line-height:1.6';
+ box.setAttribute('aria-live','polite');
+ box.hidden=true;
+ host.prepend(box);
+ let last;
+ function refresh(){
+  if(!box.isConnected)host.prepend(box);
+  let raw='';
+  try{raw=localStorage.getItem(key)||''}catch{}
+  if(last===raw)return;
+  last=raw;
+  box.hidden=true;box.replaceChildren();
+  const lesson=host.querySelector('#cross-study');
+  if(lesson)lesson.hidden=false;
+  let rows;
+  try{rows=JSON.parse(raw)}catch{return}
+  if(!Array.isArray(rows))return;
+  const done=rows.map(row=>row?.state).filter(s=>typeof s?.title==='string'&&(s.schedule?.completed===true||/ — Étude terminée$/iu.test(s.title))&&/^\d{4}-\d{2}-\d{2}$/.test(s.date)).sort((a,b)=>b.date.localeCompare(a.date));
+  if(!done.length)return;
+  const current=done[0];
+  const title=document.createElement('strong'),meter=document.createElement('progress'),label=document.createElement('div');
+  title.textContent=current.title;
+  label.textContent='Étude biblique du '+current.date.split('-').reverse().join('/')+' · 5/5';
+  meter.max=5;meter.value=5;meter.style.cssText='width:100%;accent-color:#98efdb';
+  meter.setAttribute('aria-label',current.title);
+  box.append(title,label,meter);box.hidden=false;
+  if(lesson&&current.date==='2026-12-21'&&current.title.split(' — ')[0]===lesson.querySelector('h2')?.textContent){
+   lesson.hidden=true;
+   const review=document.createElement('button');
+   review.type='button';review.textContent='Revoir le parcours et les autres thèmes';
+   review.onclick=()=>{lesson.hidden=false;review.hidden=true};
+   box.append(review);
+  }
+ }
+ refresh();
+ window.addEventListener('storage',refresh);
+ window.addEventListener('secondbrain:auth-change',refresh);
+ window.addEventListener('focus',refresh);
+ document.addEventListener('visibilitychange',refresh);
+ document.addEventListener('click',()=>requestAnimationFrame(refresh));
+ setInterval(()=>{if(!document.hidden&&host.classList.contains('active'))refresh()},2000);
+}
+
 function synDecemberStudy(){
  const page=document.getElementById('page-schedule');
  if(!page||page.querySelector('#cross-study'))return;
@@ -458,7 +507,7 @@ function synDecemberStudy(){
  const k=Math.floor(i/3),l=lessons[k];
  card.innerHTML=`<b style="color:#98efdb">21 DÉCEMBRE · ÉTUDE BIBLIQUE</b>
  <h2 style="color:white;margin:8px 0">${l[0]}</h2>
- <div>Étape ${k+1}/5 · ${k===4?'10 min':'25 min puis 5 min de pause'} · À ton rythme</div>
+ <div>Parcours de lecture · Thème ${k+1} sur 5 · ${k===4?'10 min':'25 min puis 5 min de pause'} · À ton rythme</div>
  <progress style="width:100%;accent-color:#98efdb" max="15" value="${i+1}"></progress>
  <p style="color:white"><b>Lectures croisées</b><br>${l[1]}<br>${l[2]}</p>
  <p style="color:#b9d7e6">${l[3]}</p>
