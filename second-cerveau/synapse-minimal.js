@@ -704,8 +704,8 @@ Révélation|22|21:1-5|Isaïe 65:17-19|Une création nouvelle`.split('\n').map(x
  const r=data[n+'.'+j];if(r&&Number.isInteger(r.start)&&Number.isInteger(r.step)&&r.step>=0&&r.step<=5)out.push({n,j,r,due:r.step<5?Math.max(r.start+delays[r.step],(r.last??r.start)+1):Infinity})
  }});return out
  }
- function jump(n,j,rev=false){b=n;ch=j;review=rev;q=0;mode=rev?2:0;draw();box.scrollTop=0}
- function draw(){
+ function jump(n,j,rev=false){b=n;ch=j;review=rev;q=0;mode=rev?2:0;drawBibleLibrary();box.scrollTop=0}
+ function drawBibleLibrary(){
  wrap.replaceChildren();
  const records=list(),today=day(),due=records.filter(x=>x.due<=today).sort((x,y)=>x.due-y.due);
  const counts=books.map((_,n)=>records.filter(x=>x.n===n).length);
@@ -730,26 +730,26 @@ Révélation|22|21:1-5|Isaïe 65:17-19|Une création nouvelle`.split('\n').map(x
  const cross=book[0]+' '+book[2]+' ↔ '+book[3]+' · '+book[4];
  const focus=el(wrap,'div',null,'sbpanel');el(focus,'b','Croisement du livre');el(focus,'p',cross);
  el(focus,'small','Relis les deux passages en contexte. Quel lien observes-tu et où s’arrête la comparaison ?');
- choose(wrap,'Ouvrage à comparer',authors.map((s,n)=>[n,s]),author,v=>{author=v;draw()});
+ choose(wrap,'Ouvrage à comparer',authors.map((s,n)=>[n,s]),author,v=>{author=v;drawBibleLibrary()});
  const questions=['Qui parle ou agit dans ce chapitre ? À qui et dans quelles circonstances ?','Comment résumerais-tu le chapitre avec tes mots ? Quel verset appuie ton résumé ?','Que révèle ce passage sur Jéhovah ou sur les choix humains ?','Quel autre passage éclaire ce chapitre ? Comment son contexte diffère-t-il ?','Que peux-tu rapprocher de l’ouvrage choisi ? Où vois-tu une différence ?','Quel geste concret pourrais-tu essayer aujourd’hui ?'];
  const block=el(wrap,'div',null,'sbpanel');block.setAttribute('aria-live','polite');
  el(block,'small','Question '+(q+1)+' / '+questions.length);el(block,'p',questions[q]);
- const nav=row(block);btn(nav,'Retour',()=>{q--;draw()}).disabled=q===0;
- if(q<5)btn(nav,'Question suivante',()=>{q++;draw()},'primary');
+ const nav=row(block);btn(nav,'Retour',()=>{q--;drawBibleLibrary()}).disabled=q===0;
+ if(q<5)btn(nav,'Question suivante',()=>{q++;drawBibleLibrary()},'primary');
  else el(block,'small','Fin de la séance · fais le bilan avec tes propres mots.');
  const modes=[['Étudier avec ChatGPT','Explique brièvement le contexte historique, le genre et les personnages, puis pose la question choisie sans donner sa réponse.'],['Approfondir','Cherche deux passages qui éclairent précisément ce chapitre, dans deux autres livres bibliques. Explique le lien et ses limites. Si une prophétie est évoquée, distingue texte et interprétations.'],['Tester mes connaissances','Fais un quiz progressif de trois questions sur ce chapitre. Attends ma réponse avant chaque correction et cite le verset pertinent.']];
- choose(wrap,'Accompagnement',modes.map(([s],n)=>[n,s]),mode,v=>{mode=v;draw()});
+ choose(wrap,'Accompagnement',modes.map(([s],n)=>[n,s]),mode,v=>{mode=v;drawBibleLibrary()});
  const prompt=['Guide-moi en français simple dans une étude de '+label+'. Privilégie la Traduction du monde nouveau sur jw.org. Vérifie les références.','Repère pour le livre entier (ne force pas de lien avec le chapitre) : '+cross,'Question de départ : '+questions[q],'Piste facultative : '+authors[author]+'. Compare seulement si pertinent. Distingue le texte biblique, les interprétations et l’application. Ne fabrique aucune citation.',modes[mode][1],'Une question à la fois. Attends ma réponse.'].join('\n');
  el(wrap,'small','Le lien transmet cette consigne à ChatGPT dans l’adresse. Tu peux aussi la copier.');
  const show=el(wrap,'details');el(show,'summary','Voir ou copier la consigne');const field=el(show,'textarea');field.rows=6;field.readOnly=true;field.value=prompt;field.setAttribute('aria-label','Consigne');
  btn(show,'Copier',async e=>{const target=e.currentTarget;try{await navigator.clipboard.writeText(prompt);target.textContent='Copié'}catch{field.focus();field.select();target.textContent='Sélectionné · utilise Copier'}});
  link(row(wrap),modes[mode][0]+' ↗','https://chatgpt.com/?q='+encodeURIComponent(prompt));
  const actions=row(wrap);
- if(!cur)btn(actions,'Marquer comme étudié',()=>{data[id()]={start:day(),step:0};data.resume=[b,ch];save();draw()},'primary');
+ if(!cur)btn(actions,'Marquer comme étudié',()=>{data[id()]={start:day(),step:0};data.resume=[b,ch];save();drawBibleLibrary()},'primary');
  else{
- if(cur.due<=today)btn(actions,'Valider la révision J+'+delays[cur.r.step],()=>{cur.r.step++;cur.r.last=day();save();review=false;draw()},'primary');
+ if(cur.due<=today)btn(actions,'Valider la révision J+'+delays[cur.r.step],()=>{cur.r.step++;cur.r.last=day();save();review=false;drawBibleLibrary()},'primary');
  else el(actions,'small',cur.r.step===5?'Cinq révisions terminées':'Chapitre étudié · '+cur.r.step+'/5 révisions');
- btn(actions,'Annuler le suivi du chapitre',()=>{if(confirm('Retirer uniquement le suivi de '+label+' et ses révisions ?')){delete data[id()];save();draw()}});
+ btn(actions,'Annuler le suivi du chapitre',()=>{if(confirm('Retirer uniquement le suivi de '+label+' et ses révisions ?')){delete data[id()];save();drawBibleLibrary()}});
  }
  if(ch<+book[1]||b<65)btn(actions,'Chapitre suivant →',()=>{const n=ch<+book[1]?b:b+1,j=n===b?ch+1:1;data.resume=[n,j];save();jump(n,j)});
  }
@@ -762,7 +762,7 @@ Révélation|22|21:1-5|Isaïe 65:17-19|Une création nouvelle`.split('\n').map(x
  }
  hosts.forEach(h=>{const launch=btn(h,'Bibliothèque biblique · 66 livres',open,'sbopen');h.prepend(launch)});
  window.addEventListener('secondbrain:auth-change',()=>{box.close();wrap.replaceChildren();key=null;data={}});
- window.addEventListener('storage',e=>{if(e.key===key&&box.open){read();draw()}});
+ window.addEventListener('storage',e=>{if(e.key===key&&box.open){read();drawBibleLibrary()}});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',synBibleLibrary,{once:true});
 else synBibleLibrary();
