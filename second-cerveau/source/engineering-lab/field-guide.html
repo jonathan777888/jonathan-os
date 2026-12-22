@@ -1,5 +1,46 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Synapse · Instrumentation & automatisation</title><style>
 :root{font-family:system-ui,sans-serif;color:#332b24;background:#eee8dc;--panel:#fbf8f0;--line:#d8cdbb;--accent:#795331;--muted:#625548}*{box-sizing:border-box}body{margin:0}button,input,select,a{font:inherit}button,a.action{border:1px solid #cfc0aa;background:#f4eee3;color:#49382a;border-radius:12px;padding:12px 16px;cursor:pointer;text-decoration:none;display:inline-block}button:hover,a.action:hover,button:focus-visible{border-color:var(--accent);outline:2px solid #79533155}button.primary{background:var(--accent);color:#fffaf0;font-weight:750;border:0}button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.45;cursor:default}a{color:var(--accent)}header{max-width:1320px;margin:auto;padding:24px 32px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--accent)}.path{font-size:12px;color:var(--muted);margin-top:5px}main{max-width:1320px;margin:auto;padding:10px 32px 32px}.hero{border:1px solid var(--line);border-radius:24px;padding:30px;background:linear-gradient(125deg,#fbf8f0 35%,#e5d5bd 100%);display:flex;align-items:center;justify-content:space-between;gap:24px}h1{font-size:clamp(26px,4vw,44px);line-height:1.12;margin:10px 0}h2{margin:0 0 12px;font-size:24px}h3{margin:0 0 8px;font-size:18px}p{line-height:1.55;color:var(--muted);margin:8px 0}.progress{min-width:160px;border:1px solid #d1bfa4;background:#fffaf1;border-radius:16px;padding:16px}.progress strong{font-size:32px;color:var(--accent)}progress{width:100%;accent-color:var(--accent)}.notice{font-size:13px;border-left:3px solid #a8763e;padding:5px 12px;margin:18px 0;color:#73502c}.workspace{display:grid;grid-template-columns:330px 1fr;gap:20px}.library,.detail{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:20px;min-width:0}.library{align-self:start}.hint{font-size:13px}.search{width:100%;border:1px solid var(--line);border-radius:10px;background:#fffdf7;color:#332b24;padding:13px;margin:8px 0 10px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{font-size:12px;padding:8px 10px}.cards{display:grid;gap:7px;max-height:65vh;overflow:auto}.cards button{text-align:left;padding:12px;background:#f5efe4;width:100%}.cards button.active{border-color:var(--accent);background:#e8dbc6;box-shadow:inset 3px 0 #795331}.tag{display:inline-block;font-size:11px;color:var(--accent);letter-spacing:.07em;text-transform:uppercase}.cards small{display:block;margin-top:3px;color:var(--muted)}.detail{min-height:480px}.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}.flow span{background:#efe4d2;border:1px solid #ccb89d;border-radius:12px;color:#49382a;padding:12px;flex:1;min-width:85px;text-align:center;font-size:14px}.flow b{color:var(--accent)}.box{background:#f8f3e8;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}.formula{font-size:19px;font-weight:700;color:var(--accent);overflow-wrap:anywhere}.step{display:flex;gap:13px;margin:12px 0;line-height:1.5}.step i{font-style:normal;border:1px solid #b9a285;border-radius:50%;width:29px;height:29px;flex:0 0 29px;display:grid;place-items:center;color:var(--accent);font-weight:700}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.example{color:#44372b}.answer{color:#42613e}.vr{position:fixed;inset:0;background:#cbbca7;display:none;z-index:100;grid-template-columns:1fr 1fr;gap:2px}.vr.active{display:grid}.eye{overflow:auto;padding:clamp(10px,2vw,25px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:radial-gradient(ellipse,#f3ead9,#d9cbb6 85%);border:1px solid #bca98e}.eye h2{font-size:clamp(15px,2.4vw,30px);margin:4px 0 14px}.eye p{font-size:clamp(14px,2.4vw,30px);color:#3e3125;line-height:1.4;max-width:90%;margin:5px}.eye .tag{font-size:clamp(10px,1.4vw,15px)}.eye button{font-size:11px;padding:8px 10px}.eye .actions{justify-content:center;margin-top:16px}.meter{font-size:11px;color:var(--muted);margin:14px}#vrStatus{font-size:11px;color:var(--accent)}[hidden]{display:none!important}@media(max-width:800px){header,main{padding-left:14px;padding-right:14px}.hero{padding:20px;align-items:stretch;flex-direction:column}.progress{min-width:0}.workspace{grid-template-columns:1fr}.cards{max-height:280px}.library,.detail{padding:14px}.flow span{font-size:12px}}@media(orientation:portrait){.vr.active{grid-template-columns:1fr}.vr.active .eye:nth-child(2){display:none}}
+.vision-entry{border-color:#795331;background:#e5d5bd;color:#49382a;font-weight:750;margin-top:14px}
+#visionDialog{position:fixed;inset:0;z-index:200;background:#eee8dc;color:#332b24;overflow:auto;padding:14px;overscroll-behavior:contain}
+.vision-head{max-width:1100px;margin:0 auto 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vision-head h2{margin:0;font-size:24px}
+.vision-head p{font-size:12px;margin:4px 0}
+.vision-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;max-width:1100px;margin:auto}
+.vision-pane{min-width:0;background:#fbf8f0;border:1px solid #d8cdbb;border-radius:18px;padding:14px}
+.vision-camera{position:relative;aspect-ratio:4/3;background:#29251f;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.vision-camera video,.vision-camera img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.vision-camera span{font-size:14px;color:#fffaf0;padding:20px;text-align:center;z-index:1}
+.vision-reticle{position:absolute;inset:28%;border:1px dashed #fff8e9bb;border-radius:8px;pointer-events:none}
+.vision-controls{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.vision-controls button{padding:9px 12px;font-size:13px}
+.vision-label{font-size:11px;color:#795331;text-transform:uppercase;font-weight:700;letter-spacing:.07em}
+.vision-candidate{display:block;width:100%;text-align:left;margin:6px 0}
+.vision-candidate small{display:block;color:#625548}
+.vision-status{padding:10px;background:#efe4d2;border-radius:10px;color:#49382a;font-size:13px;line-height:1.45;min-height:38px}
+.vision-safety{font-size:12px;color:#73502c;border-left:3px solid #a8763e;padding-left:9px}
+.vision-question{display:flex;gap:6px;align-items:center}
+.vision-question input{margin:5px 0}
+.vision-grid .vision-second{display:none}
+#visionDialog.vision-stereo{background:#cbbca7;padding:5px;overflow:auto}
+.vision-stereo .vision-head{max-width:none;margin:0 4px 4px;gap:4px}
+.vision-stereo .vision-head h2{font-size:14px}
+.vision-stereo .vision-head p{display:none}
+.vision-stereo .vision-head button{padding:5px 9px;font-size:11px}
+.vision-stereo .vision-grid{grid-template-columns:1fr 1fr;gap:3px;max-width:none}
+.vision-stereo .vision-grid .vision-second{display:block}
+.vision-stereo .vision-grid .vision-side{display:none}
+.vision-stereo .vision-pane{padding:5px;border-radius:9px}
+.vision-stereo .vision-camera{aspect-ratio:16/9;border-radius:7px}
+.vision-stereo .vision-controls{justify-content:center;margin:5px 0;gap:3px}
+.vision-stereo .vision-controls button{font-size:11px;padding:5px 7px}
+.vision-stereo .vision-pane .vision-status{font-size:clamp(10px,1.8vw,15px);padding:5px;min-height:24px}
+.vision-stereo .vision-candidate{font-size:12px;padding:5px;margin:3px}
+.vision-stereo .vision-extra{display:none}
+.vision-stereo .vision-summary{font-size:clamp(11px,2vw,17px);line-height:1.3}
+.vision-stereo .vision-summary h3{font-size:clamp(13px,2.2vw,20px)}
+.vision-stereo .vision-summary p{margin:3px 0;line-height:1.3}
+@media(max-width:700px){.vision-grid{grid-template-columns:1fr}.vision-head h2{font-size:19px}}
+
 </style></head><body><header><div><div class="brand">SYNAPSE / FIELD LAB</div><div class="path">Software Engineering › Instrumentation & automatisation</div></div><a class="action" href="./index.html">← Retour à Synapse</a></header><main>
 <section class="hero"><div><span class="tag">Assistant de révision technique</span><h1>De la théorie à la pratique.</h1><p>Choisis une tâche professionnelle. Retrouve le principe, la formule, les étapes de raisonnement et un exemple avant une intervention.</p></div><div class="progress"><strong id="count">0/0</strong><p>Fiches révisées</p><progress id="progress" value="0" max="1"></progress><small class="hint">Sur cet appareil</small></div></section>
 <div class="notice">Formation et préparation uniquement. N'utilise pas le casque pendant une intervention réelle, près de machines, de circuits alimentés ou en déplacement. Suis les procédures de sécurité, la documentation du matériel et l'encadrement de ton employeur.</div>
@@ -52,4 +93,102 @@ function voice(){if(recognition){stopVoice();paintVR();return;}const Rec=window.
 $("#vr").onclick=e=>{const v=e.target.closest("[data-v]")?.dataset.v;if(v==="prev")move(-1);if(v==="next")move(1);if(v==="read")speak(slides()[vrStep].join(". "));if(v==="exit")exitVR();if(v==="voice")voice();if(v==="auto"){if(auto)stopAuto();else auto=setInterval(()=>{if(vrStep===slides().length-1){stopAuto();paintVR();return;}move(1)},18000);paintVR()}};
 document.addEventListener("keydown",e=>{if(!vrOpen)return;if(e.key==="Escape")exitVR();if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();move(e.key==="ArrowRight"?1:-1)}});
 stat();list();detail();
+// Local image inference: images never leave the device. Model and runtime downloaded on explicit request.
+(()=>{
+const modelName="Xenova/clip-vit-base-patch32";
+const topics=[
+["an industrial electric induction motor",14],
+["a DC electric motor with brushes",15],
+["a stepper motor or servo motor",16],
+["a rotary encoder or Hall effect position sensor",10],
+["a temperature probe thermocouple",2],
+["a platinum RTD temperature sensor probe",1],
+["a small bead thermistor temperature sensor",0],
+["a pressure transmitter or pressure gauge",7],
+["a strain gauge or load cell weighing sensor",8],
+["an industrial liquid flow meter",9],
+["an ultrasonic distance sensor or industrial radar sensor",12],
+["an accelerometer or gyroscope sensor module",11],
+["a capacitive proximity or liquid level sensor",13],
+["an electronic circuit board with analog components and op amps",5],
+["a microcontroller development board or PSoC",4],
+["an industrial PLC control cabinet or controller",17],
+["an oscilloscope or digital multimeter",21],
+["an unrelated object, person, room or empty scene",-1]
+];
+const labels=topics.map(t=>t[0]);
+let stream=null,model=null,loading=null,captured=null,starting=false,busy=false,active=false,stereo=false,found=[],choice=-1,voiceRec=null,autoSpeak=false,serial=0,openedBy=null,sourceName="";
+const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
+const button=(label,fn,cls="")=>{const b=el("button",cls,label);b.type="button";b.onclick=fn;return b};
+const d=el("section");d.id="visionDialog";d.hidden=true;d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-label","Lab ECE Vision");document.body.append(d);
+const head=el("div","vision-head"),headText=el("div");headText.append(el("h2","","Lab ECE Vision"),el("p","","Reconnaissance locale d’équipements · premier chargement volumineux, Wi-Fi recommandé"));head.append(headText);
+const headActions=el("div","vision-controls");const stereoBtn=button("Mode casque",()=>setStereo(!stereo));headActions.append(stereoBtn,button("Quitter",close));head.append(headActions);d.append(head);
+const grid=el("div","vision-grid");d.append(grid);
+const panes=[];
+function createPane(second){
+ const box=el("section","vision-pane"+(second?" vision-second":""));
+ const camera=el("div","vision-camera"),video=el("video"),img=el("img"),placeholder=el("span","","Caméra arrêtée");
+ video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute("playsinline","");img.hidden=true;img.alt="Image à analyser";camera.append(video,img,placeholder,el("div","vision-reticle"));box.append(camera);
+ const controls=el("div","vision-controls");
+ const cam=button("Caméra",startCamera),analyse=button("Analyser",analyseFrame,"primary"),read=button("Lire",readAdvice),mic=button("Micro",toggleVoice),auto=button("Audio : non",()=>{autoSpeak=!autoSpeak;refreshControls()}),stop=button("Arrêter",stopCamera);
+ controls.append(cam,analyse,read,mic,auto,stop);box.append(controls);
+ const status=el("div","vision-status","Active la caméra ou charge une photo.");status.setAttribute("role","status");box.append(status);
+ const candidates=el("div","vision-candidates"),summary=el("div","vision-summary");box.append(candidates,summary);
+ const p={box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
+}
+const first=createPane(false);const second=createPane(true);
+const side=el("section","vision-pane vision-side");grid.append(side);
+side.append(el("h3","","Préparer une observation"),el("p","","Observe uniquement un équipement autorisé, immobile et hors intervention. La caméra ne mesure ni tension, ni pression, ni température, ni état de sécurité."));
+const upload=el("input","search");upload.type="file";upload.accept="image/*";upload.setAttribute("aria-label","Choisir une photo d’équipement");
+upload.onchange=async()=>{const f=upload.files?.[0];if(!f||busy)return;try{if(!f.type.startsWith("image/"))throw Error("Choisis une image.");const url=URL.createObjectURL(f);try{const img=new Image();img.src=url;await img.decode();setCapture(canvasImage(img,img.naturalWidth,img.naturalHeight),"Photo choisie");setStatus("Photo prête. Appuie sur Analyser.");}finally{URL.revokeObjectURL(url)}}catch(e){setStatus("Photo non lisible : "+e.message)}finally{upload.value=""}};
+side.append(upload);
+const manualLabel=el("label","vision-label","Recherche manuelle (sans reconnaissance)");const question=el("input","search");question.type="search";question.placeholder="Ex. moteur, thermistance, pression";question.setAttribute("aria-label","Question ou nom de l'équipement");const form=el("form","vision-question");form.append(question,button("Chercher",()=>manual(question.value)));form.onsubmit=e=>{e.preventDefault();manual(question.value)};side.append(manualLabel,form);
+const manualSelect=el("select","search");manualSelect.setAttribute("aria-label","Choisir directement une fiche");const opt=el("option","","Choisir une fiche");opt.value="";manualSelect.append(opt);data.forEach((row,i)=>{const o=el("option","",row[1]);o.value=String(i);manualSelect.append(o)});manualSelect.onchange=()=>{if(manualSelect.value!==""){found=[];selectTopic(Number(manualSelect.value),"Fiche choisie manuellement")}};side.append(manualSelect);
+side.append(el("p","vision-safety","Les suggestions sont des rappels pédagogiques, pas des instructions de dépannage ni une identification certaine. Confirme l’équipement via sa documentation. Ne porte jamais le casque en déplacement ou près d’une machine en marche."));
+side.append(el("p","hint","Modèle CLIP : téléchargement initial important (plus de 100 Mo selon les fichiers), calcul sur ton appareil. Aucune clé API. Le microphone facultatif utilise la reconnaissance de ton navigateur et peut transmettre l’audio à son fournisseur."));
+const entry=button("◉ Lab ECE Vision · Caméra",open,"vision-entry");document.querySelector(".hero > div").append(entry);
+function setStatus(s){for(const p of panes)p.status.textContent=s}
+function refreshControls(){for(const p of panes){p.cam.disabled=!!stream||busy||starting;p.stop.disabled=!stream;p.analyse.disabled=busy||(!captured&&!stream);p.read.disabled=choice<0;p.mic.textContent=voiceRec?"Micro actif":"Micro";p.auto.textContent=autoSpeak?"Audio : oui":"Audio : non";p.placeholder.hidden=!!stream||!!captured;p.video.style.visibility=captured?"hidden":"visible";p.img.hidden=!captured;if(captured)p.img.src=captured;else p.img.removeAttribute("src")}upload.disabled=busy;question.disabled=busy;manualSelect.disabled=busy;}
+function open(){if(active)return;openedBy=document.activeElement;active=true;d.hidden=false;document.querySelector("main").inert=true;document.querySelector("header").inert=true;refreshControls();headActions.querySelector("button").focus()}
+function close(){active=false;serial++;busy=false;stopCamera();stopVoice();window.speechSynthesis?.cancel();captured=null;choice=-1;found=[];sourceName="";setStereo(false);d.hidden=true;document.querySelector("main").inert=false;document.querySelector("header").inert=false;render();openedBy?.focus()}
+function setStereo(v){stereo=v;d.classList.toggle("vision-stereo",v);stereoBtn.textContent=v?"Mode écran":"Mode casque";if(v){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});setStatus("Tourne le téléphone à l’horizontale. Reste assis ; commandes vocales possibles.");}else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
+async function startCamera(){
+ if(!active||stream||busy||starting)return;
+ captured=null;refreshControls();setStatus("Autorise la caméra arrière dans ton navigateur.");
+ if(!navigator.mediaDevices?.getUserMedia){setStatus("Caméra indisponible : utilise HTTPS ou la sélection d’une photo.");return}
+ const ticket=serial;starting=true;refreshControls();
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:720}}});if(!active||ticket!==serial){s.getTracks().forEach(t=>t.stop());return}stream=s;for(const p of panes){p.video.srcObject=s;p.video.play().catch(()=>{})}setStatus("Caméra active. Cadre un équipement puis dis « analyser » ou appuie sur Analyser.");refreshControls()}catch(e){if(active)setStatus("Accès caméra impossible. Autorise la caméra ou choisis une photo.")}finally{starting=false;refreshControls()}
+}
+function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;for(const p of panes)p.video.srcObject=null;refreshControls();if(active)setStatus("Caméra arrêtée. Une photo peut toujours être analysée.")}
+function canvasImage(src,w,h){if(!w||!h)throw Error("Image non prête.");const c=document.createElement("canvas"),scale=Math.min(1,512/Math.max(w,h));c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.86)}
+function setCapture(img,name){captured=img;sourceName=name;choice=-1;found=[];render()}
+function live(){if(busy)return;captured=null;found=[];choice=-1;render();setStatus(stream?"Caméra active. Cadre puis analyse.":"Caméra arrêtée.")}
+first.camera.onclick=()=>{if(captured&&stream)live()};second.camera.onclick=first.camera.onclick;
+async function getModel(){
+ if(model)return model;if(loading)return loading;
+ loading=(async()=>{const {pipeline,env,RawImage}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");env.allowLocalModels=false;env.backends.onnx.wasm.numThreads=1;
+ const pipe=await pipeline("zero-shot-image-classification",modelName,{device:"wasm",dtype:"q8",progress_callback:p=>{if(active&&p.status==="progress"&&Number.isFinite(p.progress))setStatus("Chargement du modèle local : "+Math.round(p.progress)+" % du fichier en cours.");}});return {pipe,RawImage}})();
+ try{model=await loading;return model}finally{loading=null}
+}
+async function analyseFrame(){
+ if(!active||busy)return;
+ try{if(stream&&!captured)setCapture(canvasImage(first.video,first.video.videoWidth,first.video.videoHeight),"Capture caméra");if(!captured){setStatus("Active la caméra ou sélectionne une photo.");return}}
+ catch{setStatus("La caméra n’est pas encore prête. Réessaie.");return}
+ busy=true;found=[];choice=-1;render();const ticket=++serial;const image=captured;
+ try{setStatus(model?"Analyse locale en cours…":"Premier chargement : modèle IA, téléchargement volumineux. Patiente sur Wi-Fi.");
+ const m=await getModel();if(ticket!==serial||!active)return;setStatus("Analyse de l’image sur ton téléphone…");const raw=await m.RawImage.fromURL(image);const results=await m.pipe(raw,labels,{hypothesis_template:"a photograph of {}"});if(ticket!==serial||!active)return;
+ found=results.slice(0,3).map(r=>({i:topics.find(t=>t[0]===r.label)?.[1]??-1,score:r.score}));choice=-1;render();setStatus(found[0]?.i===-1?"Objet non reconnu : sélectionne une fiche manuellement.":"Hypothèses visuelles : confirme le type d’équipement avant d’ouvrir les conseils.");if(autoSpeak)speak("Analyse terminée. "+(found[0]?.i>=0?"Hypothèse principale : "+data[found[0].i][1]+". Dis premier pour confirmer, ou deuxième, ou troisième.":"Je ne reconnais pas cet objet."));
+ }catch(e){if(active&&ticket===serial)setStatus("Analyse IA indisponible sur cet appareil. Vérifie Internet, la mémoire ou utilise la recherche manuelle. Aucune identification n’a été faite.");console.warn("Lab ECE local model:",e)}
+ finally{if(ticket===serial){busy=false;refreshControls()}}
+}
+function manual(q){if(busy)return;const t=q.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!t)return;const words=t.split(/\W+/).filter(w=>w.length>2&&!["quoi","quel","quelle","comment","est","une","les","pour","avec","des","dans"].includes(w));const score=row=>words.reduce((n,w)=>n+(row.slice(0,3).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(w)?3:0)+(row.slice(4,6).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(w)?1:0),0);found=data.map((row,i)=>({i,score:score(row)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);choice=-1;sourceName="Recherche manuelle";render();setStatus(found.length?"Fiches proposées par recherche de mots-clés, pas par analyse d’image.":"Aucune fiche correspondante. Essaie le nom de l’équipement.")}
+function selectTopic(i,from="Hypothèse confirmée par toi"){if(i<0){choice=-1;render();setStatus("Objet non reconnu : choisis une fiche manuellement.");return}choice=i;render();setStatus(from+" · rappel pédagogique uniquement.");if(autoSpeak)readAdvice()}
+function render(){for(const p of panes){p.candidates.replaceChildren();p.summary.replaceChildren();if(found.length){found.forEach((r,i)=>{const name=r.i<0?"Objet non identifié":data[r.i][1];const b=button((i+1)+". "+name,()=>selectTopic(r.i),"vision-candidate");if(sourceName!=="Recherche manuelle")b.append(el("small","","Hypothèse "+(i+1)+" — à confirmer"));p.candidates.append(b)})}if(choice>=0){const row=data[choice];p.summary.append(el("div","vision-label","Rappel lié à la fiche"),el("h3","",row[1]),el("p","",row[5]),el("div","formula",row[4]),el("p","vision-safety","Avant tout travail : identifier le modèle, consulter la documentation officielle et les procédures de sécurité de l’employeur. Ne pas intervenir avec le casque."));const actions=el("div","vision-controls");actions.append(button("Fiche complète",()=>{const i=choice;close();selected=i;cat="Tout";$("#search").value="";revealed=false;list();detail();$("#detail").scrollIntoView({behavior:"smooth"})}),button("Relire",readAdvice));if(captured&&stream)actions.append(button("Nouvelle vue",live));p.summary.append(actions)}else if(captured&&stream){p.summary.append(button("Revenir au direct",live))}}refreshControls()}
+function readAdvice(){if(choice<0){setStatus("Confirme d’abord une fiche.");return}const r=data[choice];speak(r[1]+". "+r[5]+". "+r[4]+". Vérifie le modèle et la documentation de l’équipement. Retire le casque avant toute intervention.")}
+function stopVoice(){if(voiceRec){const r=voiceRec;voiceRec=null;try{r.stop()}catch{}}refreshControls()}
+function toggleVoice(){if(voiceRec){stopVoice();return}const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){setStatus("Micro vocal indisponible. Utilise les boutons.");return}const r=new Rec();r.lang="fr-CA";r.continuous=true;r.interimResults=false;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!active)return;const t=e.results[i][0].transcript.toLowerCase();if(t.includes("quitter"))close();else if(t.includes("nouvelle vue")||t.includes("direct"))live();else if(t.includes("analyser")||t.includes("analyse"))analyseFrame();else if(t.includes("premier")&&found[0])selectTopic(found[0].i);else if(t.includes("deuxième")&&found[1])selectTopic(found[1].i);else if(t.includes("troisième")&&found[2])selectTopic(found[2].i);else if(t.includes("lire"))readAdvice();else manual(t)}};r.onend=()=>{if(voiceRec===r){voiceRec=null;refreshControls()}};r.onerror=()=>{if(voiceRec===r){voiceRec=null;refreshControls();setStatus("Reconnaissance vocale interrompue.")}};try{r.start();voiceRec=r;setStatus("Voix : analyser, premier, deuxième, troisième, lire, direct, quitter.");refreshControls()}catch{setStatus("Impossible d’activer le micro.")}}
+document.addEventListener("keydown",e=>{if(active&&e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&active){stopCamera();stopVoice()}});window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
+render();
+})();
+
 </script></body></html>
