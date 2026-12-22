@@ -28,6 +28,8 @@ const minimalSrc=path.join(__dirname,'synapse-minimal.js');
 const liveMap=labSource('voice-navigation.js')+'\n'+labSource('mission-core.js')+'\n'+labSource('travel.js')+'\n'+labSource('vr-rewards.js')+'\n'+once(labSource('native-map.js'),'/* NATIVE_STYLE */',JSON.stringify(labSource('native-map.css')));
 new vm.Script(liveMap);
 const minimal=fs.readFileSync(minimalSrc,'utf8');new vm.Script(minimal);
+const fieldBridge=labSource('field-guide-bridge.js');new vm.Script(fieldBridge);
+const fieldHTML=labSource('field-guide.html');for(const [,body] of fieldHTML.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
 assert.ok(minimal.includes('group.append(element)')&&minimal.includes('menu.hidden=true'));
 const graph={nodes:[{id:'centre',center:true},{id:'a',sourceId:'a'},{id:'b',sourceId:'b'},{id:'c',sourceId:'c'}],edges:[{id:'ca',a:'centre',b:'a'},{id:'ab',a:'a',b:'b'},{id:'cc',a:'centre',b:'c'}]};
 assert.deepEqual(ar.filterGraph(graph,new Set(['a'])).nodes.map(n=>n.id),['centre','c']);
@@ -60,6 +62,7 @@ assert.throws(()=>kz.journal(undefined));
 function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a);return s.replace(a,()=>b)}
 const bridge="window.SynapseKaizenAcademy={desk:()=>{const d=ProjectCore.summary();return {...d,...analystReward(d)}},progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
+ fs.writeFileSync(path.join(base,'field-guide.html'),fieldHTML);
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
  // The distributed map links back to the workspace. The editable project stays byte-for-byte original.
  const map=once(vrSource,'<div class="toolbar">','<div class="toolbar"><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html?v=28#carte">Ma carte VR</a><a class="file" style="text-decoration:none;color:#77efce" href="./mes-projets.html#casque">Bureau VR</a>');
@@ -84,7 +87,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s,'function draw(){',bridge+'function draw(){');
  s=once(s,'academyRenderScore(n,note);','academyRenderScore(n,note);if(!n.center)window.SynapseKaizen?.bubble(panel,n);');
  s=once(s,"  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));","  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));window.SynapseArchive.button(switcher,n);");
- s=once(s,'function install(){',liveMap+'\n'+minimal+'\nfunction install(){');
+ s=once(s,'function install(){',liveMap+'\n'+minimal+'\n'+fieldBridge+'\nfunction install(){');
  s=once(s,"function musicActive(){return page?.classList.contains('active')&&(!document.hidden||backgroundAudioEnabled)?attentionNode(edges.get(xp.edge),xp.t,nodes):null}","function musicActive(){return synStudioAudio()}");
  s=once(s,'function musicUI(){','function musicUI(){\n synStudioPlayback();');
  // Retain native positions, editing, audio and progress in both eye views.
@@ -102,9 +105,12 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s,'function synMinimalBubble(n,mode){',"function analystReward(collection){\n const card={name:'Architecte de la coopération entrepreneuriale',xp:500,title:'Software Engineer · Business Analyst',date:'21/12/2026',ref:'Ecclésiaste 4:9',quote:'Deux valent mieux qu’un, parce qu’ils ont une bonne récompense pour leur dur travail.'};\n const cloud=window.SecondBrainCloudV52;\n if(cloud?.hasOtherAccountData?.()||cloud?.isRestorePending?.())return collection;\n const labels=(graph?.nodes||[]).filter(n=>!n.center).map(n=>String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,''));\n if(!labels.some(x=>/^software/.test(x))||!labels.some(x=>/bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(x)))return collection;\n if(collection.cards.some(c=>c.name===card.name))return collection;\n return {cards:[card,...collection.cards],total:collection.total+card.xp};\n}\nfunction showAnalystReward(n,mode){\n if(mode||n.center||!/^software|bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,'')))return;\n const c=analystReward({cards:[],total:0}).cards[0];\n if(!c||panel.querySelector('[data-ba-award]'))return;\n const box=document.createElement('section');\n box.dataset.baAward='cooperation-20261221';\n box.style.cssText='background:#143732;color:#fff;padding:14px;border-radius:14px;margin:10px 0;overflow-wrap:anywhere;text-align:left';\n for(const [tag,text] of [['strong','Business Analyst · +'+c.xp+' XP'],['p','🏆 '+c.name],['small',c.ref+' · '+c.date],['p','« '+c.quote+' »']]){\n const child=document.createElement(tag);child.textContent=text;box.append(child);\n }\n panel.querySelector('h3')?.after(box);\n}\nfunction synMinimalBubble(n,mode){");
  s=once(s,'return {cards:[...local.cards,...cloud.cards],total:local.total+cloud.total};','return analystReward({cards:[...local.cards,...cloud.cards],total:local.total+cloud.total});');
  s=once(s,' panel.hidden=false;draw();panel.scrollTop=0;',' synMinimalBubble(n,showMissions);showAnalystReward(n,showMissions);panel.hidden=false;draw();panel.scrollTop=0;');
+ s=once(s,'function inspect(n,showMissions=false){','function inspect(n,showMissions=false){\n if(n?.id===fieldGuideId){fieldGuideInspect(n);return;}');
+ s=once(s,'synMinimalBubble(n,showMissions);showAnalystReward(n,showMissions);','synMinimalBubble(n,showMissions);if(!showMissions&&fieldGuideParent(n))panel.querySelector(\'h3\')?.after(fieldGuideLink(panel));showAnalystReward(n,showMissions);');
+ s=once(s,'function finishBubbleDrag(d,cancelled){','function finishBubbleDrag(d,cancelled){\n if(d.nodeId===fieldGuideId){const n=nodes.get(d.nodeId);if(n){n.x=d.ox;n.y=d.oy;draw()}return;}');
  const archiveBridge="window.SynapseArchiveBridge={refresh:()=>{if(!page?.classList.contains('active'))return;chosen=null;panel.hidden=true;refresh()},history:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive.history(panel,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()},choose:()=>{if(!panel)return;chosen=null;panel.replaceChildren();window.SynapseArchive.choose(panel,graph.nodes,()=>{panel.hidden=true;draw()});panel.hidden=false;panel.scrollTop=0;draw()}};\n";
  s=once(s,'function draw(){',archiveBridge+'function draw(){');
- s=once(s,' graph=convert(r);nodes=new Map',' const fullGraph=convert(r);graph=window.SynapseArchive?.filter(fullGraph)||fullGraph;nodes=new Map');
+ s=once(s,' graph=convert(r);nodes=new Map',' const fullGraph=convert(r);graph=fieldGuideGraph(window.SynapseArchive?.filter(fullGraph)||fullGraph);nodes=new Map');
  s=once(s,"if(!edges.has(xp.edge)){xp.edge=graph.edges[0]?.id||null;xp.t=.7;xp.atCenter=false;xp.away=true;xp.furthest=0}","if(!edges.has(xp.edge)){const wasArchived=fullGraph.edges.some(e=>e.id===xp.edge);xp.edge=graph.edges[0]?.id||null;xp.t=wasArchived?0:.7;xp.atCenter=wasArchived;xp.away=!wasArchived;xp.furthest=0}");
  s=once(s,'<button data-do="home">◎ Centre</button>','<button data-do="home">◎ Centre</button><button type="button" data-do="archive-choose">📦 Archiver une bulle</button><button type="button" data-do="archive-history">Historique</button>');
  s=once(s,"if(d==='missions')openMissions();","if(d==='archive-choose')window.SynapseArchiveBridge.choose();if(d==='archive-history')window.SynapseArchiveBridge.history();if(d==='missions')openMissions();");
@@ -148,6 +154,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  const academy=path.join(base,'synapse-engineer-academy.html');let h=fs.readFileSync(academy,'utf8');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./mes-projets.html" style="padding:10px 13px;border:1px solid #407d74;border-radius:10px;color:#9ceacb;font-weight:700">Mes projets</a>');
+ h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./field-guide.html" style="padding:10px 13px;color:#9ceacb;font-weight:700">Lab ECE · Guide terrain</a>');
  fs.writeFileSync(academy,h);
  console.log('Kaizen dashboard and bubble connections checked: '+base);
 }
