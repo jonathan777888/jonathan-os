@@ -117,3 +117,34 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
 }
 
 @supports (overflow:clip){.dContent,.dPreview,.dCode,.dSearch{overflow:clip}}
+
+/* Synapse GRM : rapprochement de 24 pixels CSS par œil. */
+@media (orientation:landscape){
+#desk{--trim:24px}
+#desk #eyeL{--delta:var(--trim)}
+#desk #eyeR{--delta:calc(-1 * var(--trim))}
+#desk .deskEye{flex:0 0 calc(50% - 2 * var(--trim,0px));margin-inline:calc(var(--trim,0px) + var(--delta,0px)) calc(var(--trim,0px) - var(--delta,0px))}
+
+#desk,#desk .deskEye{background:#000}
+#desk::after,#desk .deskEye::before,#desk .deskEye::after{display:none}
+#desk .deskEye{container-type:size}
+#desk .dShell{
+ --d:min(calc(50vw - 2 * var(--trim)),98vh);
+ width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;
+ padding:calc(.151 * var(--d)) calc(.119 * var(--d)) calc(.125 * var(--d));
+ border:0;background:radial-gradient(circle closest-side,#10283c 0%,#0b1c30 70%,#0d2636 86%,#06101c 94%,#000 100%);
+ box-shadow:none;--unit:calc(.021 * var(--d));--dg:calc(.011 * var(--d));--key:calc(.078 * var(--d));
+ font-size:clamp(10px,calc(.035 * var(--d)),22px)
+}
+@supports (width:1cqmin){#desk .dShell{--d:99cqmin}}
+#desk .dTop,#desk .dBar{margin-inline:7%;justify-content:center}
+#desk .dTop button{padding-inline:.32em}
+#desk .dStatus{margin-inline:15%;font-size:.90em}
+#desk .dShell:has(.dListTop) .dListTop{justify-content:center}
+#desk .dShell:has(.dListTop) .dItem{border-radius:1.3em;padding-inline:.85em}
+#desk .dShell:has(.dListTop) .dInfo b{font-size:1.1em}
+#desk .dShell .dKeys button{min-height:calc(.053 * var(--d))}
+#desk .dShell .dBar button{min-width:0;white-space:normal}
+#desk .dTop .dName{min-width:0}
+#desk .dShell .dContent{border-radius:calc(.03 * var(--d))}
+}
