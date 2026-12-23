@@ -329,7 +329,7 @@ function synOpenStudio(n,id,map=false){
   };
   box.addEventListener('cancel',ev=>{ev.preventDefault();back()});
   synStudio={box,frame,caption,scope,audio};
-  frame.src='./mes-projets.html?v=32-vision';
+  frame.src='./mes-projets.html?v=33-clarte';
  }
  const {box,frame,caption,audio}=synStudio;
  synStudyLink=null;synStudioNode=n?.id||musicActive()?.id||null;

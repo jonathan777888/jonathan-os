@@ -96,7 +96,7 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
 #desk .dKeys .dWide{flex:2.65;font:inherit;font-size:.95em}
 #desk .dBar button{min-height:calc(1.08 * var(--key))}
 .dPreview{overflow:hidden;position:relative;flex:1;border-radius:8px;background:white;min-height:0}
-.dPreview iframe{display:block;position:absolute;inset:0;width:160%;height:160%;border:0;transform-origin:top left;transform:scale(.625);pointer-events:none;color-scheme:light}
+.dPreview iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;color-scheme:light}
 .dReticle{position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-50%);width:calc(.84 * var(--key));aspect-ratio:1;border-radius:50%;background:conic-gradient(#fff3ac var(--progress,0deg),#06142e99 0);border:1px solid #dcf5ff;box-shadow:0 0 10px #0007}
 .dReticle::after{content:"";position:absolute;inset:34%;background:white;box-shadow:0 0 3px #000;border-radius:50%}
 #rotateDesk{display:none}
@@ -136,23 +136,59 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
 #desk .dShell{
  --d:min(calc(50vw - 2 * var(--trim)),98vh);
  width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;
- padding:calc(.151 * var(--d)) calc(.119 * var(--d)) calc(.125 * var(--d));
- border:0;background:radial-gradient(circle closest-side,#10283c 0%,#0b1c30 70%,#0d2636 86%,#06101c 94%,#000 100%);
+ border:0;
  box-shadow:none;--unit:calc(.021 * var(--d));--dg:calc(.011 * var(--d));--key:calc(.078 * var(--d));
  font-size:clamp(10px,calc(.035 * var(--d)),22px)
 }
 @supports (width:1cqmin){#desk .dShell{--d:99cqmin}}
-#desk .dTop,#desk .dBar{margin-inline:7%;justify-content:center}
-#desk .dTop button{padding-inline:.32em}
-#desk .dStatus{margin-inline:15%;font-size:.90em}
+#desk .dTop,#desk .dBar{margin-inline:8.5%;gap:calc(.013 * var(--d));justify-content:center}
+#desk .dTop button{padding-inline:.31em}
 #desk .dShell:has(.dListTop) .dListTop{justify-content:center}
-#desk .dShell:has(.dListTop) .dItem{border-radius:1.3em;padding-inline:.85em}
-#desk .dShell:has(.dListTop) .dInfo b{font-size:1.1em}
-#desk .dShell .dKeys button{min-height:calc(.053 * var(--d))}
+#desk .dShell .dKeys button{min-height:calc(.05 * var(--d));padding-block:1px}
+#desk .dShell .dKeys{gap:calc(.008 * var(--d))}
+#desk .dShell:is([data-view="keys"],[data-view="find"]) .dTools button{min-height:calc(.067 * var(--d))}
 #desk .dShell .dBar button{min-width:0;white-space:normal}
 #desk .dTop .dName{min-width:0}
 #desk .dShell .dContent{border-radius:calc(.03 * var(--d))}
-#desk .dTop .dAlign{color:#a5f8df;background:#113637;border-color:#276159;min-width:0;flex:1}
+#desk .dTop .dAlign{min-width:0;flex:1}
+/* Only the content changes in reading view. Preserve the calibrated
+   centers, optical target and reticle coordinate system. */
+#desk .dShell:not(.dOptics){
+ --type:clamp(11px,calc(.041 * var(--d)),25px);
+ --key:calc(.083 * var(--d));
+ padding:calc(.139 * var(--d)) calc(.092 * var(--d)) calc(.114 * var(--d));
+ background:radial-gradient(circle closest-side,#091828 0%,#081625 70%,#0b1e30 85%,#06101a 94%,#000 100%);
+ color:#f8fbff;
+}
+#desk .dShell:not(.dOptics) .dStatus{font-size:clamp(10px,calc(.036 * var(--d)),22px);font-weight:550;color:#d0e4f3;margin-inline:12%}
+#desk .dShell:is([data-view="projects"],[data-view="files"],[data-view="map"]){font-size:var(--type)}
+#desk .dShell:not(.dOptics) button:not(.dFocus):not(.dAccent):not(.dAlign):not(.dMint):not(.dVoice):not(.mNode){
+ background:#172f4a;color:#f3f8ff;border-color:#597797
+}
+#desk .dShell:not(.dOptics) .dAccent:not(.dFocus),#desk .dTop .dAlign:not(.dFocus){background:#0f333a;color:#a5ffe5;border-color:#468780}
+#desk .dShell:not(.dOptics) .dTop button:is(.dClose,.dCenter){padding:0;min-width:calc(1.16 * var(--key))}
+#desk .dShell[data-view="projects"] .dBar button:last-child{flex:1.8}
+#desk .dShell[data-view="preview"] .dBar button:last-child{flex:1.24;padding-inline:1px}
+#desk .dShell .dListTop strong{font-size:1.15em;text-align:center}
+#desk .dShell .dItem{border-radius:1.3em;gap:.55em;max-height:calc(.217 * var(--d));padding-inline:.66em}
+#desk .dShell:has(.dListTop) .dInfo b{font-size:1.15em;font-weight:720;line-height:1.25}
+#desk .dShell .dInfo small{color:inherit;opacity:1;font-size:.97em;line-height:1.2}
+#desk .dShell .dEntries:has(.dItem:nth-child(3)) .dInfo{grid-template-columns:minmax(0,1.5fr) auto;gap:.3em;align-items:center}
+#desk .dShell .dEntries:has(.dItem:nth-child(3)) .dInfo b{font-size:1em}
+#desk .dShell .dEntries:has(.dItem:nth-child(3)) .dInfo small{max-width:6em;font-size:.9em}
+#desk .dShell[data-view="map"] .mToolbar button.dWide{flex:1.35}
+#desk .dShell[data-view="map"] .mToolbar button[aria-label^=Zoom]{flex:.56}
+#desk .dShell[data-view="map"] .mToolbar button{padding-inline:0;font-size:.95em}
+#desk .dShell[data-view="map"] .dBar button{padding-inline:1px;font-size:.96em}
+#desk .dShell .dCode{background:#050d19;font-size:var(--type);line-height:1.34;font-weight:550}
+#desk .dLine{height:1.34em;flex:none;gap:.4em}
+#desk .dLine code{color:#f4f8ff}
+#desk .dLine .dNum{width:3.1em;color:#b4cbe5}
+#desk .dLine.dActive code,#desk .dLine.dActive .dNum{color:#a8ffe4}
+#desk .dShell:is([data-view="keys"],[data-view="find"]) .dKeys button{font-size:calc(.039 * var(--d))}
+#desk .dShell:is([data-view="keys"],[data-view="code"],[data-view="find"],[data-view="preview"]) .dBar{gap:var(--dg);margin-inline:7%}
+#desk .dShell .dBar .dVoice:before{flex-shrink:0}
+#desk .dShell:not([data-view="projects"]) .dBar .dVoice:before{display:none}
 #desk .dShell.dOptics{background:radial-gradient(circle closest-side,#0c2232 0%,#071423 78%,#000 100%);padding:0;display:block}
 .dOptics .dCross{position:absolute;left:50%;top:50%;width:23%;height:23%;transform:translate(-50%,-50%);border:2px solid #75f4d3;border-radius:50%;
  background:linear-gradient(white,white) center/2px 66% no-repeat,linear-gradient(white,white) center/66% 2px no-repeat}

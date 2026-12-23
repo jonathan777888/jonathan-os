@@ -90,6 +90,11 @@ function synVrInstall(){
   // Chrome does not inherit outer CSS selectors into the <use> tree.
   // Apply shared attributes before painting the second lens.
   for(const t of $$('[data-node]>text:not([data-skill-count]):not([data-academy-rank]),[data-marble]',layer))t.setAttribute('display','none');
+  for(const line of $$('g > path[stroke-linecap="round"]',layer)){
+   line.setAttribute('vector-effect','non-scaling-stroke');
+   line.setAttribute('stroke-width','1.45');
+   if(line.getAttribute('opacity')==='.3')line.setAttribute('opacity','.68');
+  }
   for(const group of $$('[data-node]',layer)){
    const node=graph.nodes[+group.dataset.node];
    if(!node||group.hasAttribute('data-sv-painted'))continue;
@@ -116,20 +121,56 @@ function synVrInstall(){
    labels=graph.nodes.map(n=>({node:n,els:stages.map(s=>synMinimalEl('span',n===role?'🏆 '+n.label:n.label,s,'sv-tag'))}));
   }
   const W=svg.clientWidth,H=svg.clientHeight;
+  // Lay out a single set of labels, then use it for both eyes. Preserve the
+  // active node, the origin and the grip even on a very small phone display.
   const zoomed=camera.z>.8||labels.length<26;
-  const tagHeight=Math.max(16,Math.min(27,W*.044));
-  const gripRadius=pellets[0].offsetWidth*.39;
-  for(const {node:n,els} of labels){
-   const a=point(n),focus=active===n;
-   const off=a.x<0||a.y<0||a.x>W||a.y>H||(!focus&&!n.center&&!zoomed&&n!==role);
-   const gap=focus?gripRadius+4:Math.min(24,Math.max(8,(n.center?42:26)*camera.z+2));
-   const covered=p&&!focus&&p.y>=a.y&&Math.abs(a.x-p.x)<gripRadius+W*.06&&p.y-a.y<gap+tagHeight+gripRadius;
-   const above=(a.y+gap+tagHeight>H||covered)&&a.y>gap+tagHeight;
-   const top=Math.max(0,Math.min(H-tagHeight,above?a.y-gap-tagHeight:a.y+gap));
-   for(const el of els){
-    el.hidden=off;if(off)continue;
+  const sizeKey=W+'-'+innerWidth;
+  const pending=[],reserved=[];
+  const box=(x,y,r)=>({x:x-r,y:y-r,w:2*r,h:2*r});
+  if(p)reserved.push(box(p.x,p.y,pellets[0].offsetWidth*.43));
+  for(const item of labels){
+   const n=item.node,a=point(n),focus=active===n;
+   const visible=a.x>=0&&a.y>=0&&a.x<=W&&a.y<=H;
+   if(visible)reserved.push(box(a.x,a.y,Math.min(20,Math.max(4,(n.center?41:26)*camera.z))));
+   if(!visible||(!focus&&!n.center&&!zoomed&&n!==role)){
+    for(const el of item.els)el.hidden=true;
+    continue;
+   }
+   if(!item.size||item.sizeKey!==sizeKey){
+    item.els[0].hidden=false;
+    item.sizeKey=sizeKey;item.size=null;
+   }
+   pending.push({item,a,focus,rank:focus?0:n.center?1:n===role?2:3});
+  }
+  for(const {item} of pending)if(!item.size){
+   const el=item.els[0];
+   if(el.offsetWidth)item.size={w:el.offsetWidth,h:el.offsetHeight};
+  }
+  const taken=[];
+  const overlaps=(a,b)=>a.x<b.x+b.w+2&&a.x+a.w+2>b.x&&a.y<b.y+b.h+2&&a.y+a.h+2>b.y;
+  for(const {item,a,focus} of pending.sort((a,b)=>a.rank-b.rank)){
+   if(!item.size)continue;
+   const {w,h}=item.size;
+   const gap=Math.min(25,Math.max(8,(item.node.center?41:26)*camera.z+4));
+   const dx=gap+w/2,dy=gap+h/2;
+   const slots=[[0,dy],[0,-dy],[dx,0],[-dx,0],[w/2,dy],[-w/2,dy],[w/2,-dy],[-w/2,-dy]];
+   const candidates=slots.map(([dx,dy])=>({w,h,
+     x:Math.round(Math.max(1,Math.min(W-w-1,a.x+dx-w/2))),
+     y:Math.round(Math.max(1,Math.min(H-h-1,a.y+dy-h/2)))
+   })).filter(r=>!taken.some(other=>overlaps(r,other)));
+   const pos=candidates.find(r=>!reserved.some(other=>overlaps(r,other)))||
+     (focus||item.node.center?candidates.find(r=>!p||!overlaps(r,reserved[0])):null);
+   if(pos)taken.push(pos);
+   for(const el of item.els){
+    el.hidden=!pos;
+    if(!pos){
+     // A gaze or controller highlight reveals the name even in a dense cluster.
+     el.style.left=Math.round(Math.max(w/2,Math.min(W-w/2,a.x)))+'px';
+     el.style.top=Math.round(Math.max(0,Math.min(H-h,a.y>H/2?a.y-gap-h:a.y+gap)))+'px';
+     continue;
+    }
     el.classList.toggle('sv-here',focus);
-    el.style.left=Math.min(W*.855,Math.max(W*.145,a.x))+'px';el.style.top=top+'px';
+    el.style.left=(pos.x+w/2)+'px';el.style.top=pos.y+'px';
    }
   }
   const name=active?.label||'En chemin';

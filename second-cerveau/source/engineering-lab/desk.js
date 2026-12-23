@@ -458,18 +458,10 @@ const VRDesk=(()=>{
       if(finding)make(parent,'div','dSearch',field?(field.value.slice(-30)||field.label)+'▏':'⌕ '+(filter||'Texte ou #ligne')+'▏');
       else{
         const lines=make(parent,'div','dCode');
-        const count=typing?C.clamp(Math.floor((window.innerHeight-220)/48),1,9):
-          Math.max(1,Math.min(14,Math.floor((Math.min(window.innerHeight,window.innerWidth*.65)*.92-155)/19)));
-        const cols=C.clamp(Math.floor((Math.min(window.innerWidth*.45,window.innerHeight*1.08)-60)/(Math.min(16,Math.max(11,window.innerWidth*.0155))*.62)),14,75);
-        const part=C.excerpt(text.value,text.selectionStart,text.selectionEnd,cols,count);
-        for(const row of part.rows){
-          const line=make(lines,'div','dLine'+(row.active?' dActive':''));
-          make(line,'span','dNum',(row.clipped?'‹':'')+row.number);
-          const code=make(line,'code','',row.before);
-          if(row.sel)make(code,'mark','',row.sel);
-          else if(row.active)make(code,'b','dCaret');
-          make(code,'span','',row.after+(row.more?'…':''));
-        }
+        // Measure after the keyboard and both toolbars have taken their space.
+        const sample=make(lines,'div','dLine');
+        make(sample,'span','dNum','1');
+        make(sample,'code','','0000000000');
       }
       const actions=make(parent,'div','dRow dTools');
       if(field){control(actions,'job:cancelEdit','Annuler');control(actions,'job:acceptEdit','Valider','dMint')}
@@ -496,6 +488,29 @@ const VRDesk=(()=>{
         control(tools,'home','Début');control(tools,'end','Fin');
         control(tools,'find','Chercher','dWide');
         if(host.state().p.repo)control(tools,'files','Fichiers','dWide');
+      }
+    }
+    function fillCode(){
+      const panes=eyes.map(eye=>eye.querySelector('.dCode'));
+      const lines=panes[0];if(!lines)return;
+      const sample=lines.firstElementChild,code=sample.querySelector('code');
+      const lineHeight=sample.getBoundingClientRect().height;
+      const pitch=code.getBoundingClientRect().width/10;
+      if(!pitch||!lineHeight)return;
+      const gutter=code.getBoundingClientRect().left-lines.getBoundingClientRect().left;
+      const count=C.clamp(Math.floor(lines.clientHeight/lineHeight),1,16);
+      const cols=C.clamp(Math.floor((lines.clientWidth-gutter-5)/pitch)-1,6,100);
+      const part=C.excerpt(text.value,text.selectionStart,text.selectionEnd,cols,count);
+      for(const pane of panes){
+        pane.replaceChildren();
+        for(const row of part.rows){
+          const line=make(pane,'div','dLine'+(row.active?' dActive':''));
+          make(line,'span','dNum',(row.clipped?'‹':'')+row.number);
+          const code=make(line,'code','',row.before);
+          if(row.sel)make(code,'mark','',row.sel);
+          else if(row.active)make(code,'b','dCaret');
+          make(code,'span','',row.after+(row.more?'…':''));
+        }
       }
     }
     function drawList(parent){
@@ -525,6 +540,7 @@ const VRDesk=(()=>{
       eye.scrollTop=eye.scrollLeft=0;
       if(mode==='optics')return optics(eye);
       const shell=make(eye,'div','dShell');
+      shell.dataset.view=mode;
       const top=make(shell,'div','dTop');
       if(mode!=='projects')control(top,'projects','Projets','dAccent');
       if(!['map','exit','consent','wait'].includes(mode))control(top,'map','Ma carte','dAccent');
@@ -583,7 +599,7 @@ const VRDesk=(()=>{
     }
     function draw(){
       if(!active)return;
-      eyes.forEach(pane);setLens();lastStatus='';
+      eyes.forEach(pane);setLens();if(mode==='code'||mode==='keys')fillCode();lastStatus='';
       live.show(mode==='map'&&interactive());
       aims.block(x,y);measure();status(performance.now());
     }

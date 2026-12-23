@@ -59,7 +59,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       };
     };
     // Fixed same-origin URL, never supplied by a project or an imported file.
-    f.src='./index.html?v=32-vision#synapse';
+    f.src='./index.html?v=33-clarte#synapse';
     timer=setTimeout(()=>{if(f===frame&&!app)problem('Impossible de charger Synapse. Vérifie la connexion.')},18000);
   }
   function place(){
@@ -108,8 +108,8 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     if(app?.mode==='arrange'){
       control(row,'syn:done','Terminer le déplacement','dWide dMint');
     }else{
-      control(row,'syn:home','Centre');control(row,'syn:fit','Tout voir');
-      control(row,'syn:near','Autour de moi','dWide');
+      control(row,'syn:home','Centre');control(row,'syn:fit','Tout','','Tout voir');
+      control(row,'syn:near','Autour','dWide','Autour de moi');
     }
     control(row,'syn:minus','−','','Zoom arrière');control(row,'syn:plus','+','','Zoom avant');
   }
