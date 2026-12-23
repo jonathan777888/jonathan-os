@@ -405,6 +405,7 @@ function synVrInstall(){
    const b=e.target.closest('button');
    if(b?.textContent.trim()==='Mes projets'){e.stopImmediatePropagation();e.preventDefault();close();bridge.projects();return}
    if(b&&/Kaizen/.test(b.textContent)){e.stopImmediatePropagation();e.preventDefault();outside('kaizen');return}
+   if(b?.dataset.jehovahWorkshops==='1'){e.stopImmediatePropagation();e.preventDefault();outside('jehovah-ateliers');return}
    if(b?.dataset.do==='bible-canvas'){e.stopImmediatePropagation();e.preventDefault();outside('bible');return}
    if(b?.dataset.do==='move-bubbles')close();
    if(isText(e.target)){e.preventDefault();typeOn(e.target);return}
@@ -618,4 +619,5 @@ function synVrInstall(){
  if(!graph.nodes.length)refresh();
  layout(bridge.width(),true);painted(current());update();
 }
+
 
