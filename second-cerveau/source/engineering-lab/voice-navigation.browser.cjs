@@ -78,6 +78,15 @@ async function emit(frame,text,confidence=.97){
    await workspace.locator('#synapseLiveVR').waitFor({state:'visible'});
    await workspace.locator('.dStatus').first().waitFor({state:'visible'});
    await vr.locator('#page-synapse.sv-native').evaluate(el=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   // A full-width live map used to undo the desk's inter-eye calibration.
+   const centers=locator=>locator.evaluateAll(els=>els.map(el=>{
+    const rect=el.getBoundingClientRect();return rect.left+rect.width/2;
+   }));
+   const docks=await centers(workspace.locator('.mDock'));
+   const stages=await centers(vr.locator('.sv-native > .syn-stage'));
+   const frameLeft=await workspace.locator('#synapseLiveVR').evaluate(el=>el.getBoundingClientRect().left);
+   assert.equal(docks.length,2);assert.equal(stages.length,2);
+   for(const i of [0,1])assert.ok(Math.abs(frameLeft+stages[i]-docks[i])<1,'VR map must follow the lens centers');
    // Use the existing headset voice control; fake speech supplies the final transcript.
    await workspace.locator('button[data-action="voice"]').first().evaluate(b=>b.click());
    await emit(workspace,'Ouvre Jéhovah');

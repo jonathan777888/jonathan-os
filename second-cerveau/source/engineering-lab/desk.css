@@ -118,11 +118,16 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
 
 @supports (overflow:clip){.dContent,.dPreview,.dCode,.dSearch{overflow:clip}}
 
-/* Synapse GRM : rapprochement de 24 pixels CSS par œil. */
+/* The outer margins move the two eye origins, including their reticles. */
+#alignDesk{margin-left:auto;background:#163e43;color:#a1fce3;border-color:#347b76;padding:6px 14px;min-height:36px}
+#deskSetup #deskTitle{min-width:0}
+#deskSetup #deskCancel{flex-shrink:0}
+@media(max-width:390px){#deskSetup #deskTitle{font-size:16px}#alignDesk{font-size:13px;padding:6px 9px}}
+
 @media (orientation:landscape){
-#desk{--trim:24px}
-#desk #eyeL{--delta:var(--trim)}
-#desk #eyeR{--delta:calc(-1 * var(--trim))}
+#desk{--offset:-24px;--trim:max(var(--offset),calc(-1 * var(--offset)));overflow:clip}
+#desk #eyeL{--delta:calc(-1 * var(--offset))}
+#desk #eyeR{--delta:var(--offset)}
 #desk .deskEye{flex:0 0 calc(50% - 2 * var(--trim,0px));margin-inline:calc(var(--trim,0px) + var(--delta,0px)) calc(var(--trim,0px) - var(--delta,0px))}
 
 #desk,#desk .deskEye{background:#000}
@@ -147,4 +152,16 @@ body.inDesk{overflow:hidden;background:#02040d;overscroll-behavior:none}
 #desk .dShell .dBar button{min-width:0;white-space:normal}
 #desk .dTop .dName{min-width:0}
 #desk .dShell .dContent{border-radius:calc(.03 * var(--d))}
+#desk .dTop .dAlign{color:#a5f8df;background:#113637;border-color:#276159;min-width:0;flex:1}
+#desk .dShell.dOptics{background:radial-gradient(circle closest-side,#0c2232 0%,#071423 78%,#000 100%);padding:0;display:block}
+.dOptics .dCross{position:absolute;left:50%;top:50%;width:23%;height:23%;transform:translate(-50%,-50%);border:2px solid #75f4d3;border-radius:50%;
+ background:linear-gradient(white,white) center/2px 66% no-repeat,linear-gradient(white,white) center/66% 2px no-repeat}
+.dOptics .dOptTitle,.dOptics .dOffset,.dOptics .dOptRow,.dOptics .dStatus{position:absolute;left:50%;transform:translateX(-50%);margin:0!important;text-align:center;white-space:nowrap}
+.dOptTitle{top:16%;font-size:1.25em;color:white}
+.dOptics .dOffset{top:25%;font-variant-numeric:tabular-nums;color:#a1ffde;font-size:1.15em}
+.dOptics .dOptRow{width:73%;display:flex;gap:2.8%;top:65%}
+.dOptics .dOptRow + .dOptRow{top:77%;width:57%}
+#desk .dOptRow button{flex:1;min-height:calc(.1 * var(--d));font-size:1.05em}
+#desk .dOptics .dStatus{top:32%;font-size:.94em;color:#bdd1e2}
+#desk .dOptics+.dReticle{opacity:.75}
 }

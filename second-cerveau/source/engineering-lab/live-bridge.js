@@ -3,14 +3,14 @@
 // This frame is a sibling of the two eyes. User HTML runs only in the two
 // opaque sandbox previews, which never participate in this bridge.
 function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,block,persist,isMap}){
-  let frame=null,app=null,timer=0,failed='',enabled=false,gap=0;
+  let frame=null,app=null,timer=0,failed='',enabled=false,gap=0,inset=0;
   const online=location.protocol==='https:'||location.protocol==='http:';
   const slot=()=>eyes[0].querySelector('.mDock');
   const active=()=>enabled&&isMap()&&!!slot();
   function gone(){
     clearTimeout(timer);
     if(frame){frame.connectMap=null;frame.remove()}
-    frame=null;app=null;gap=0;
+    frame=null;app=null;gap=inset=0;
   }
   function destroy(){enabled=false;gone();failed=''}
   function problem(why){
@@ -59,13 +59,22 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       };
     };
     // Fixed same-origin URL, never supplied by a project or an imported file.
-    f.src='./index.html?v=31-voice-motion#synapse';
+    f.src='./index.html?v=32-vision#synapse';
     timer=setTimeout(()=>{if(f===frame&&!app)problem('Impossible de charger Synapse. Vérifie la connexion.')},18000);
   }
   function place(){
     if(!active()||!frame)return;
     const r=slot().getBoundingClientRect();
-    gap=r.top;frame.style.top=r.top+'px';frame.style.height=Math.max(1,r.height)+'px';
+    // The child draws at 1/4 and 3/4 of its own viewport. Match those
+    // centers to the two physical docks, not to the full phone screen.
+    const right=eyes[1].querySelector('.mDock').getBoundingClientRect();
+    const base=root.getBoundingClientRect(),eye=eyes[0].getBoundingClientRect();
+    const cx=r.left+r.width/2,spacing=right.left+right.width/2-cx;
+    const left=cx-spacing/2;
+    frame.style.left=(left-base.left)+'px';frame.style.right='auto';
+    frame.style.width=Math.max(1,2*spacing)+'px';
+    frame.style.top=(r.top-base.top)+'px';frame.style.height=Math.max(1,r.height)+'px';
+    inset=left-eye.left;gap=r.top-eye.top;
     if(app){
       frame.style.visibility='visible';
       if(!app.visible)app.resume();
@@ -114,10 +123,11 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
   function targets(){
     if(!active()||!app||failed)return [];
     return app.targets().map(t=>({...t,top:t.top+gap,bottom:t.bottom+gap,
-      x:(t.left+t.right)/2,y:gap+(t.top+t.bottom)/2}));
+      left:t.left+inset,right:t.right+inset,
+      x:inset+(t.left+t.right)/2,y:gap+(t.top+t.bottom)/2}));
   }
   function guide(x,y,time){
-    return app?.holding?app.guide(x,y-gap,time,1200):null;
+    return app?.holding?app.guide(x-inset,y-gap,time,1200):null;
   }
   function run(id){
     if(id==='syn:retry'){destroy();draw();return}

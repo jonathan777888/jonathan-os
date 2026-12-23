@@ -3,6 +3,59 @@ const VRDesk=(()=>{
   function mount(host){
     const P=Projects,C=DeskCore,$=id=>document.getElementById(id),root=$('desk'),setupPanel=$('deskSetup');
     const eyes=[$('eyeL'),$('eyeR')],text=host.editor;
+    // Keep one relative separation for both the desktop and the live map.
+    // A value of -24 moves each center 24 CSS pixels toward the seam.
+    let savedRatio=null,draftRatio=null,returnMode='projects',pendingJob=false;
+    function readLens(){
+      const value=host.lensRatio();
+      if(Number.isFinite(value)&&Math.abs(value)<=.07)savedRatio=value;
+      draftRatio=savedRatio;
+    }
+    function setLens(step=0){
+      const w=root.clientWidth;
+      if(!w||w<=root.clientHeight)return;
+      const limit=Math.floor(w*.07);
+      const baseline=draftRatio===null?-24:Math.round(w*draftRatio);
+      const shift=C.clamp(baseline+step,-limit,limit);
+      if(step)draftRatio=shift/w;
+      root.style.setProperty('--offset',shift+'px');
+      for(const eye of eyes){
+        const out=eye.querySelector('.dOffset');
+        if(!out)continue;
+        out.textContent=(shift>0?'+':'')+shift+' px par œil';
+        eye.querySelector('[data-action="lensNear"]').disabled=shift<=-limit;
+        eye.querySelector('[data-action="lensFar"]').disabled=shift>=limit;
+      }
+      return shift;
+    }
+    function optics(eye){
+      const shell=make(eye,'div','dShell dOptics');
+      make(shell,'strong','dOptTitle','Une seule croix');
+      make(shell,'span','dOffset');
+      make(shell,'div','dCross');
+      const row=make(shell,'div','dOptRow');
+      control(row,'lensNear','Rapprocher','dAccent');
+      control(row,'lensFar','Éloigner','dAccent');
+      const end=make(shell,'div','dOptRow');
+      control(end,'lensCancel','Annuler');
+      control(end,'lensSave','Valider','dMint');
+      make(shell,'div','dStatus');
+      make(eye,'div','dReticle').hidden=true;
+    }
+    function adjust(id){
+      if(id==='lensNear'||id==='lensFar'){
+        setLens(id==='lensNear'?-2:2);measure();return;
+      }
+      if(id!=='lensSave'&&id!=='lensCancel')return;
+      if(id==='lensSave'){
+        const shift=setLens();if(shift===undefined)return;
+        savedRatio=shift/root.clientWidth;
+        if(!host.saveLensRatio(savedRatio))notice('Réglage actif pour cette session')
+      }
+      draftRatio=savedRatio;
+      mode=returnMode;focus='';
+      if(pendingJob){pendingJob=false;openJob()}else draw();
+    }
     const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
     const aims=C.dwell();
     let active=false,mode='projects',layer='abc',filter='',folder='',list=[],project=null,page=0;
@@ -40,7 +93,7 @@ const VRDesk=(()=>{
     let startMap=false,resume='projects',generation=0;
     function setupMapInfo(){
       $('mapImport').hidden=!startMap;
-      $('enterDesk').disabled=startMap&&!map.loaded&&!interactive();
+      $('alignDesk').disabled=$('enterDesk').disabled=startMap&&!map.loaded&&!interactive();
       $('deskIntro').textContent=startMap?'Tourne le téléphone à l’horizontale. '+(interactive()?'Glisse « Moi » sur un lien. Tes trophées sont dans Software. ':'Glisse « Moi » sur un lien. ')+'Dans le casque, vise « Moi » puis la destination.':'Tourne le téléphone à l’horizontale. Entre dans le bureau, puis mets le casque et regarde droit devant toi.';
       $('deskTitle').textContent=startMap?'Synapse en VR':'Bureau VR';
       $('enterTitle').textContent=startMap?'Entrer dans ma carte':'Entrer dans le bureau';
@@ -80,8 +133,9 @@ const VRDesk=(()=>{
     setupPanel.oncancel=()=>{stopVoice();attempt++};
     $('aimMode').onclick=()=>choose(true);$('padMode').onclick=()=>choose(false);
     $('prepareVoice').onclick=()=>speak(true);
-    $('enterDesk').onclick=enter;$('portraitExit').onclick=exit;
-    function enter(){
+    $('alignDesk').onclick=()=>enter(true);
+    $('enterDesk').onclick=()=>enter(false);$('portraitExit').onclick=exit;
+    function enter(align=false){
       if(active||(startMap&&!map.loaded&&!interactive()))return;
       stopVoice();
       const D=window.DeviceOrientationEvent;
@@ -115,7 +169,9 @@ const VRDesk=(()=>{
       window.addEventListener('pagehide',exit);
       document.addEventListener('visibilitychange',visibility);
       document.addEventListener('fullscreenchange',fullscreenChanged);
-      if(startJob)openJob();else draw();
+      readLens();pendingJob=align&&startJob;
+      if(align){returnMode=mode;mode='optics';draw()}
+      else if(startJob)openJob();else draw();
       raf=requestAnimationFrame(frame);
     }
     function fullscreenChanged(){if(active&&full&&!document.fullscreenElement)exit()}
@@ -149,7 +205,7 @@ const VRDesk=(()=>{
     function resize(){
       if(!active)return;
       if(canAim){const delay=origin?2200:4800;latest=null;recenter(delay)}
-      if(mode==='preview')measure();else draw();
+      if(mode==='preview'){setLens();measure()}else draw();
     }
     function sensor(ev){
       const data=C.angles(ev);
@@ -342,6 +398,10 @@ const VRDesk=(()=>{
       if(mode==='map'&&!interactive()&&map.dragging)return;
       aims.block(x,y);feedback='';
       if(id!=='voice'&&rec)stopVoice();
+      if(mode==='optics')return adjust(id);
+      if(id==='align'&&mode==='projects'){
+        returnMode=mode;mode='optics';focus='';draw();return;
+      }
       if(id==='quit'){
         if(mode!=='exit'&&mode!=='consent')resume=mode==='wait'?'projects':mode;
         return go('exit');
@@ -463,12 +523,14 @@ const VRDesk=(()=>{
     function pane(eye,i){
       eye.replaceChildren();
       eye.scrollTop=eye.scrollLeft=0;
+      if(mode==='optics')return optics(eye);
       const shell=make(eye,'div','dShell');
       const top=make(shell,'div','dTop');
       if(mode!=='projects')control(top,'projects','Projets','dAccent');
       if(!['map','exit','consent','wait'].includes(mode))control(top,'map','Ma carte','dAccent');
       const name=host.state()?.p;
-      make(top,'span','dName',mode==='map'?(interactive()?live.title:map.title()):name&&mode!=='projects'?P.base(name.path):'Bureau VR');
+      if(mode==='projects')control(top,'align','Aligner','dAlign','Aligner les deux vues');
+      else make(top,'span','dName',mode==='map'?(interactive()?live.title:map.title()):name&&mode!=='projects'?P.base(name.path):'Bureau VR');
       control(top,'center','◎','dCenter','Recentrer la visée');
       control(top,'quit','×','dClose',mode==='map'?'Quitter la VR':'Quitter le bureau');
       const content=make(shell,'div','dContent');
@@ -521,14 +583,15 @@ const VRDesk=(()=>{
     }
     function draw(){
       if(!active)return;
-      eyes.forEach(pane);lastStatus='';
+      eyes.forEach(pane);setLens();lastStatus='';
       live.show(mode==='map'&&interactive());
       aims.block(x,y);measure();status(performance.now());
     }
     function status(now){
       const user=host.state();
       let s='';
-      if(rec)s='● Je t’écoute…';
+      if(mode==='optics')s=hasPad?'← / → régler · A valider':'← / → pour affiner';
+      else if(rec)s='● Je t’écoute…';
       else if(calibrateAt>now&&canAim)s='Regarde droit devant toi · '+Math.ceil((calibrateAt-now)/1000);
       else if(feedback&&now<feedbackUntil)s=feedback;
       else if(needsCenter)s='Reste immobile pour recentrer';
@@ -602,6 +665,13 @@ const VRDesk=(()=>{
     }
     function navigate(dir){
       manual();
+      if(mode==='optics'){
+        if(dir==='left'||dir==='right'){
+          aims.block(x,y);setLens(dir==='left'?-1:1);measure();
+        }else if(dir==='select'||dir==='back')action(dir==='select'?'lensSave':'lensCancel');
+        else if(dir==='center')recenter();
+        return;
+      }
       if(dir==='select'){if(focus)action(focus);else highlight(C.nextTarget(rects,'','down'));return}
       if(dir==='back'){if(mode==='projects'&&!host.state())action('quit');else back();return}
       if(dir==='center'||dir==='voice'){action(dir);return}
@@ -631,6 +701,14 @@ const VRDesk=(()=>{
       if(!active||e.isComposing||e.altKey)return;
       const k=e.key;
       if(k==='Escape'){e.preventDefault();exit();return}
+      if(mode==='optics'){
+        if(['ArrowLeft','ArrowRight','Enter',' '].includes(k)){
+          e.preventDefault();
+          if(k.startsWith('Arrow'))navigate(k==='ArrowLeft'?'left':'right');
+          else if(!e.repeat)navigate('select');
+        }
+        return;
+      }
       if(e.ctrlKey||e.metaKey){
         const edit=['code','keys','find'].includes(mode);
         if(!edit)return;

@@ -499,7 +499,15 @@
     },
     headset:()=>desk.setup(false,true)
   });
+  // Per-device optical preference only, never synced with the project.
+  const lensKey='synapse.vr.lensRatio.v1';
   desk=VRDesk.mount({
+    lensRatio:()=>read(lensKey),
+    saveLensRatio(value){
+      if(!Number.isFinite(value)||Math.abs(value)>.07)return false;
+      try{localStorage.setItem(lensKey,JSON.stringify(value));return true}
+      catch{return false}
+    },
     jobs,
     state:()=>current,projects:()=>[...jobs.projects(),P.vr,...projects],editor:text,meta:()=>$('saved').textContent,
     prepare(){stopMic();close();if(current){view(false);keyboard(false);persist()}},

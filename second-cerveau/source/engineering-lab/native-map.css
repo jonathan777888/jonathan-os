@@ -1,7 +1,7 @@
 /* Applied only within the dedicated Synapse viewport in the phone viewer. */
-html,body{margin:0!important;padding:0!important;overflow:hidden!important;width:100%!important;height:100%!important;background:#080f20!important;color-scheme:dark;min-width:0!important;min-height:0!important}
+html,body{margin:0!important;padding:0!important;overflow:hidden!important;width:100%!important;height:100%!important;background:transparent!important;color-scheme:dark;min-width:0!important;min-height:0!important}
 body> :not(#page-synapse){display:none!important}
-#page-synapse.sv-native{background:linear-gradient(90deg,#0b1426 calc(50% - .5px),#253550 50%,#0b1426 calc(50% + .5px))!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:100%;place-items:center;
+#page-synapse.sv-native{background:transparent!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:100%;place-items:center;
  position:fixed!important;inset:0!important;padding:0!important;max-width:none!important;width:100%!important;height:100%!important;min-height:0!important;
  border:0!important;margin:0!important;border-radius:0!important;box-sizing:border-box;overflow:clip;user-select:none;-webkit-user-select:none}
 #page-synapse.sv-native> :not(.syn-stage){display:none!important}
