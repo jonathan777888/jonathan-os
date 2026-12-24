@@ -29,51 +29,51 @@
     activeSheet:'nutriments',
     nutriments:{
       prompt:'est ce que je recherche le royaume des cieux PREMIEREMEMT?',
-      date:'pour le 03 mars 2026',
+      date:'',
       rows:[
-        ['la prière','oui'],
-        ['la Parole','oui'],
-        ["L'obéissance (crainte envers Jehovah)",'oui'],
-        ["L'humilité",'tu es ma force'],
-        ['la maîtrise de soi','aide moi père'],
-        ['Le pardon','je pardonne tout le monde'],
-        ['identité selon Jéhovah','je suis née de nouveau , je vis pour jesus'],
-        ['mission de jehovah',"glorifier jesus , rendre temoignage de l'amour de Dieu"],
-        ['patience',' je suis patient'],
-        ['confiance',"j'ai confiance de Dieu"],
-        ["est ce que je juge les autres en m'oubliant que je suis aussi imparfait?",'je vais me corriger pardon'],
-        ['est ce que tu as peur du futur ?','OUI'],
-        ['est ce que tu es bloquer a te rappelant de ton passé?','je suis délivré de mes actions passées par le sang de Jésus'],
-        ['as-tu des relations toxic?','je ne vois plus de relation toxic'],
-        ['as-tu toujours bésoin de tout controler (force tu les resultats)ou tu laisse Jéhovah prendre le relai a travers jesus-Christ','je laisse tout dans les mains de Dieu'],
-        ["Te compare tu avec d'autre personnes ?",'oui quand, mais je n oublie pas que mon histoire , c est juste entre toi et moi ,père et cela decoulera naturellement vers les etres humains'],
-        ['est ce que tu doutes de toi, croit -tu etre prêt ? As tu la foi ? Avance tu , par pas?','oui'],
-        ["est ce que je veille jusqu'à l'arriver du seigneur Jesus-Christ?(Marc 13:33)","oui , je veille jusqu'à l'arrivé du seigneur Jesus-Christ"],
-        [FEAR_OF_OTHERS_QUESTION,''],
-        [SUPREME_AUTHORITY_QUESTION,''],
-        [FAITH_GOALS_QUESTION,''],
-        [FAITH_DREAMS_QUESTION,''],
-        [IMPROVE_QUESTION,''],
-        [POSITIVE_QUESTION,''],
-        [NEGATIVE_QUESTION,'']
+        ['la prière', ''],
+        ['la Parole', ''],
+        ["L'obéissance (crainte envers Jehovah)", ''],
+        ["L'humilité", ''],
+        ['la maîtrise de soi', ''],
+        ['Le pardon', ''],
+        ['identité selon Jéhovah', ''],
+        ['mission de jehovah', ''],
+        ['patience', ''],
+        ['confiance', ''],
+        ["est ce que je juge les autres en m'oubliant que je suis aussi imparfait?", ''],
+        ['est ce que tu as peur du futur ?', ''],
+        ['est ce que tu es bloquer a te rappelant de ton passé?', ''],
+        ['as-tu des relations toxic?', ''],
+        ['as-tu toujours bésoin de tout controler (force tu les resultats)ou tu laisse Jéhovah prendre le relai a travers jesus-Christ', ''],
+        ["Te compare tu avec d'autre personnes ?", ''],
+        ['est ce que tu doutes de toi, croit -tu etre prêt ? As tu la foi ? Avance tu , par pas?', ''],
+        ["est ce que je veille jusqu'à l'arriver du seigneur Jesus-Christ?(Marc 13:33)", ''],
+        [FEAR_OF_OTHERS_QUESTION, ''],
+        [SUPREME_AUTHORITY_QUESTION, ''],
+        [FAITH_GOALS_QUESTION, ''],
+        [FAITH_DREAMS_QUESTION, ''],
+        [IMPROVE_QUESTION, ''],
+        [POSITIVE_QUESTION, ''],
+        [NEGATIVE_QUESTION, '']
       ]
     },
     bilan:{
       headers:['oui','non'],
       rows:[
-        ['est ce que je recherche premierement le royaume des cieux','durant mon périble de 40 jours , oui , je l ai fait','mais tout hooneté non et u le sais seigneur ka raison '],
-        ['est ce que je me pardoones? Et je pardonnes les aures?','oui',''],
-        ['est ce que je savoure le processus de croissance?','quand meme , je vois plus claire',''],
-        ['Est-ce que l amour vient de jesus-christ??','cette amour , oui  c est fraternel','']
+        ['est ce que je recherche premierement le royaume des cieux', '', ''],
+        ['est ce que je me pardoones? Et je pardonnes les aures?', '', ''],
+        ['est ce que je savoure le processus de croissance?', '', ''],
+        ['Est-ce que l amour vient de jesus-christ??', '', '']
       ]
     },
     feuil2:{
       headers:['oui','non'],
       rows:[
-        ['est ce que je recherche premierement le royaume des cieux','de tout mon cœur , je la cherche , je suis fatigué',''],
-        ['est ce que je me pardoones? Et je pardonnes les aures?','oui ',''],
-        ['est ce que je savoure le processus de croissance?','oui',''],
-        ['Est-ce que l amour vient de jesus-christ??','oui','']
+        ['est ce que je recherche premierement le royaume des cieux', '', ''],
+        ['est ce que je me pardoones? Et je pardonnes les aures?', '', ''],
+        ['est ce que je savoure le processus de croissance?', '', ''],
+        ['Est-ce que l amour vient de jesus-christ??', '', '']
       ]
     }
   };
@@ -86,7 +86,7 @@
   [[FEAR_OF_OTHERS_QUESTION,''],[SUPREME_AUTHORITY_QUESTION,''],[FAITH_GOALS_QUESTION,''],[FAITH_DREAMS_QUESTION,''],[IMPROVE_QUESTION,''],[POSITIVE_QUESTION,''],[NEGATIVE_QUESTION,'']].forEach(required=>{
     if(!relState.nutriments.rows.some(r=>String(r?.[0]||'').trim().toLowerCase()===required[0].toLowerCase()))relState.nutriments.rows.push(required);
   });
-  try{localStorage.setItem(REL_KEY,JSON.stringify(relState))}catch(e){}
+  // Existing answers remain untouched until an explicit edit.
 
   const style=document.createElement('style');
   style.textContent=`
@@ -102,7 +102,7 @@
   section.className='page';section.id='page-jesus-relation';
   section.innerHTML=`<div class="rel-shell">
     <div class="rel-hero"><h2>Ma relation avec Jésus</h2><p>Suivi personnel inspiré directement du fichier Excel de référence. Les formulations du classeur sont conservées et tes modifications sont enregistrées dans ce navigateur.</p></div>
-    <div class="rel-toolbar"><div class="rel-subtabs"><button class="rel-subtab" data-rel-sheet="nutriments">Nutriments</button><button class="rel-subtab" data-rel-sheet="bilan">Bilan</button><button class="rel-subtab" data-rel-sheet="feuil2">Feuil2</button></div><div class="rel-actions"><button class="btn" id="relReset">Réinitialiser depuis Excel</button><button class="btn primary" id="relSave">Enregistrer</button></div></div>
+    <div class="rel-toolbar"><div class="rel-subtabs"><button class="rel-subtab" data-rel-sheet="nutriments">Nutriments</button><button class="rel-subtab" data-rel-sheet="bilan">Bilan</button><button class="rel-subtab" data-rel-sheet="feuil2">Feuil2</button></div><div class="rel-actions"><button class="btn" id="relReset">Repartir d’une fiche vierge</button><button class="btn primary" id="relSave">Enregistrer</button></div></div>
     <div class="rel-save" id="relSaveStatus"></div>
     <div id="relContent"></div>
   </div>`;
@@ -132,7 +132,7 @@
 
   section.querySelectorAll('.rel-subtab').forEach(b=>b.onclick=()=>renderSheet(b.dataset.relSheet));
   document.getElementById('relSave').onclick=()=>saveRel('Tes réponses sont enregistrées.');
-  document.getElementById('relReset').onclick=()=>{if(!confirm('Réinitialiser cet onglet avec les réponses présentes dans le fichier Excel de référence ?'))return;relState=clone(defaults);saveRel('Réinitialisé depuis la référence Excel.');renderSheet('nutriments')};
+  document.getElementById('relReset').onclick=()=>{if(!confirm('Effacer les réponses de la fiche actuelle ? Les sauvegardes datées seront conservées.'))return;relState=clone(defaults);saveRel('Fiche vierge prête.');renderSheet('nutriments')};
 
   tab.onclick=()=>{
     document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===tab));

@@ -120,5 +120,6 @@ const code=edition();
 assert.equal(defs.length,20);assert.equal(examples.length,20);
 for(const base of process.argv.slice(2).length?process.argv.slice(2):['public','public/synapse-cloud-pilot']){
  fs.mkdirSync(base,{recursive:true});fs.writeFileSync(path.join(base,'jehovah-ateliers.html'),html);fs.writeFileSync(path.join(base,'jehovah-ateliers.js'),code);
+ require('./private-study.cjs')(base);
  console.log('20 ateliers bibliques V44 générés : '+base);
 }
