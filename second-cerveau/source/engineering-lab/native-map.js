@@ -405,7 +405,17 @@ function synVrInstall(){
    const b=e.target.closest('button');
    if(b?.textContent.trim()==='Mes projets'){e.stopImmediatePropagation();e.preventDefault();close();bridge.projects();return}
    if(b&&/Kaizen/.test(b.textContent)){e.stopImmediatePropagation();e.preventDefault();outside('kaizen');return}
-   if(b?.dataset.jehovahWorkshops==='1'){e.stopImmediatePropagation();e.preventDefault();outside('jehovah-ateliers');return}
+   if(b?.dataset.jehovahWorkshops==='1'){
+    e.stopImmediatePropagation();e.preventDefault();
+    // Browser confirmation dialogs can close fullscreen even on cancel.
+    // Keep the decision on the mirrored panel, including touch and gaze.
+    panel.replaceChildren();
+    synMinimalEl('h3','Ouvrir les 20 ateliers en quittant la VR ?',panel);
+    const row=synMinimalEl('div',null,panel,'sv-actions');
+    shortcut(row,'Rester en VR',()=>details(nodes.get('centre')));
+    shortcut(row,'Ouvrir en 2D',()=>{if(allowed()&&!idle)outside('jehovah-ateliers')});
+    panel.scrollTop=0;screenChange=true;update();return
+   }
    if(b?.dataset.do==='bible-canvas'){e.stopImmediatePropagation();e.preventDefault();outside('bible');return}
    if(b?.dataset.do==='move-bubbles')close();
    if(isText(e.target)){e.preventDefault();typeOn(e.target);return}

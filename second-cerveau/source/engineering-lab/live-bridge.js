@@ -27,10 +27,15 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
   }
   function outside(what){
     if(!active()||!['kaizen','bible','account','jehovah-ateliers'].includes(what))return;
-    const name=what==='jehovah-ateliers'?'les 20 ateliers bibliques':what==='account'?'la connexion à Synapse Cloud':what==='kaizen'?'Kaizen':'Bible Canvas';
+    if(what==='jehovah-ateliers'){
+      // The user already confirmed this on the map inside the headset.
+      persist();
+      window.top.location.assign(new URL('./jehovah-ateliers.html?from=vr',location.href).href);
+      return;
+    }
+    const name=what==='account'?'la connexion à Synapse Cloud':what==='kaizen'?'Kaizen':'Bible Canvas';
     if(!window.confirm('Ouvrir '+name+' dans Synapse en quittant la vue du casque ?'))return;
     persist();
-    if(what==='jehovah-ateliers'){window.top.location.assign(new URL('./jehovah-ateliers.html?from=vr',location.href).href);return;}
     location.assign('./index.html?v=28#'+(what==='account'?'synapse-compte-vr':what==='bible'?'synapse-bible':'kaizen'));
   }
   function create(){

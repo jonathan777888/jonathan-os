@@ -90,5 +90,56 @@ const server=http.createServer((req,res)=>{
    console.log('OK : 20 ateliers, persistance, cartes, carte biblique, vérification locale, mobile '+(prefix||'/'));
   }
   assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);
+  // Exercise both entry paths. Refuse external requests, and use disposable local storage.
+  const pilot=path.join(root,'synapse-cloud-pilot');
+  if(fs.existsSync(path.join(pilot,'index.html')) && fs.existsSync(path.join(pilot,'mes-projets.html'))){
+   const map=await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+   map.setDefaultTimeout(12000);
+   await map.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+   const dialogs=[];
+   map.on('dialog',d=>{dialogs.push(d.message());return d.dismiss()});
+   const base='http://127.0.0.1:'+server.address().port+'/synapse-cloud-pilot/';
+   await map.goto(base+'index.html#synapse');
+   const pane=map.locator('#page-synapse');
+   await pane.locator('[data-node="0"]').first().waitFor();
+   const titles=await map.locator('#a44cards article h3').allTextContents();
+   assert.equal(titles.length,20);
+   const button='[data-jehovah-workshops]';
+   const node=pane.locator('[data-node="0"]').first();
+   const rect=await node.boundingBox();
+   await node.click({position:{x:rect.width*.67,y:rect.height*.38}});
+   await pane.locator(button).click();
+   await map.waitForURL(base+'jehovah-ateliers.html');
+   assert.deepEqual(await map.locator('#a44cards article h3').allTextContents(),titles);
+   await map.locator('#return').click();
+   await map.waitForURL(base+'index.html#synapse');
+   const desk=map.frameLocator('#synSoftwareWorkspace');
+   const live=desk.frameLocator('#synapseLiveVR');
+   await pane.locator('.syn-min-vr').click();
+   await desk.locator('#padMode').click();
+   await desk.locator('#enterDesk').click();
+   await live.locator('.syn-stage').first().waitFor();
+   await desk.locator('[data-action="syn:home"]').first().click();
+   await desk.locator('.dName').filter({hasText:'Jéhovah'}).first().waitFor();
+   await desk.locator('[data-action="syn:note"]').first().click();
+   const panel=live.locator('.syn-panel:not(.sv-mirror)');
+   const fullscreen=()=>desk.locator('body').evaluate(()=>!!document.fullscreenElement);
+   const prior=await fullscreen();
+   await panel.locator(button).click();
+   await panel.getByRole('button',{name:'Rester en VR'}).click();
+   await panel.locator(button).waitFor();
+   assert.equal(await fullscreen(),prior);
+   assert.ok(await desk.locator('#desk').isVisible());
+   await panel.locator(button).click();
+   await panel.getByRole('button',{name:'Ouvrir en 2D'}).click();
+   await map.waitForURL(base+'jehovah-ateliers.html?from=vr');
+   assert.deepEqual(dialogs,[]);
+   assert.deepEqual(await map.locator('#a44cards article h3').allTextContents(),titles);
+   await map.locator('#return').click();
+   await desk.locator('#deskSetup').waitFor();
+   assert.equal(await desk.locator('#deskTitle').textContent(),'Synapse en VR');
+   await map.close();
+   console.log('OK : bulle Jéhovah, 20 méthodes identiques, annulation en VR, ouverture en 2D et retour en VR');
+  }
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
