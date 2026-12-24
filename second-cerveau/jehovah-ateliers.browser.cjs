@@ -9,13 +9,13 @@ const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  const file=path.resolve(root,'.'+pathname);
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
- res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript; charset=utf-8':'text/html; charset=utf-8');fs.createReadStream(file).pipe(res);
+ res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8');fs.createReadStream(file).pipe(res);
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
  try{
-  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+  browser=await chromium.launch({headless:true,args:['--no-sandbox','--mute-audio'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[],remote=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -139,6 +139,38 @@ const server=http.createServer((req,res)=>{
    await desk.locator('#deskSetup').waitFor();
    assert.equal(await desk.locator('#deskTitle').textContent(),'Synapse en VR');
    await map.close();
+   const study=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+   await study.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+   const hub=study.locator('#jhCenter[open]');
+   await study.goto(base+'index.html#jehovah');
+   await hub.waitFor();
+   assert.equal(await hub.locator('[data-jh]').count(),10);
+   assert.equal(await hub.locator('.jhGrid section').count(),3);
+   await hub.locator('[data-jh="jesus-relation"]').click();
+   const fields=study.locator('#relContent .rel-answer');
+   await fields.first().waitFor();
+   assert.ok(await fields.evaluateAll(els=>els.every(el=>!el.value)));
+   await fields.first().fill('SYNTHETIC_TEST');
+   await study.locator('.jhReturn button').click();
+   await hub.locator('[data-jh="agent-ia"]').click();
+   assert.equal(await study.locator('[data-agent-source="relation"]:checked,[data-agent-source="reviews"]:checked,[data-agent-source="bible"]:checked').count(),0);
+   await study.locator('.jhReturn button').click();
+   await hub.locator('[data-jh="workshops"]').click();
+   await study.waitForURL(base+'jehovah-ateliers.html?from=centre');
+   await study.locator('#return').click();
+   await hub.waitFor();
+   assert.equal(await fields.first().inputValue(),'SYNTHETIC_TEST');
+   // The test origin has no authenticated session. A linked profile must lock.
+   await study.evaluate(()=>localStorage.setItem('second-brain-sync-meta-v52',JSON.stringify({userId:'test-profile'})));
+   await study.reload();
+   await study.locator('#jhWait #cloudLoginEmailV53').waitFor();
+   assert.equal(await fields.first().isVisible(),false);
+   assert.equal(await hub.isVisible(),false);
+   await study.goto(base+'jehovah-ateliers.html');
+   await study.locator('#jhWait a').waitFor();
+   assert.equal(await study.locator('#jhScript').count(),0);
+   await study.close();
+   console.log('OK : 10 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
    console.log('OK : bulle Jéhovah, 20 méthodes identiques, annulation en VR, ouverture en 2D et retour en VR');
   }
  }finally{await browser?.close();server.close();}

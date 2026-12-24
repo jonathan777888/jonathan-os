@@ -1,0 +1,7 @@
+html[data-syn-lock] body>*:not(#jhWait){display:none!important}
+html[data-syn-lock] body{background:#f6f3e9!important;display:block!important;overflow:auto!important}
+#jhWait{max-width:540px;margin:8vh auto;padding:26px;font:16px/1.55 system-ui;color:#154239;background:#fffdf7;border:1px solid #ddd7c8;border-radius:20px}
+#jhWait h1{margin:10px 0;font:36px Georgia;color:#154239}
+#jhWait strong{letter-spacing:.16em;font-size:11px}
+#jhWait button,#jhWait a{display:inline-block;padding:12px 14px;margin:5px 0;background:#215446;color:white;border:0;border-radius:10px;font:600 15px system-ui;cursor:pointer}
+#jhWait [hidden],#jhWait :is(.cloud-conflict-v52,#cloudSyncNowV52,#cloudRestoreNowV52,#cloudEmailV52,.cloud-head-v52){display:none!important}

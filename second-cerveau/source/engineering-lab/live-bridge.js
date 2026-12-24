@@ -26,7 +26,15 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     }
   }
   function outside(what){
-    if(!active()||!['kaizen','bible','account','jehovah-ateliers'].includes(what))return;
+    if(!active()||!['kaizen','bible','account','jehovah-ateliers','jehovah-hub'].includes(what))return;
+    if(what==='jehovah-hub'){
+      // Re-read saved state after the VR frame's storage events. The app
+      // intentionally blocks edits to a stale copy until a full navigation.
+      persist();
+      const target=new URL('./index.html#jehovah-vr',location.href);
+      if(window.top.location.pathname===target.pathname&&!window.top.location.search)target.search='?vue=jehovah';
+      window.top.location.assign(target.href);return;
+    }
     if(what==='jehovah-ateliers'){
       // The user already confirmed this on the map inside the headset.
       persist();

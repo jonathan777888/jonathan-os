@@ -321,6 +321,10 @@ function synScreenPC(invite=''){
 }
 
 function synLabOpenBubble(){
+ if(location.hash==='#jehovah'||location.hash==='#jehovah-vr'){
+  if(window===window.top)requestAnimationFrame(()=>synFaithOpen(location.hash==='#jehovah-vr'));
+  return
+ }
  if(/^#ecran-pc(?:=[0-9a-f]{88})?$/.test(location.hash)){
   const invitation=location.hash.split('=')[1]||'';
   if(invitation)history.replaceState(history.state,'',location.pathname+location.search+'#ecran-pc');
@@ -416,6 +420,8 @@ function synMinimalInstall(){
  menuButton.className='syn-min-menu-button';menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-controls','syn-min-menu');
  const menu=synMinimalEl('div',null,top,'syn-min-menu');menu.id='syn-min-menu';menu.hidden=true;
  const quick=synMinimalEl('div',null,menu,'syn-min-quick');
+ const faithShortcut=synMinimalButton(quick,'Jéhovah · Mes 10 outils',wrap(()=>synFaithOpen()));
+ faithShortcut.dataset.faithCenter='1';
  synMinimalButton(quick,'Écran Windows en VR',wrap(()=>synScreenPC()));
  synMinimalButton(quick,'Mes projets',()=>synOpenStudio(synSoftware()));
  synMinimalButton(quick,'Missions',wrap(()=>openMissions()));
@@ -471,7 +477,7 @@ function synMinimalInstall(){
  document.head.append(style);
  const refreshDesk=()=>panel?.querySelector('[data-desk-mission]')?.refreshScore?.();
  window.addEventListener('storage',refreshDesk);window.addEventListener('pageshow',refreshDesk);
- synDecemberStudy();synStudyHistoryLink();synStudyInstall();window.addEventListener('hashchange',synLabOpenBubble);
+ synStudyHistoryLink();synStudyInstall();window.addEventListener('hashchange',synLabOpenBubble);
  synLabOpenBubble();
  // The originals are moved, not cloned; IDs, event handlers and form values remain intact.
  const foot=$('.syn-foot',page);
@@ -503,6 +509,10 @@ function synMinimalBubble(n,mode){
   biblical.dataset.jehovahWorkshops='1';
   biblical.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #c9b697;background:#f1e5d0;color:#443a2a;border-radius:12px;font-weight:700;text-align:left';
   title.after(biblical);
+  const faith=synMinimalButton(panel,'Mon espace Jéhovah · 10 outils',()=>synFaithOpen());
+  faith.dataset.faithCenter='1';
+  faith.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #92c4b3;background:#195144;color:#fff;border-radius:12px;font-weight:700;text-align:left';
+  title.after(faith);
  }
  if(!mode&&synLabMatches(n)){
   const lab=synMinimalEl('a',null,null);
@@ -848,11 +858,23 @@ function synStudyHistoryLink(){
  setInterval(()=>{if(!document.hidden&&host.classList.contains('active'))refresh()},2000);
 }
 
-function synDecemberStudy(){
- const page=document.getElementById('page-schedule');
- if(!page||page.querySelector('#cross-study'))return;
- const end=Date.parse('2026-12-22T00:00:00-05:00');
- if(Date.now()<end-86400000||Date.now()>=end)return;
+function synFaithOpen(vr=false){
+ if(window!==window.top||window.synStudyAccess?.ready()===false)return;
+ if(synStudio?.box?.open)synStudio.frame.returnToMap?.();
+ synMinimalCloseMenu();
+ if(!page.classList.contains('active'))tab.click();
+ window.SynapseFaith?.open({
+  vr, canvasReady:canOpenBibleCanvas, cross:synCrossStudy,
+  returnVR:()=>{if(!page.classList.contains('active'))tab.click();requestAnimationFrame(synOpenVR)},
+  returnToMap:()=>{if(!page.classList.contains('active'))tab.click();home();const center=nodes.get('centre');if(center)inspect(center)},
+  comeHome:()=>{
+   if(!nodes.get('centre')||!synVoiceAccountOK())return false;
+   synVoiceVisit2D(nodes.get('centre'));return true
+  },
+  moving:()=>!!synVoiceJourney, bible:openBibleCanvas
+ });
+}
+function synCrossStudy(host){
  const lessons=[
  ['Face à la tentation','Genèse 3:1-6 · Genèse 39:7-12','Matthieu 4:1-11 · Jacques 1:13-15','Dans les Conférences, Cassien compare l’esprit à un moulin. Que choisit-on de lui donner à moudre ?','Quelle différence vois-tu entre la réaction d’Ève et celle de Joseph ?','Comment Jésus répond-il à chaque proposition ?','Quel geste pourrais-tu préparer pour changer de direction à temps ?'],
  ['Solitude et compagnie','1 Rois 19:1-18 · Psaume 25:16','Luc 5:15-16 · Marc 6:30-32 · Hébreux 10:24-25','Dans Nouvelles semences de contemplation, Merton examine les raisons de chercher la solitude.','De quoi Élie a-t-il besoin avant de poursuivre sa route ?','Quand Jésus se retire-t-il seul et quand invite-t-il ses amis à se reposer avec lui ?','Ce soir, quel moment de calme ou de compagnie te ferait du bien ?'],
@@ -860,16 +882,19 @@ function synDecemberStudy(){
  ['Maîtrise de soi','Proverbes 4:23 · Daniel 6:10','Matthieu 26:40-41 · Galates 5:22-23 · Philippiens 4:8 · Révélation 2:10','Benoît propose un rythme de vie régulier. Dans les Apophtegmes, Poemen illustre par le vent les pensées qui surgissent.','Que t’apprend la régularité de Daniel ?','Comment Jésus tient-il compte de la fatigue de ses disciples ?','Quelle habitude simple veux-tu essayer ce soir pour orienter ton attention ?'],
  ['Bilan et prière','Psaume 103:13-14','Philippiens 4:6-7','Relis le passage qui t’a le plus touché.','Quelle qualité de Jéhovah as-tu remarquée ?','Quelle action veux-tu retenir pour ce soir ?','Que souhaites-tu confier à Jéhovah dans ta prière ?']
  ];
- const original=document.createDocumentFragment();
- for(const item of Array.from(page.childNodes))if(!item.classList?.contains('sbopen'))original.append(item);
  const card=document.createElement('article');
  card.id='cross-study';
  card.style.cssText='grid-column:1/-1;box-sizing:border-box;width:100%;max-width:720px;margin:auto;padding:clamp(16px,4vw,32px);background:#102335;color:#eff9ff;border-radius:20px;line-height:1.6;overflow-wrap:anywhere';
- page.append(card);
+ const choose=document.createElement('select');
+ choose.setAttribute('aria-label','Choisir un thème de lecture');
+ choose.className='jhThemes';
+ lessons.forEach((l,k)=>choose.add(new Option((k+1)+' · '+l[0],String(k))));
+ choose.onchange=()=>{i=Number(choose.value)*3;paint()};
+ host.append(choose,card);
  let i=0;
  function paint(){
- const k=Math.floor(i/3),l=lessons[k];
- card.innerHTML=`<b style="color:#98efdb">21 DÉCEMBRE · ÉTUDE BIBLIQUE</b>
+ const k=Math.floor(i/3),l=lessons[k];choose.value=String(k);
+ card.innerHTML=`<b style="color:#98efdb">ÉTUDES CROISÉES</b>
  <h2 style="color:white;margin:8px 0">${l[0]}</h2>
  <div>Parcours de lecture · Thème ${k+1} sur 5 · ${k===4?'10 min':'25 min puis 5 min de pause'} · À ton rythme</div>
  <progress style="width:100%;accent-color:#98efdb" max="15" value="${i+1}"></progress>
@@ -926,18 +951,11 @@ function synDecemberStudy(){
  prev.onclick=()=>{i--;paint()};
  next.onclick=()=>{
  if(i<14){i++;paint();return}
- card.innerHTML='<h2 style="color:white">Étude terminée</h2><p style="color:white">Prends un moment pour te reposer.</p><button type="button">Relire les passages</button>';
+ choose.selectedIndex=-1;card.innerHTML='<h2 style="color:white">Étude terminée</h2><p style="color:white">Prends un moment pour te reposer.</p><button type="button">Relire les passages</button>';
  card.querySelector('button').onclick=()=>{i=0;paint()};
  };
  }
  paint();
- function restore(){
- if(Date.now()<end)return;
- const layout=card.parentElement; if(layout!==page){layout.after(original);card.remove()}else card.replaceWith(original);
- document.removeEventListener('visibilitychange',restore);
- }
- setTimeout(restore,end-Date.now()+100);
- document.addEventListener('visibilitychange',restore);
 }
 
 // Independent reading workspace. No personal notes or cloud writes.

@@ -15,7 +15,41 @@ function verifyBlank(text){
  }
 }
 verifyBlank(template);
+function read(name){return fs.readFileSync(path.join(__dirname,name),'utf8')}
+const css=read('jehovah-hub.css'),app=read('jehovah-hub.js'),gate=read('study-access.js'),gateCSS=read('gate.css');
+new vm.Script(app);new vm.Script(gate);
+const rev=require('node:crypto').createHash('sha256').update(css+app).digest('hex').slice(0,12);
+const startGuard=workshop=>'<style>'+gateCSS+'</style><script'+(workshop?' data-workshop':'')+'>'+gate+'</script>';
+const hubAssets='<link rel="stylesheet" href="./jehovah-hub.css?v='+rev+'"><script src="./jehovah-hub.js?v='+rev+'" defer></script>';
+const guardAccount=`async verifyStudyAccount(){
+    const id=user?.id,version=epoch;
+    if(!client||!id||user.is_anonymous||hasOtherAccountData())return null;
+    const result=await client.auth.getUser();
+    if(result.error||result.data?.user?.id!==id||result.data.user.is_anonymous||epoch!==version||user?.id!==id||hasOtherAccountData())return null;
+    return id;
+  },`;
 module.exports=function protect(base){
+ fs.writeFileSync(path.join(base,'jehovah-hub.js'),app);fs.writeFileSync(path.join(base,'jehovah-hub.css'),css);
+ const built=fs.readFileSync(path.join(base,'index.html'),'utf8');
+ const endpoint=built.match(/const SUPABASE_URL='(https:\/\/[a-z0-9]+\.supabase\.co)'/)?.[1];
+ const publishable=built.match(/const SUPABASE_KEY='(sb_publishable_[a-zA-Z0-9_-]+)'/)?.[1];
+ assert.ok(endpoint&&publishable);
+ const ws=path.join(base,'jehovah-ateliers.html');
+ const meta='<meta name="jh-auth" content="'+endpoint+'"><meta name="jh-public" content="'+publishable+'">';
+ const loadWorkshop=`<script>
+ const originView=new URLSearchParams(location.search).get('from');
+ if(originView==='centre'||originView==='centre-vr'){
+  const a=document.getElementById('return');a.textContent='← Espace Jéhovah';
+  a.href='./index.html#jehovah'+(originView==='centre-vr'?'-vr':'')
+ }
+ function showStudy(){
+  if(!window.synStudyAccess?.ready()||document.getElementById('jhScript'))return;
+  const s=document.createElement('script');s.id='jhScript';s.src='./jehovah-ateliers.js?v=1';document.body.append(s)
+ }
+ window.addEventListener('jh-workshop-ready',showStudy);showStudy();
+ </script>`;
+ fs.writeFileSync(ws,fs.readFileSync(ws,'utf8').replace('</head>',()=>meta+startGuard(true)+'</head>').replace('<script src="./jehovah-ateliers.js?v=1" defer></script>',()=>loadWorkshop));
+
  for(const name of fs.readdirSync(base).filter(n=>n.endsWith('.html'))){
   const file=path.join(base,name);let html=fs.readFileSync(file,'utf8');
   const a=html.indexOf(start),b=html.indexOf(end,a);
@@ -27,6 +61,10 @@ module.exports=function protect(base){
   html=html.slice(0,a)+template.slice(template.indexOf(start)).trimEnd()+html.slice(b+end.length);
   for(const id of ['relation','reviews','bible'])html=html.replace('data-agent-source="'+id+'" checked','data-agent-source="'+id+'"');
   verifyBlank(html.slice(a));
+  const anchor='window.SecondBrainCloudV52={';
+  assert.ok(html.includes(anchor));
+  html=html.replace(anchor,()=>anchor+guardAccount)
+   .replace('</head>',()=>startGuard(false)+hubAssets+'</head>');
   assert.equal(html.split("activeSheet:'nutriments'").length,2);
   fs.writeFileSync(file,html);
  }
