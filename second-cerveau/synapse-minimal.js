@@ -320,7 +320,20 @@ function synScreenPC(invite=''){
  dialog.showModal();show()
 }
 
+function synOpenAgri(){
+ if(window!==window.top||window.synStudyAccess?.ready()===false)return;
+ synMinimalCloseMenu();
+ if(!page.classList.contains('active'))tab.click();
+ if(window.SecondBrainCloudV52?.isRestorePending?.()||window.SecondBrainCloudV52?.hasOtherAccountData?.()){msg('Recharge Synapse et vérifie le compte avant d’ouvrir le dossier.');return}
+ if(window.WelsonAgri)window.WelsonAgri.open();
+ else msg('Welson AgriPilot est en chargement. Réessaie dans un instant.');
+}
 function synLabOpenBubble(){
+ if(location.hash==='#welson-agri'||location.hash==='#agripilot'){
+  if(document.readyState==='loading'||!window.WelsonAgri)document.addEventListener('DOMContentLoaded',synOpenAgri,{once:true});
+  else requestAnimationFrame(synOpenAgri);
+  return
+ }
  if(location.hash==='#jehovah'||location.hash==='#jehovah-vr'){
   if(window===window.top)requestAnimationFrame(()=>synFaithOpen(location.hash==='#jehovah-vr'));
   return
@@ -422,6 +435,7 @@ function synMinimalInstall(){
  const quick=synMinimalEl('div',null,menu,'syn-min-quick');
  const faithShortcut=synMinimalButton(quick,'Jéhovah · Mes 10 outils',wrap(()=>synFaithOpen()));
  faithShortcut.dataset.faithCenter='1';
+ synMinimalButton(quick,'Welson · AgriPilot',wrap(synOpenAgri)).dataset.agriMenu='1';
  synMinimalButton(quick,'Écran Windows en VR',wrap(()=>synScreenPC()));
  synMinimalButton(quick,'Mes projets',()=>synOpenStudio(synSoftware()));
  synMinimalButton(quick,'Missions',wrap(()=>openMissions()));
@@ -513,6 +527,13 @@ function synMinimalBubble(n,mode){
   faith.dataset.faithCenter='1';
   faith.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #92c4b3;background:#195144;color:#fff;border-radius:12px;font-weight:700;text-align:left';
   title.after(faith);
+ }
+ if(!mode&&!n.center&&window===window.top&&/(?:agr[io]pilot|businessanalyst)/.test(String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,''))){
+  const agro=synMinimalButton(panel,'Welson · AgriPilot',synOpenAgri);
+  agro.dataset.agriOpen='1';
+  agro.style.cssText='display:block;width:100%;padding:14px 12px;margin:10px 0;font-weight:750;border-radius:12px;background:#f5d491;color:#193b31;border:1px solid #ecd496;font-size:16px';
+  title.after(agro);
+  queueMicrotask(()=>{if(panel.contains(agro)&&title.parentNode===panel)title.after(agro)});
  }
  if(!mode&&synLabMatches(n)){
   const lab=synMinimalEl('a',null,null);

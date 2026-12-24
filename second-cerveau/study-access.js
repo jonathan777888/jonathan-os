@@ -35,6 +35,7 @@
   verified=uid;root.removeAttribute('data-syn-lock');
   if(workshop&&!document.getElementById('atelierV44'))window.dispatchEvent(new Event('jh-workshop-ready'));
   window.dispatchEvent(new Event('resize'));
+  if(!workshop&&['#welson-agri','#agripilot'].includes(location.hash)&&!document.getElementById('welson-agri'))window.dispatchEvent(new Event('hashchange'));
   if(!workshop&&/^#jehovah(-vr)?$/.test(location.hash)&&!document.querySelector('#jhCenter[open]'))window.dispatchEvent(new Event('hashchange'));
  }
  const matches=()=>!root.hasAttribute('data-syn-lock')&&(!id&&!owner()||!!verified&&verified===owner());

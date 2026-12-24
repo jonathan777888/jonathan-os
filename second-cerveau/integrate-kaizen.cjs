@@ -156,6 +156,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./mes-projets.html" style="padding:10px 13px;border:1px solid #407d74;border-radius:10px;color:#9ceacb;font-weight:700">Mes projets</a>');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./field-guide.html" style="padding:10px 13px;color:#9ceacb;font-weight:700">Lab ECE · Guide terrain</a>');
  fs.writeFileSync(academy,h);
+ require('./source/welson-agri/integrate.cjs')(base);
  console.log('Kaizen dashboard and bubble connections checked: '+base);
 }
 // This test uses a disposable local origin and is never published with the app.
