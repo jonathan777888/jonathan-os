@@ -26,10 +26,17 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     }
   }
   function outside(what){
-    if(!active()||!['kaizen','bible','account'].includes(what))return;
+    if(!active()||!['kaizen','bible','account','jehovah-ateliers'].includes(what))return;
+    if(what==='jehovah-ateliers'){
+      // The user already confirmed this on the map inside the headset.
+      persist();
+      window.top.location.assign(new URL('./jehovah-ateliers.html?from=vr',location.href).href);
+      return;
+    }
     const name=what==='account'?'la connexion à Synapse Cloud':what==='kaizen'?'Kaizen':'Bible Canvas';
     if(!window.confirm('Ouvrir '+name+' dans Synapse en quittant la vue du casque ?'))return;
-    persist();location.assign('./index.html?v=28#'+(what==='account'?'synapse-compte-vr':what==='bible'?'synapse-bible':'kaizen'));
+    persist();
+    location.assign('./index.html?v=28#'+(what==='account'?'synapse-compte-vr':what==='bible'?'synapse-bible':'kaizen'));
   }
   function create(){
     const f=frame=make(root,'iframe','mNative');
@@ -147,3 +154,4 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
   return {online,show,place,pane,bar,targets,guide,run,hear,hearSpeech,status,destroy,
     get title(){return app?.title||'Synapse'},get active(){return enabled},get dragging(){return !!app?.dragging}};
 }
+

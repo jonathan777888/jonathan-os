@@ -498,6 +498,12 @@ function synMinimalBubble(n,mode){
  }
  const more=synMinimalGroup(panel,n.center?'Sens du centre et autres actions':'Détails et autres actions');
  for(const child of original)if(!primary.has(child))more.append(child);
+ if(n.center&&!mode){
+  const biblical=synMinimalButton(panel,'Apprentissage biblique · 20 ateliers',()=>location.assign('./jehovah-ateliers.html'));
+  biblical.dataset.jehovahWorkshops='1';
+  biblical.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #c9b697;background:#f1e5d0;color:#443a2a;border-radius:12px;font-weight:700;text-align:left';
+  title.after(biblical);
+ }
  if(!mode&&synLabMatches(n)){
   const lab=synMinimalEl('a',null,null);
   lab.href='#bureau-software';lab.onclick=e=>{e.preventDefault();synOpenStudio(n)};lab.dataset.synLab='1';
