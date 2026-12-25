@@ -1,0 +1,7 @@
+.st-pair{display:flex!important;align-items:center;gap:clamp(8px,2vw,16px);margin:10px 0;padding:10px;border:1px solid #425852;border-radius:15px;background:#071e26;color:#fcf2dc;box-sizing:border-box;min-width:0;text-align:left}
+.st-art{display:block;flex:none;aspect-ratio:1;width:clamp(64px,35%,156px);background-image:url("./awards.webp");background-size:400% 400%;background-repeat:no-repeat;border-radius:10px}
+.st-pair .st-copy{min-width:0;overflow-wrap:anywhere;font:normal 15px/1.42 Georgia,serif;color:#fff7e3}
+.st-pair .st-copy :is(a,strong){display:block;margin:0 0 6px;color:#f6cd7d!important;text-decoration-thickness:1px;text-underline-offset:3px;font:650 13px/1.35 system-ui}
+.sv-award-verse .st-pair{margin:0;border:0;padding:.25em}
+.sv-award-verse .st-copy,.sv-award-verse .st-copy strong{font-size:1em}
+.sv-award-row .st-art{float:left;width:2.25em;margin-right:.5em}
