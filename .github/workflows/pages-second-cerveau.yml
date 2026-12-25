@@ -16,6 +16,7 @@ on:
       - 'second-cerveau/synapse-archives.js'
       - 'second-cerveau/synapse-minimal.js'
       - 'second-cerveau/integrate-jehovah.cjs'
+      - 'second-cerveau/workshop-recovery.cjs'
       - 'second-cerveau/jehovah-ateliers.browser.cjs'
       - 'second-cerveau/integrate-kaizen.cjs'
       - 'second-cerveau/audio-engine.js'
@@ -28,6 +29,7 @@ on:
       - 'second-cerveau/source/engineering-lab/**'
       - 'second-cerveau/synapse-minimal.js'
       - 'second-cerveau/integrate-jehovah.cjs'
+      - 'second-cerveau/workshop-recovery.cjs'
       - 'second-cerveau/jehovah-ateliers.browser.cjs'
       - 'second-cerveau/integrate-kaizen.cjs'
       - 'second-cerveau/integrate-audio-fft.cjs'
@@ -488,6 +490,9 @@ jobs:
 
       - name: Build the 20 biblical workshops (stable and pilot)
         run: node _academy_source/second-cerveau/integrate-jehovah.cjs public public/synapse-cloud-pilot
+
+      - name: Install workshop recovery and private transfer
+        run: node _academy_source/second-cerveau/workshop-recovery.cjs public public/synapse-cloud-pilot
 
       - name: Integrate Synapse Audio FFT
         timeout-minutes: 2

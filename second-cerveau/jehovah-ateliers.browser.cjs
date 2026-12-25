@@ -113,6 +113,27 @@ async function audioBlocks(browser,base,mobile){
  let browser;
  try{
   browser=await chromium.launch({headless:true,args:['--no-sandbox','--mute-audio'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+  // Simulate a saturated localStorage, including failure of the legacy backup.
+  const recovery=await browser.newPage();
+  await recovery.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+  await recovery.addInitScript(()=>{
+   const original=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(k,v){
+    if(k==='syn-jehovah-ateliers-v1'||k==='syn-jehovah-ateliers-backup-v1')throw new DOMException('Test quota','QuotaExceededError');
+    return original.call(this,k,v);
+   };
+  });
+  const recoveryUrl='http://127.0.0.1:'+server.address().port+'/jehovah-ateliers.html';
+  await recovery.goto(recoveryUrl);
+  await recovery.locator('[data-open="0"]').click();
+  await recovery.locator('#a44topic').fill('Test quota');
+  await recovery.locator('[data-a="0"]').fill('Réponse à conserver');
+  await recovery.waitForFunction(()=>document.querySelector('#a44save')?.textContent.includes('Enregistré dans la sauvegarde locale de secours'));
+  await recovery.reload();
+  await recovery.locator('[data-open="0"]').click();
+  assert.equal(await recovery.locator('[data-a="0"]').inputValue(),'Réponse à conserver');
+  await recovery.close();
+  console.log('OK : récupération IndexedDB sous quota saturé et après rechargement');
   const page=await browser.newPage({viewport:{width:390,height:844}});
   const errors=[],remote=[];
   page.on('pageerror',e=>errors.push(e.message));
