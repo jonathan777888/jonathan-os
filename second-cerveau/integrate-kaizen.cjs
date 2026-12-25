@@ -28,6 +28,7 @@ const minimalSrc=path.join(__dirname,'synapse-minimal.js');
 const liveMap=labSource('voice-navigation.js')+'\n'+labSource('mission-core.js')+'\n'+labSource('travel.js')+'\n'+labSource('vr-rewards.js')+'\n'+once(labSource('native-map.js'),'/* NATIVE_STYLE */',JSON.stringify(labSource('native-map.css')));
 new vm.Script(liveMap);
 const minimal=fs.readFileSync(minimalSrc,'utf8');new vm.Script(minimal);
+require('node:child_process').execFileSync(process.execPath,[path.join(labDir,'windows-vr.test.cjs'),minimalSrc],{stdio:'inherit'});
 const fieldBridge=labSource('field-guide-bridge.js');new vm.Script(fieldBridge);
 const fieldHTML=labSource('field-guide.html');for(const [,body] of fieldHTML.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
 assert.ok(minimal.includes('group.append(element)')&&minimal.includes('menu.hidden=true'));

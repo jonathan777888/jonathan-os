@@ -33,21 +33,135 @@ function synWelsonOpen(ev){
 function synScreenPC(invite=''){
  if(document.getElementById('syn-vrs-host'))return;
  const host=document.createElement('div');host.id='syn-vrs-host';
- const root=host.attachShadow({mode:'open'});root.innerHTML="<style>\n:host{all:initial}*{box-sizing:border-box}dialog{padding:0;width:100vw;height:100dvh;max-width:100%;max-height:100%;color:#243c36;background:#f4f1e9;overflow:auto;border:none;font:16px/1.48 system-ui,sans-serif;overscroll-behavior:contain}dialog::backdrop{background:#07130f}main{max-width:964px;padding:20px 24px 44px;margin:auto}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #d8d9ce;padding-bottom:16px;margin-bottom:28px}header span{font-size:13px;font-weight:700;letter-spacing:.12em}h1,h2,p{margin:0}h1{font:clamp(33px,5vw,52px)/1.08 Georgia,serif;letter-spacing:-1px}h2{font-size:20px;font-weight:650}p{margin:10px 0 15px}small,.sub{color:#546961;font-size:14px}button,select{font:inherit;font-weight:550;color:inherit;padding:11px 16px;border-radius:13px;border:1px solid #c7d1c7;background:#fffdf8;cursor:pointer;min-height:44px}button:hover{border-color:#33745c}button:disabled{opacity:.45;cursor:default}button.main{background:#185743;color:white;border-color:#185743}button.quit{color:#923b2a}button:focus-visible,summary:focus-visible{outline:3px solid #d09948}a{color:#14604b}code,kbd{font:600 14px system-ui;border-radius:6px;border:1px solid #d6d9d0;background:white;padding:1px 6px;white-space:nowrap}ol{padding-left:20px}li{margin-bottom:10px;padding-left:4px}section{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:32px;margin-top:22px}article{background:#fffdf8;border:1px solid #d6dacf;padding:20px;border-radius:21px}#connect{text-align:center}#connect nav{justify-content:center}#qr{display:block;width:min(100%,248px);margin:10px auto;image-rendering:pixelated}#preview{margin:12px auto;display:block;width:100%;max-height:26vh;border-radius:10px;background:#091c16}#pin{display:block;font:bold 36px/1.6 ui-monospace,monospace;letter-spacing:.14em;color:#175543}#notice{margin:14px 0 0;padding:12px 15px;background:#e2ebdf;border-radius:12px;overflow-wrap:anywhere}#notice.error{background:#f5e3d9;color:#813b25}#picture{background:#071411;border-radius:20px;overflow:hidden;margin:14px auto;display:grid;place-items:center;min-height:120px}#picture video{display:block;width:100%;max-height:45dvh;object-fit:contain}details{margin-top:20px;border-top:1px solid #d7dbce;padding-top:15px}summary{cursor:pointer;font-weight:630}label.adjust{display:grid;grid-template-columns:110px 1fr 66px;align-items:center;gap:9px;margin:6px 0}input[type=range]{width:100%;min-height:32px;accent-color:#21614c}output{font-variant-numeric:tabular-nums;text-align:right}#stage{position:fixed;inset:0;width:100%;height:100dvh;background:black;z-index:2;overflow:hidden;color:white;touch-action:manipulation}#view{width:100%;height:100%;display:block}#dock{position:absolute;bottom:0;width:100%;justify-content:center;gap:6px;padding:10px 4px max(env(safe-area-inset-bottom),9px);background:linear-gradient(transparent,#000d)}#dock button{font-size:14px;min-height:39px;padding:7px 12px;background:#163c34e8;border:1px solid #6a998c;color:white}#turn{position:absolute;top:12%;text-align:center;width:100%;pointer-events:none}#dock:focus-within{opacity:1}#receive article{max-width:580px;margin:20px auto}#settings{max-width:580px;margin:18px auto}#url{width:100%;margin-top:12px;font:14px monospace;padding:8px}#device{font-weight:650}#actions .main{flex:1}#privacy{margin:18px 0 0}#phonecode{font-size:16px}#phonecode strong{display:block;letter-spacing:.12em;font-size:31px}#intro{max-width:680px}#choice{display:inline-flex;gap:6px;margin-top:8px;padding:4px;background:#e4e8de;border-radius:15px}#choice button{background:none;border:0;font-size:14px;padding:7px 13px;min-height:35px}#choice button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #152b2322}\n[hidden]{display:none!important}\n@media(max-width:720px){section{grid-template-columns:1fr;gap:15px}#connect{grid-row:1}main{padding:14px 16px}header{margin-bottom:19px}article{padding:15px}header span{font-size:11px}button{font-size:15px}#choice button{padding:8px 11px}label.adjust{grid-template-columns:92px 1fr 58px;font-size:14px}#qr{width:min(100%,218px)}}@media(orientation:landscape){#turn{display:none}}\n</style>\n<dialog aria-label=\"Écran PC dans le casque\">\n<main>\n<header><span>SYNAPSE　/　BUREAU VR</span><button id=\"back\">Retour à Synapse</button></header>\n<h1>Écran Windows en VR</h1>\n<p id=\"intro\">Garde le clavier et la souris du PC. Affiche le deuxième bureau sur ton téléphone, dans le casque ou à plat.</p>\n<div id=\"choice\"><button id=\"pcTab\">Sur mon PC</button><button id=\"mobileTab\">Sur mon téléphone</button></div>\n<div id=\"notice\" role=\"status\" hidden></div>\n<section id=\"send\">\n<div><h2>Préparer le bureau étendu</h2>\n<ol><li>Connecte le PC et le téléphone au même réseau Wi-Fi privé.</li>\n<li>Dans <b>Paramètres → Système → Affichage</b>, vérifie que Windows détecte deux écrans. Clique sur <b>Identifier</b>.</li>\n<li>Appuie sur <kbd>Win + P</kbd> et choisis <b>Étendre</b>. Place la fenêtre à afficher sur le deuxième écran avec <kbd>Win + Maj + →</kbd> ou <kbd>←</kbd>.</li>\n<li>Garde Synapse sur l’écran principal. Après l’association, choisis <b>Écran entier</b> puis l’écran 2 dans le navigateur.</li></ol>\n<details id=\"driver\"><summary>Windows ne voit qu’un seul écran ?</summary>\n<p>Un navigateur ne crée pas de moniteur Windows. Tu peux partager une fenêtre pour essayer immédiatement.</p>\n<p>Pour étendre le bureau sans autre écran physique, une option est <a href=\"https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">Virtual Display Driver</a>. Sur ton PC personnel, vérifie la version signée compatible avec ton système et suis le guide de l’éditeur. Cela nécessite des droits administrateur. Ne désactive pas les protections de Windows.</p>\n<p>Ajoute un seul moniteur virtuel. Essaie 1280 × 720 à 60 Hz et une mise à l’échelle de 150 %. À la fin, choisis <b>Écran du PC uniquement</b> avec <kbd>Win + P</kbd> si tu veux revenir à un seul écran.</p></details>\n<details><summary>Si le téléphone ne se connecte pas</summary><p>Utilise Chrome ou Edge sur Windows et ouvre le lien dans le navigateur du téléphone. Évite les réseaux invités qui isolent les appareils. Laisse les deux pages ouvertes, autorise l’accès au réseau local si demandé et génère un nouveau QR code si nécessaire.</p></details></div>\n<article id=\"connect\"><h2 id=\"step\">Associer le téléphone</h2><p id=\"explain\">Crée une invitation privée valable cinq minutes. Aucun partage ne commence sans ta confirmation.</p>\n<canvas id=\"qr\" hidden aria-label=\"Invitation à scanner depuis le téléphone\"></canvas>\n<input id=\"url\" readonly hidden aria-label=\"Lien privé temporaire\">\n<strong id=\"pin\" hidden></strong>\n<video id=\"preview\" autoplay muted playsinline hidden></video><p class=\"sub\" id=\"source\" hidden></p>\n<nav><button id=\"pair\" class=\"main\">Créer le QR code</button>\n<button id=\"copy\" hidden>Copier le lien</button>\n<button id=\"select\" class=\"main\" hidden>Choisir l’écran</button>\n<button id=\"confirm\" class=\"main\" hidden>Transmettre au casque</button>\n<button id=\"cancel\" class=\"quit\" hidden>Annuler</button></nav></article>\n</section>\n<div id=\"receive\" hidden>\n<article id=\"scanHelp\"><h2>Scanne le QR code du PC</h2><p>Sur Windows, ouvre Synapse → Menu → Écran Windows en VR. Crée ton QR code et scanne-le avec l’application caméra de ton téléphone.</p></article>\n<article id=\"joinBox\" hidden><h2>Recevoir l’image du PC</h2><p id=\"phonecode\">N’accepte que l’invitation créée sur ton propre ordinateur.</p><nav><button id=\"join\" class=\"main\">Associer ce téléphone</button><button id=\"disconnect\" class=\"quit\" hidden>Déconnecter</button></nav></article>\n<div id=\"picture\" hidden><video id=\"screen\" playsinline autoplay muted></video></div>\n<nav id=\"actions\"><button id=\"play\" hidden>Lire la vidéo</button><button id=\"enter\" class=\"main\" hidden>Passer en VR</button><button id=\"demo\">Tester le réglage VR</button></nav>\n<article id=\"settings\"><h2>Réglage du casque</h2>\n<label class=\"adjust\">Écart par œil<input type=\"range\" id=\"offset\" min=\"-55\" max=\"55\" value=\"-24\"><output id=\"gap\"></output></label>\n<label class=\"adjust\">Taille<input type=\"range\" id=\"size\" min=\"55\" max=\"180\" value=\"94\"><output id=\"scale\"></output></label>\n<label class=\"adjust\">Hauteur<input type=\"range\" id=\"y\" min=\"-50\" max=\"50\" value=\"0\"><output id=\"shift\"></output></label>\n<nav><button id=\"reset\">Réinitialiser</button><label><input type=\"checkbox\" id=\"circle\" checked> Masque circulaire</label></nav>\n<p class=\"sub\">En paysage, cherche une seule croix nette. Touche l’écran pour afficher les commandes. Si la vision reste double ou inconfortable, retire le casque.</p></article>\n</div>\n<p class=\"sub\" id=\"privacy\">Affichage seul, sans son, caméra ni contrôle à distance. Internet sert à l’association via Supabase. La vidéo passe directement entre les deux appareils par WebRTC. Garde l’invitation privée.</p>\n</main>\n<div id=\"stage\" hidden><canvas id=\"view\" aria-label=\"Vue du casque\"></canvas><div id=\"turn\">Tourne ton téléphone en paysage</div><nav id=\"dock\"><button id=\"left\">Écart −</button><button id=\"right\">Écart +</button><button id=\"shrink\">Taille −</button><button id=\"grow\">Taille +</button><button id=\"reading\">Loupe ×1</button><button id=\"flat\">Quitter la VR</button><button id=\"stop\" hidden>Arrêter</button></nav></div>\n</dialog>\n";
+ const root=host.attachShadow({mode:'open'});root.innerHTML="<style>\n:host{all:initial}*{box-sizing:border-box}dialog{padding:0;width:100vw;height:100dvh;max-width:100%;max-height:100%;color:#243c36;background:#f4f1e9;overflow:auto;border:none;font:16px/1.48 system-ui,sans-serif;overscroll-behavior:contain}dialog::backdrop{background:#07130f}main{max-width:964px;padding:20px 24px 44px;margin:auto}header,nav,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #d8d9ce;padding-bottom:16px;margin-bottom:28px}header span{font-size:13px;font-weight:700;letter-spacing:.12em}h1,h2,p{margin:0}h1{font:clamp(33px,5vw,52px)/1.08 Georgia,serif;letter-spacing:-1px}h2{font-size:20px;font-weight:650}p{margin:10px 0 15px}small,.sub{color:#546961;font-size:14px}button,select{font:inherit;font-weight:550;color:inherit;padding:11px 16px;border-radius:13px;border:1px solid #c7d1c7;background:#fffdf8;cursor:pointer;min-height:44px}button:hover{border-color:#33745c}button:disabled{opacity:.45;cursor:default}button.main{background:#185743;color:white;border-color:#185743}button.quit{color:#923b2a}button:focus-visible,summary:focus-visible{outline:3px solid #d09948}a{color:#14604b}code,kbd{font:600 14px system-ui;border-radius:6px;border:1px solid #d6d9d0;background:white;padding:1px 6px;white-space:nowrap}ol{padding-left:20px}li{margin-bottom:10px;padding-left:4px}section{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:32px;margin-top:22px}article{background:#fffdf8;border:1px solid #d6dacf;padding:20px;border-radius:21px}#connect{text-align:center}#connect nav{justify-content:center}#qr{display:block;width:min(100%,248px);margin:10px auto;image-rendering:pixelated}#preview{margin:12px auto;display:block;width:100%;max-height:26vh;border-radius:10px;background:#091c16}#pin{display:block;font:bold 36px/1.6 ui-monospace,monospace;letter-spacing:.14em;color:#175543}#notice{margin:14px 0 0;padding:12px 15px;background:#e2ebdf;border-radius:12px;overflow-wrap:anywhere}#notice.error{background:#f5e3d9;color:#813b25}#picture{background:#071411;border-radius:20px;overflow:hidden;margin:14px auto;display:grid;place-items:center;min-height:120px}#picture video{display:block;width:100%;max-height:45dvh;object-fit:contain}details{margin-top:20px;border-top:1px solid #d7dbce;padding-top:15px}summary{cursor:pointer;font-weight:630}label.adjust{display:grid;grid-template-columns:110px 1fr 66px;align-items:center;gap:9px;margin:6px 0}input[type=range]{width:100%;min-height:32px;accent-color:#21614c}output{font-variant-numeric:tabular-nums;text-align:right}#stage{position:fixed;inset:0;width:100%;height:100dvh;background:black;z-index:2;overflow:hidden;color:white;touch-action:manipulation}#view{width:100%;height:100%;display:block}#dock{position:absolute;bottom:0;width:100%;justify-content:center;gap:6px;padding:10px 4px max(env(safe-area-inset-bottom),9px);background:linear-gradient(transparent,#000d)}#dock button{font-size:14px;min-height:39px;padding:7px 12px;background:#163c34e8;border:1px solid #6a998c;color:white}#turn{position:absolute;top:12%;text-align:center;width:100%;pointer-events:none}#dock:focus-within{opacity:1}#extendSetup select{width:100%;margin:5px 0 12px}#extendSetup label{display:block;font-size:14px}#extendSetup{margin-bottom:12px}#extendCheck nav button{font-size:13px;padding:8px 10px}#verifyExtend{display:block;text-align:left;margin:10px 0 15px;font-size:14px}#markerStatus{font-weight:650}#receive article{max-width:580px;margin:20px auto}#settings{max-width:580px;margin:18px auto}#url{width:100%;margin-top:12px;font:14px monospace;padding:8px}#device{font-weight:650}#actions .main{flex:1}#privacy{margin:18px 0 0}#phonecode{font-size:16px}#phonecode strong{display:block;letter-spacing:.12em;font-size:31px}#intro{max-width:680px}#choice{display:inline-flex;gap:6px;margin-top:8px;padding:4px;background:#e4e8de;border-radius:15px}#choice button{background:none;border:0;font-size:14px;padding:7px 13px;min-height:35px}#choice button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #152b2322}\n[hidden]{display:none!important}\n@media(max-width:720px){section{grid-template-columns:1fr;gap:15px}#connect{grid-row:1}main{padding:14px 16px}header{margin-bottom:19px}article{padding:15px}header span{font-size:11px}button{font-size:15px}#choice button{padding:8px 11px}label.adjust{grid-template-columns:92px 1fr 58px;font-size:14px}#qr{width:min(100%,218px)}}@media(orientation:landscape){#turn{display:none}}\n</style>\n<dialog aria-label=\"Écran PC dans le casque\">\n<main>\n<header><span>SYNAPSE　/　BUREAU VR</span><button id=\"back\">Retour à Synapse</button></header>\n<h1>Écran Windows en VR</h1>\n<p id=\"intro\">Utilise ton casque comme deuxième écran de Windows. Le clavier et la souris restent connectés au PC.</p>\n<div id=\"choice\"><button id=\"pcTab\">Sur mon PC</button><button id=\"mobileTab\">Sur mon téléphone</button></div>\n<div id=\"notice\" role=\"status\" hidden></div>\n<section id=\"send\">\n<div><article id=\"extendSetup\"><h2>Mode d’affichage</h2>\n<label for=\"displayMode\">Bureau Windows</label><select id=\"displayMode\"><option value=\"extend\">Écran indépendant (étendre)</option><option value=\"mirror\">Recopie / fenêtre</option></select>\n<div id=\"extendCheck\"><p class=\"sub\">Un moniteur physique, un adaptateur HDMI virtuel ou un pilote d’écran virtuel doit déjà fournir un écran supplémentaire à Windows.</p>\n<nav><button id=\"detect\">Détecter les écrans</button><button id=\"marker\">Afficher le repère sur l’écran 2</button></nav><p class=\"sub\"><a href=\"ms-settings:display\">Ouvrir les paramètres d’affichage Windows</a> · <button id=\"setupDriver\" style=\"min-height:32px;padding:5px 9px;font-size:13px\">Configurer un écran virtuel</button></p>\n<p id=\"displayStatus\" role=\"status\" class=\"sub\">Vérifie que Windows est en mode Étendre.</p>\n<label><input type=\"checkbox\" id=\"manualExtend\"> Windows affiche deux bureaux distincts en mode Étendre (vérification manuelle).</label>\n<p id=\"markerStatus\" class=\"sub\" hidden></p></div>\n<label for=\"quality\">Qualité de transmission</label><select id=\"quality\"><option value=\"read\">Lecture nette · 1080p / 20 i/s</option><option value=\"high\">Haute définition · 1440p / 20 i/s</option><option value=\"fluid\">Fluide · 1080p / 30 i/s</option></select>\n<p class=\"sub\">Résolution cible selon le moniteur et le Wi-Fi. Pour du texte, commence par Lecture nette et une échelle de 150 à 200 % dans Windows.</p>\n</article><h2 style=\"margin-top:22px\">Préparer le bureau étendu</h2>\n<ol><li>Connecte le PC et le téléphone au même réseau Wi-Fi privé.</li>\n<li>Dans <b>Paramètres → Système → Affichage</b>, vérifie que Windows détecte deux écrans. Clique sur <b>Identifier</b>.</li>\n<li>Appuie sur <kbd>Win + P</kbd> et choisis <b>Étendre</b>. Place la fenêtre à afficher sur le deuxième écran avec <kbd>Win + Maj + →</kbd> ou <kbd>←</kbd>.</li>\n<li>Garde Synapse sur l’écran principal. Après l’association, choisis <b>Écran entier</b> puis l’écran 2 dans le navigateur.</li></ol>\n<details id=\"driver\"><summary>Windows ne voit qu’un seul écran ?</summary>\n<p>Il faut d’abord ajouter un moniteur à Windows. Pour tester sans moniteur supplémentaire, sélectionne Recopie / fenêtre.</p>\n<p>Pour créer un écran virtuel, ouvre <a href=\"https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest\" target=\"_blank\" rel=\"noopener noreferrer\">Virtual Driver Control et Virtual Display Driver (éditeur)</a>. Sur Windows 10/11 x64, télécharge l’application portable signée, vérifie sa signature numérique et installe le pilote depuis Dashboard avec les droits administrateur. Ajoute un moniteur virtuel. Sur ARM64, utilise le paquet signé adapté et le guide de l’éditeur. Ne désactive pas les protections Windows.</p>\n<p>Commence avec un seul moniteur virtuel, en 1920 × 1080 à 60 Hz et avec une mise à l’échelle de 150 % à 200 %. Si ton PC ou ton réseau peine, essaie 1280 × 720. Reviens ensuite ici et détecte les écrans. À la fin, choisis <b>Écran du PC uniquement</b> avec <kbd>Win + P</kbd> si tu veux revenir à un seul écran.</p></details>\n<details><summary>Si le téléphone ne se connecte pas</summary><p>Utilise Chrome ou Edge sur Windows et ouvre le lien dans le navigateur du téléphone. Évite les réseaux invités qui isolent les appareils. Laisse les deux pages ouvertes, autorise l’accès au réseau local si demandé et génère un nouveau QR code si nécessaire.</p></details></div>\n<article id=\"connect\"><h2 id=\"step\">Associer le téléphone</h2><p id=\"explain\">Crée une invitation privée valable cinq minutes. Aucun partage ne commence sans ta confirmation.</p>\n<canvas id=\"qr\" hidden aria-label=\"Invitation à scanner depuis le téléphone\"></canvas>\n<input id=\"url\" readonly hidden aria-label=\"Lien privé temporaire\">\n<strong id=\"pin\" hidden></strong>\n<video id=\"preview\" autoplay muted playsinline hidden></video><p class=\"sub\" id=\"source\" hidden></p>\n<label id=\"verifyExtend\" hidden><input type=\"checkbox\" id=\"verifiedScreen\"> Je reconnais le deuxième bureau dans cet aperçu (pas mon écran principal).</label>\n<nav><button id=\"pair\" class=\"main\">Créer le QR code</button>\n<button id=\"copy\" hidden>Copier le lien</button>\n<button id=\"select\" class=\"main\" hidden>Choisir l’écran</button>\n<button id=\"confirm\" class=\"main\" hidden>Transmettre au casque</button>\n<button id=\"cancel\" class=\"quit\" hidden>Annuler</button></nav></article>\n</section>\n<div id=\"receive\" hidden>\n<article id=\"scanHelp\"><h2>Scanne le QR code du PC</h2><p>Sur Windows, ouvre Synapse → Menu → Écran Windows en VR. Crée ton QR code et scanne-le avec l’application caméra de ton téléphone.</p></article>\n<article id=\"joinBox\" hidden><h2>Recevoir l’image du PC</h2><p id=\"phonecode\">N’accepte que l’invitation créée sur ton propre ordinateur.</p><nav><button id=\"join\" class=\"main\">Associer ce téléphone</button><button id=\"disconnect\" class=\"quit\" hidden>Déconnecter</button></nav></article>\n<div id=\"picture\" hidden><video id=\"screen\" playsinline autoplay muted></video></div><p class=\"sub\" id=\"receiveQuality\" role=\"status\" hidden></p>\n<nav id=\"actions\"><button id=\"play\" hidden>Lire la vidéo</button><button id=\"enter\" class=\"main\" hidden>Passer en VR</button><button id=\"demo\">Tester le réglage VR</button></nav>\n<article id=\"settings\"><h2>Réglage du casque</h2>\n<label class=\"adjust\">Écart par œil<input type=\"range\" id=\"offset\" min=\"-55\" max=\"55\" value=\"-24\"><output id=\"gap\"></output></label>\n<label class=\"adjust\">Taille<input type=\"range\" id=\"size\" min=\"55\" max=\"180\" value=\"94\"><output id=\"scale\"></output></label>\n<label class=\"adjust\">Hauteur<input type=\"range\" id=\"y\" min=\"-50\" max=\"50\" value=\"0\"><output id=\"shift\"></output></label>\n<nav><button id=\"reset\">Réinitialiser</button><label><input type=\"checkbox\" id=\"circle\" checked> Masque circulaire</label></nav>\n<p class=\"sub\">En paysage, cherche une seule croix nette. Touche l’écran pour afficher les commandes. Si la vision reste double ou inconfortable, retire le casque.</p></article>\n</div>\n<p class=\"sub\" id=\"privacy\">Affichage seul, sans son, caméra ni contrôle à distance. Internet sert à l’association via Supabase. La vidéo passe directement entre les deux appareils par WebRTC. Garde l’invitation privée.</p>\n</main>\n<div id=\"stage\" hidden><canvas id=\"view\" aria-label=\"Vue du casque\"></canvas><div id=\"turn\">Tourne ton téléphone en paysage</div><nav id=\"dock\"><button id=\"left\">Écart −</button><button id=\"right\">Écart +</button><button id=\"shrink\">Taille −</button><button id=\"grow\">Taille +</button><button id=\"reading\">Loupe ×1</button><button id=\"contrast\">Contraste normal</button><button id=\"flat\">Quitter la VR</button><button id=\"stop\" hidden>Arrêter</button></nav></div>\n</dialog>\n";
  document.body.append(host);
  const get=id=>root.getElementById(id),dialog=root.querySelector('dialog'),video=get('screen'),stage=get('stage'),view=get('view'),ctx=view.getContext('2d',{alpha:false});
  const see=(id,yes)=>{get(id).hidden=!yes};
  const textAt=(id,t)=>{get(id).textContent=t};
  function notice(t,bad=false){textAt('notice',t);get('notice').classList.toggle('error',bad);see('notice',!!t)}
  let phone=!!invite||matchMedia('(pointer:coarse)').matches&&!navigator.mediaDevices?.getDisplayMedia,run=null,raf=0,fadeTimer=0,lock=null,testing=false,drag=null;
+ const qualityProfiles={
+  read:{label:'Lecture nette',width:1920,height:1080,fps:20,bitrate:10000000,hint:'text',preference:'maintain-resolution'},
+  high:{label:'Haute définition',width:2560,height:1440,fps:20,bitrate:16000000,hint:'text',preference:'maintain-resolution'},
+  fluid:{label:'Fluide',width:1920,height:1080,fps:30,bitrate:10000000,hint:'detail',preference:'balanced'}
+ };
+ let displayDetails=null,displayState='unknown',displayRequest=0,markerWindow=null;
+ function extendedReady(){
+  return get('displayMode').value!=='extend'||displayState==='multiple'||(displayState==='unknown'&&get('manualExtend').checked);
+ }
+ function updateSetup(){
+  const extend=get('displayMode').value==='extend';
+  see('extendCheck',extend);
+  get('manualExtend').disabled=displayState!=='unknown'||!!run;
+  for(const k of ['displayMode','quality','detect'])get(k).disabled=!!run||(!extend&&k==='detect');
+  get('marker').disabled=!extend||!(displayState==='multiple'||(displayState==='unknown'&&get('manualExtend').checked));
+  get('pair').disabled=!!run||!extendedReady();
+  get('pair').title=extendedReady()?'':'Détecte un écran supplémentaire ou confirme la vérification manuelle.';
+ }
+ function reportDisplays(){
+  const screens=displayDetails?.screens;
+  if(screens?.length){
+   displayState=screens.length>1?'multiple':'single';
+   get('manualExtend').checked=false;
+   textAt('displayStatus',screens.length>1?screens.length+' écrans indépendants détectés. Identifie celui à transmettre.':'Un seul écran détecté. Ajoute un moniteur virtuel puis choisis Étendre dans Windows.');
+   if(run?.mode==='extend'&&displayState==='single'){finish('Le deuxième écran a disparu. Partage arrêté.',true);return}
+  }else{
+   displayState='unknown';
+   textAt('displayStatus','La détection automatique est indisponible. Vérifie les deux bureaux dans les paramètres Windows, puis confirme ci-dessous.');
+  }
+  updateSetup()
+ }
+ async function detectDisplays(){
+  const request=++displayRequest;
+  get('detect').disabled=true;
+  try{
+   if(typeof window.getScreenDetails!=='function')throw Error('unsupported');
+   const details=await window.getScreenDetails();
+   if(request!==displayRequest||!host.isConnected)return;
+   if(displayDetails!==details){
+    if(displayDetails)displayDetails.removeEventListener('screenschange',reportDisplays);
+    displayDetails=details;details.addEventListener('screenschange',reportDisplays);
+   }
+  }catch{
+   if(request!==displayRequest||!host.isConnected)return;
+   if(displayDetails)displayDetails.removeEventListener('screenschange',reportDisplays);displayDetails=null;
+  }
+  reportDisplays()
+ }
+ function closeMarker(){
+  try{if(markerWindow&&!markerWindow.closed)markerWindow.close()}catch{}
+  markerWindow=null;see('markerStatus',false)
+ }
+ function openMarker(){
+  if(get('displayMode').value!=='extend'||!extendedReady())return;
+  closeMarker();
+  const target=displayDetails?.screens.find(x=>!x.isPrimary);
+  const x=target?Math.round(target.availLeft+Math.max(0,(target.availWidth-520)/2)):screen.availLeft||0;
+  const y=target?Math.round(target.availTop+Math.max(0,(target.availHeight-300)/2)):screen.availTop||0;
+  const popup=window.open('about:blank','_blank','popup,width=520,height=300,left='+x+',top='+y);
+  if(!popup){notice('Autorise les fenêtres contextuelles ou place une fenêtre reconnaissable sur ton deuxième écran.',true);return}
+  markerWindow=popup;
+  try{
+   popup.document.title='Synapse - Repère du deuxième écran';
+   const body=popup.document.body;body.style.cssText='margin:0;background:#102a26;color:#fff;display:grid;place-content:center;text-align:center;min-height:100vh;font:700 24px system-ui';
+   const big=popup.document.createElement('div');big.textContent='SYNAPSE — ÉCRAN 2';big.style.fontSize='40px';
+   const hint=popup.document.createElement('p');hint.textContent='Place ce repère sur le bureau secondaire.';hint.style.fontSize='18px';
+   body.replaceChildren(big,hint);
+   if(target)try{popup.moveTo(x,y)}catch{}
+   popup.focus();
+   textAt('markerStatus','Repère ouvert. Place-le sur le bureau secondaire avec Win + Maj + flèche si nécessaire, puis reviens dans Synapse sur le bureau principal.');
+   see('markerStatus',true)
+  }catch{closeMarker();notice('Ouvre une fenêtre reconnaissable sur le deuxième écran.',true)}
+ }
+ get('detect').onclick=detectDisplays;get('marker').onclick=openMarker;
+ get('setupDriver').onclick=()=>{get('driver').open=true;get('driver').scrollIntoView({block:'nearest'})};
+ get('manualExtend').onchange=updateSetup;
+ get('displayMode').onchange=()=>{closeMarker();updateSetup()};
+ function updatePreviewConfirmation(){
+  const requires=run?.mode==='extend'&&run?.phase==='preview';
+  see('verifyExtend',requires);
+  get('confirm').disabled=!!requires&&!get('verifiedScreen').checked
+ }
+ get('verifiedScreen').onchange=updatePreviewConfirmation;
+ function receiveStats(s){
+  if(run!==s||!phone||!s.pc)return;
+  const dims=video.videoWidth&&video.videoHeight?video.videoWidth+' × '+video.videoHeight:'Image en attente';
+  const label=s.mode==='extend'?'Bureau étendu sélectionné':s.mode==='mirror'?'Source partagée':'Écran PC';
+  const suffix=Number.isFinite(s.fps)&&s.fps>0?' · '+Math.round(s.fps)+' i/s':'';
+  textAt('receiveQuality',label+' · '+dims+suffix);see('receiveQuality',true);
+ }
+ async function pollStats(s){
+  if(run!==s||!phone||!s.pc)return;
+  try{
+   const stats=await s.pc.getStats();
+   if(run!==s)return;
+   stats.forEach(r=>{if(r.type==='inbound-rtp'&&(r.kind==='video'||r.mediaType==='video')&&!r.isRemote)s.fps=r.framesPerSecond});
+  }catch{}
+  receiveStats(s)
+ }
+ video.addEventListener('resize',()=>{if(run)receiveStats(run)});
+ async function tuneDesktopSender(sender,profile){
+  if(!sender?.getParameters||!sender?.setParameters)return;
+  try{
+   const p=sender.getParameters();
+   if(!p.encodings?.length)return;
+   p.degradationPreference=profile.preference;
+   p.encodings.forEach(e=>{e.maxBitrate=profile.bitrate;e.maxFramerate=profile.fps;e.scaleResolutionDownBy=1});
+   try{await sender.setParameters(p)}catch{
+    const fallback=sender.getParameters();if(!fallback.encodings?.length)return;
+    fallback.encodings.forEach(e=>{e.maxBitrate=profile.bitrate;e.maxFramerate=profile.fps});
+    await sender.setParameters(fallback)
+   }
+  }catch{/* Browser defaults remain usable. */}
+ }
  const show=()=>{
   see('send',!phone);see('receive',phone);see('choice',!run&&!invite);
   see('scanHelp',!invite);see('joinBox',!!invite);
-  get('pcTab').setAttribute('aria-pressed',String(!phone));get('mobileTab').setAttribute('aria-pressed',String(phone));
+  get('pcTab').setAttribute('aria-pressed',String(!phone));get('mobileTab').setAttribute('aria-pressed',String(phone));updateSetup();
  };
  function step(title,note,buttons){
   textAt('step',title);textAt('explain',note);
-  for(const k of ['pair','qr','copy','pin','select','confirm','preview','source','cancel','url'])see(k,buttons.includes(k));
+  for(const k of ['pair','qr','copy','pin','select','confirm','preview','source','cancel','url'])see(k,buttons.includes(k));updatePreviewConfirmation();
  }
  get('pcTab').onclick=()=>{phone=false;notice('');show()};get('mobileTab').onclick=()=>{phone=true;notice('');show()};
  const params=['offset','size','y'],defaults=[-24,94,0];
@@ -62,7 +176,9 @@ function synScreenPC(invite=''){
  for(const [key,id,inc] of [['left','offset',-2],['right','offset',2],['grow','size',5],['shrink','size',-5]])
  get(key).onclick=()=>{get(id).value=+get(id).value+inc;calib();dock()};
  function dock(){see('dock',true);clearTimeout(fadeTimer);fadeTimer=setTimeout(()=>see('dock',false),4200)}
- let magnify=1,cropX=.5,cropY=.5,readingDrag=null,readingMoved=false,deskW=1,deskH=1;
+ let magnify=1,cropX=.5,cropY=.5,readingDrag=null,readingMoved=false,deskW=1,deskH=1,highContrast=false,lastPaint='';
+ function contrast(enabled){highContrast=enabled;view.style.filter=enabled?'contrast(1.12)':'';textAt('contrast',enabled?'Contraste +':'Contraste normal')}
+ get('contrast').onclick=()=>{contrast(!highContrast);dock()};
  function reading(z){
   magnify=z;cropX=cropY=.5;readingDrag=null;readingMoved=false;
   textAt('reading','Loupe ×'+z);view.style.touchAction=z>1?'none':'';
@@ -97,6 +213,11 @@ function synScreenPC(invite=''){
  function paint(){
   if(stage.hidden)return;
   const w=view.clientWidth,h=view.clientHeight,ratio=Math.min(devicePixelRatio||1,4096/Math.max(1,w,h),Math.sqrt(5000000/Math.max(1,w*h))),pw=Math.round(w*ratio),ph=Math.round(h*ratio);
+  // Redraw only when a new video frame, zoom, or original optical setting changes.
+  const frame=testing?'test':video.getVideoPlaybackQuality?.()?.totalVideoFrames||video.currentTime;
+  const signature=[w,h,pw,ph,frame,video.videoWidth,video.videoHeight,video.readyState,testing,magnify,cropX,cropY,get('offset').value,get('size').value,get('y').value,get('circle').checked].join('|');
+  if(lastPaint===signature){raf=requestAnimationFrame(paint);return}
+  lastPaint=signature;
   if(view.width!==pw||view.height!==ph){view.width=pw;view.height=ph}
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='black';ctx.fillRect(0,0,w,h);
   let aspect=testing?16/9:video.videoWidth/Math.max(1,video.videoHeight);
@@ -126,12 +247,12 @@ function synScreenPC(invite=''){
  }
  function enter(test){
   if(!test&&!video.srcObject)return;
-  reading(1);see('reading',!test);testing=test;stage.hidden=false;see('stop',!!run);dock();cancelAnimationFrame(raf);paint();keepOn();
+  reading(1);contrast(false);lastPaint='';see('reading',!test);see('contrast',!test);testing=test;stage.hidden=false;see('stop',!!run);dock();cancelAnimationFrame(raf);paint();keepOn();
   if(!test)video.play().catch(()=>{exitView();see('play',true)});
   if(stage.requestFullscreen)stage.requestFullscreen().then(()=>{if(!stage.hidden)screen.orientation?.lock?.('landscape')?.catch(()=>{})}).catch(()=>{})
  }
  function exitView(){
-  stage.hidden=true;cancelAnimationFrame(raf);clearTimeout(fadeTimer);
+  stage.hidden=true;lastPaint='';cancelAnimationFrame(raf);clearTimeout(fadeTimer);
   ctx.clearRect(0,0,view.width,view.height);view.width=1;
   if(lock){lock.release().catch(()=>{});lock=null}
   if(root.fullscreenElement===stage)document.exitFullscreen().catch(()=>{});
@@ -162,7 +283,7 @@ function synScreenPC(invite=''){
    textAt('pin',p.pin);get('qr').width=1;get('url').value='';
    step('Vérifie le code','Choisis l’écran seulement si ces six chiffres correspondent à ceux de ton téléphone.',['pin','select','cancel']);
   }else if(phone&&p.type==='answer'&&p.id===s.id&&s.phase==='sent'){
-   s.phase='connecting';textAt('phonecode','Connexion au bureau…');
+   s.phase='connecting';s.mode=p.mode==='extend'?'extend':p.mode==='mirror'?'mirror':null;textAt('phonecode','Connexion au bureau…');
    try{await s.pc.setRemoteDescription({type:'answer',sdp:p.sdp});watch(s)}catch{fail(s)}
   }
  }
@@ -174,9 +295,9 @@ function synScreenPC(invite=''){
   if(run===s)finish(reason,true)
  }
  function finish(message='Partage arrêté.',error=false){
-  const s=run;run=null;exitView();
+  const s=run;run=null;exitView();closeMarker();get('verifiedScreen').checked=false;see('verifyExtend',false);see('receiveQuality',false);
   if(s){
-   clearTimeout(s.limit);clearTimeout(s.lost);clearTimeout(s.connectTimer);
+   clearTimeout(s.limit);clearTimeout(s.lost);clearTimeout(s.connectTimer);clearInterval(s.statsTimer);
    try{s.ctrl?.send('stop')}catch{}
    socketOff(s);s.pc?.close();s.media?.getTracks().forEach(t=>t.stop());s.key=null;s.link=''
   }
@@ -207,7 +328,7 @@ function synScreenPC(invite=''){
    if(cs==='connected'){
     s.linked=true;clearTimeout(s.connectTimer);clearTimeout(s.lost);clearTimeout(s.limit);socketOff(s);notice('');
     if(!phone){step('Écran transmis','Utilise le clavier et la souris du PC. Garde cet onglet ouvert.',['preview','source','cancel']);textAt('cancel','Arrêter le partage')}
-    else {textAt('phonecode','PC connecté · passe en paysage pour le casque.');see('demo',false);see('enter',true)}
+    else {textAt('phonecode','PC connecté · passe en paysage pour le casque.');see('demo',false);see('enter',true);receiveStats(s);clearInterval(s.statsTimer);s.statsTimer=setInterval(()=>pollStats(s),2000);pollStats(s)}
    }else if(cs==='failed'||cs==='closed')fail(s);
    else if(cs==='disconnected'){clearTimeout(s.lost);s.lost=setTimeout(()=>fail(s,'Connexion perdue. Le partage est arrêté.'),10000)}
   };
@@ -241,30 +362,34 @@ function synScreenPC(invite=''){
  get('select').onclick=async()=>{
   const s=run;if(!s||phone||!['compare','preview'].includes(s.phase))return;
   if(!navigator.mediaDevices?.getDisplayMedia)return fail(s,'Lance le partage depuis Chrome ou Edge sur le PC.');
-  get('select').disabled=true;get('confirm').disabled=true;
+  get('select').disabled=true;get('confirm').disabled=true;get('verifiedScreen').checked=false;
   try{
-   const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:30},width:{ideal:1920},height:{ideal:1080}},audio:false,selfBrowserSurface:'exclude',surfaceSwitching:'exclude'});
+   const profile=s.quality;
+   const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:profile.fps,max:profile.fps},width:{ideal:profile.width},height:{ideal:profile.height},...(s.mode==='extend'?{displaySurface:'monitor'}:{})},audio:false,selfBrowserSurface:'exclude',surfaceSwitching:'exclude'});
    if(s!==run){stream.getTracks().forEach(t=>t.stop());return}
-   s.media?.getTracks().forEach(t=>t.stop());s.media=stream;
    const track=stream.getVideoTracks()[0],cfg=track.getSettings();
+   if(s.mode==='extend'&&cfg.displaySurface!=='monitor'){stream.getTracks().forEach(t=>t.stop());notice('Mode étendu : sélectionne Écran entier, puis le deuxième écran Windows. Une fenêtre ou un onglet ne convient pas.',true);return}
+   s.media?.getTracks().forEach(t=>t.stop());s.media=stream;get('verifiedScreen').checked=false;
    track.onended=()=>{if(s===run&&stream===s.media)finish('Partage arrêté dans le navigateur.')};
-   track.contentHint='text';if(track.contentHint!=='text')track.contentHint='detail';
-   textAt('source',(cfg.displaySurface==='monitor'?'Écran entier':cfg.displaySurface==='window'?'Fenêtre':cfg.displaySurface==='browser'?'Onglet':'Source choisie')+(cfg.width?' · '+cfg.width+' × '+cfg.height:''));
+   try{track.contentHint=profile.hint;if(track.contentHint!==profile.hint)track.contentHint='detail'}catch{}
+   textAt('source',(cfg.displaySurface==='monitor'?'Écran entier':cfg.displaySurface==='window'?'Fenêtre':cfg.displaySurface==='browser'?'Onglet':'Source choisie')+(cfg.width?' · '+cfg.width+' × '+cfg.height:'')+' · '+profile.label);
    get('preview').srcObject=stream;s.phase='preview';notice('');
-   step('Aperçu privé','Vérifie le contenu. Si tu veux un bureau étendu, assure-toi d’avoir choisi le deuxième écran.',['preview','source','pin','select','confirm','cancel']);
+   step('Aperçu privé',s.mode==='extend'?'Vérifie le repère ou la fenêtre sur le bureau secondaire, puis confirme que tu vois le bon écran.':'Vérifie le contenu à partager.',['preview','source','pin','select','confirm','cancel']);
    textAt('select','Changer de source')
   }catch{if(s===run)notice('Capture annulée ou refusée. Choisis à nouveau la source ou annule.',true)}
-  finally{if(run===s){get('select').disabled=false;get('confirm').disabled=false}}
+  finally{if(run===s){get('select').disabled=false;updatePreviewConfirmation()}}
  };
  get('confirm').onclick=async()=>{
-  const s=run;if(!s||s.phase!=='preview'||!s.media?.active)return;
+  const s=run;if(!s||s.phase!=='preview'||!s.media?.active||s.mode==='extend'&&(!get('verifiedScreen').checked||s.media.getVideoTracks()[0]?.getSettings().displaySurface!=='monitor'))return;
+  closeMarker();
   s.phase='connecting';step('Connexion…','Garde les deux appareils sur le même réseau.',['preview','cancel']);
   try{
    const pc=makePeer(s);await pc.setRemoteDescription({type:'offer',sdp:s.offer});
    if(run!==s)return;
-   pc.addTrack(s.media.getVideoTracks()[0],s.media);
+   const sender=pc.addTrack(s.media.getVideoTracks()[0],s.media);
    const sdp=await gather(pc,await pc.createAnswer());
-   if(run!==s)return;await signal(s,{type:'answer',id:s.id,sdp});watch(s)
+   if(run!==s)return;await tuneDesktopSender(sender,s.quality);
+   if(run!==s)return;await signal(s,{type:'answer',id:s.id,sdp,mode:s.mode});watch(s)
   }catch{fail(s)}
  };
  function loadQr(){
@@ -292,7 +417,8 @@ function synScreenPC(invite=''){
   if(run)return;
   if(!isSecureContext||!crypto.subtle||!window.RTCPeerConnection){notice('Ouvre la version HTTPS dans un navigateur récent.',true);return}
   if(!phone&&!navigator.mediaDevices?.getDisplayMedia){notice('Utilise ce bouton sur le PC dans Chrome ou Edge.',true);return}
-  const s=run={counter:1,phase:'joining'};show();notice('');textAt('copy','Copier le lien');
+  if(!phone&&!extendedReady()){notice('Vérifie d’abord que Windows possède deux bureaux distincts.',true);return}
+  const s=run={counter:1,phase:'joining',mode:phone?null:get('displayMode').value,quality:qualityProfiles[get('quality').value]||qualityProfiles.read};show();notice('');textAt('copy','Copier le lien');
   if(phone){see('join',false);see('disconnect',true);textAt('phonecode','Association en cours…')}
   else step('Création de l’invitation…','Connexion au service d’association.',['cancel']);
   try{
@@ -333,7 +459,7 @@ function synScreenPC(invite=''){
  const events=new AbortController(),opts={signal:events.signal};
  function close(){if(dialog.open)dialog.close()}
  function clean(){
-  events.abort();finish();host.remove();
+  ++displayRequest;if(displayDetails)displayDetails.removeEventListener('screenschange',reportDisplays);displayDetails=null;events.abort();finish();host.remove();
   if(location.hash.startsWith('#ecran-pc'))history.replaceState(history.state,'',location.pathname+location.search+'#synapse')
  }
  get('back').onclick=close;dialog.onclose=clean;
