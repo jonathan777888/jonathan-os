@@ -5,3 +5,15 @@
 .sv-award-verse .st-pair{margin:0;border:0;padding:.25em}
 .sv-award-verse .st-copy,.sv-award-verse .st-copy strong{font-size:1em}
 .sv-award-row .st-art{float:left;width:2.25em;margin-right:.5em}
+
+.st-ultimate{border:1px solid #aa8b4b;border-radius:14px;background:#10292a;color:#fff4da;padding:12px;margin:12px 0;text-align:left;overflow-wrap:anywhere}
+.st-ultimate h3{color:#f6cd7d!important;font-size:1.1em;margin:5px 0}
+.st-ultimate p{margin:6px 0}
+.st-ultimate-art{display:block;width:clamp(64px,35%,156px);aspect-ratio:1;object-fit:cover;border-radius:10px;flex:none}
+.st-ultimate[data-earned="false"] .st-ultimate-art{filter:saturate(.55);opacity:.8}
+.st-ultimate-check{display:flex;align-items:flex-start;gap:8px;margin:10px 0;font-size:14px}
+.st-ultimate-check input{width:18px;height:18px;flex:none;margin:2px 0}
+.st-ultimate button{padding:10px;border-radius:8px;background:#e7cb86;color:#162624;border:0;font-weight:700}
+.st-ultimate button:disabled{opacity:.45}
+.st-ultimate a{color:#f6cd7d!important}
+.sv-awards .st-ultimate .st-copy{font-size:1em}

@@ -62,5 +62,72 @@
   if(old)old.replaceWith(group);else card.append(group);
   card.dataset.artwork=String(pair[0]);
  }
- window.SynapseArt={decorate,photo,match};
+ // A symbolic personal milestone. It is not a measure of faith and never awards XP.
+ const ultimateKey='synapse-ultimate-v1';
+ const criteria=[
+  'J’ai réalisé les améliorations de Synapse que j’avais prévues.',
+  'J’ai vérifié mon Synapse en ligne et corrigé les problèmes importants.',
+  'J’ai organisé Synapse pour donner la priorité à ma relation avec Jéhovah et aux enseignements de Jésus-Christ.'
+ ];
+ function ultimateStorage(){
+  try{
+   const cloud=window.SecondBrainCloudV52;
+   if(cloud?.hasOtherAccountData?.()||cloud?.isRestorePending?.())return null;
+   const raw=localStorage.getItem('sb-wuhbalxjpcfemsxdnggp-auth-token');
+   if(raw===null)return ultimateKey+':local';
+   const id=JSON.parse(raw)?.user?.id;
+   return typeof id==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(id)?ultimateKey+':'+id:null;
+  }catch{return null}
+ }
+ function ultimateEarned(){
+  const key=ultimateStorage();
+  try{return !!key&&localStorage.getItem(key)==='confirmed'}catch{return false}
+ }
+ function ultimateConfirm(checks){
+  if(!Array.isArray(checks)||checks.length!==criteria.length||!checks.every(v=>v===true))return false;
+  const key=ultimateStorage();
+  if(!key)return false;
+  try{localStorage.setItem(key,'confirmed');return ultimateEarned()}catch{return false}
+ }
+ function ultimate(parent,{validate=false,vr=false}={}){
+  if(!parent||parent.querySelector('[data-ultimate-trophy]'))return;
+  const panel=document.createElement('article');panel.dataset.ultimateTrophy='1';panel.className='st-ultimate';
+  const add=(tag,text,root=panel)=>{const el=document.createElement(tag);if(text)el.textContent=text;root.append(el);return el};
+  const render=()=>{
+   panel.replaceChildren();
+   const earned=ultimateEarned();
+   panel.dataset.earned=String(earned);
+   add('strong',earned?'🏆 Trophée ultime obtenu':'🔒 Trophée ultime à débloquer');
+   add('h3','La consolidation spirituelle');
+   const pair=add('div',null);pair.className='st-pair';
+   const image=add('img',null,pair);image.src='./ultimate.webp';image.alt='Arbre doré aux racines profondes entourant un cœur lumineux';image.className='st-ultimate-art';
+   const copy=add('div',null,pair);copy.className='st-copy';
+   add('p','« Je consolide mes acquis pour préserver ma relation avec Jéhovah, en suivant les enseignements et l’exemple de Jésus-Christ, le chemin qui mène au Père. »',copy);
+   const verses=[['Matthieu 6:33','matthieu/6',40006033],['Jean 14:6','jean/14',43014006]];
+   for(const [label,path,id] of verses){
+    const ref=add(vr?'strong':'a',label+' · TMN',copy);
+    if(!vr){ref.href='https://www.jw.org/fr/bibliothèque/bible/bible-d-etude/livres/'+path+'/#v'+id;ref.target='_blank';ref.rel='noopener noreferrer'}
+   }
+   if(earned){add('p','Perfectionnement confirmé par toi sur cet appareil.');return}
+   add('p','À débloquer après le perfectionnement de Synapse. Aucun XP associé.');
+   if(!validate){
+    if(vr)add('p','Validation dans Kaizen (mode 2D).');
+    else{const link=add('a','Valider dans Kaizen');link.href='./index.html#kaizen'}
+    return;
+   }
+   const checks=criteria.map(text=>{
+    const label=add('label',null);label.className='st-ultimate-check';
+    const input=add('input',null,label);input.type='checkbox';add('span',text,label);return input;
+   });
+   const button=add('button','Confirmer le perfectionnement');button.type='button';button.disabled=true;
+   const status=add('p',null);status.setAttribute('role','status');
+   for(const input of checks)input.addEventListener('change',()=>{button.disabled=!checks.every(c=>c.checked)});
+   button.addEventListener('click',()=>{
+    if(ultimateConfirm(checks.map(c=>c.checked)))render();
+    else status.textContent='Validation impossible sur cet appareil. Vérifie le compte et le stockage.';
+   });
+ }
+ parent.append(panel);render();
+ }
+ window.SynapseArt={decorate,photo,match,ultimate,ultimateEarned,ultimateConfirm};
 })();
