@@ -98,7 +98,11 @@ function launch(id){
   dialog.querySelector('.jhHome').hidden=true;area.hidden=false;
   area.append(button);actions.cross(area);dialog.scrollTop=0;button.focus();return
  }
- if(id==='workshops'){location.assign('./jehovah-ateliers.html?from='+(fromVR?'centre-vr':'centre'));return}
+ if(id==='workshops'){
+  const from=fromVR?'centre-vr':'centre';
+  if(!actions.workshops?.(from))location.assign('./jehovah-ateliers.html?from='+from);
+  return
+ }
  if(id==='canvas'){
   if(!actions.canvasReady()){
    const box=dialog.querySelector('[role=status]');message('Pour ouvrir Bible Canvas, ramène la bille « Moi » dans la bulle Jéhovah.');

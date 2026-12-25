@@ -11,6 +11,103 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8');fs.createReadStream(file).pipe(res);
 });
+async function audioBlocks(browser,base,mobile){
+ const doc=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:850},isMobile:mobile,hasTouch:mobile});
+ doc.setDefaultTimeout(12000);
+ await doc.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ const errors=[];doc.on('pageerror',e=>errors.push(e.message));
+ // A media clock with no audio content. Any reload, pause or replacement is detectable.
+ await doc.addInitScript(()=>{
+  const proto=HTMLAudioElement.prototype;
+  Object.defineProperties(proto,{
+   src:{get(){return this.testURL||''},set(v){this.testURL=v;this.testChanges=(this.testChanges||0)+1}},
+   paused:{get(){return !this.testStarted}},
+   currentTime:{get(){return (this.testElapsed||0)+(this.testStarted?(performance.now()-this.testStarted)/1000:0)}},
+   load:{value(){this.testLoads=(this.testLoads||0)+1;this.testStarted=0;this.testElapsed=0}},
+   play:{value(){this.testStarted ||= performance.now();return Promise.resolve()}},
+   pause:{value(){this.testElapsed=this.currentTime;this.testStarted=0;this.testPauses=(this.testPauses||0)+1}}
+  });
+ });
+ await doc.goto(base+'index.html#synapse');
+ await doc.locator('#page-synapse [data-node="0"]').first().waitFor();
+ await doc.evaluate(async()=>{
+  const key='second-brain-synapse-v5-progress';
+  const xp=JSON.parse(localStorage.getItem(key));
+  if(!xp?.edge?.startsWith('centre-'))throw Error('Missing centre edge');
+  localStorage.setItem(key,JSON.stringify({...xp,t:0,atCenter:true}));
+  await new Promise((resolve,reject)=>{
+   const req=indexedDB.open('second-brain-synapse-local-audio',1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('tracks');
+   req.onerror=()=>reject(req.error);
+   req.onsuccess=()=>{
+    const tx=req.result.transaction('tracks','readwrite');
+    for(const id of ['centre','node:'+xp.edge.slice(7)]){
+     const key=JSON.stringify(['local',id]);
+     tx.objectStore('tracks').put({mode:'file',blob:new Blob(['placeholder']),name:'Test '+id,volume:.37},'synapse-music-v1:'+key);
+     tx.objectStore('tracks').put('test-revision','synapse-sync-stamp-v1:'+key);
+    }
+    tx.oncomplete=()=>{req.result.close();resolve()};tx.onerror=()=>reject(tx.error);
+   };
+  });
+ });
+ await doc.goto(base+'index.html?test=1#synapse');
+ const pane=doc.locator('#page-synapse');
+ await pane.locator('[data-node="0"]').first().waitFor();
+ await doc.waitForFunction(()=>document.querySelector('[data-bubble-music-now]').textContent.includes('Test centre'));
+ const track=()=>doc.evaluate(()=>{
+  const a=document.querySelector('#page-synapse audio');
+  return [a.src,a.testLoads,a.testPauses||0,a.testChanges,a.paused,a.volume,a.currentTime];
+ });
+ const first=await track();assert.equal(first[4],false);
+ const check=async label=>{
+  const value=await track();
+  assert.deepEqual(value.slice(0,6),first.slice(0,6),label);assert.ok(value[6]>first[6]);
+ };
+ const hub=doc.locator('#jhCenter[open]');
+ await pane.locator('[data-node="0"]').first().dispatchEvent('pointerdown',{pointerType:'mouse',button:0});
+ await pane.locator('.syn-panel [data-faith-center]').click();
+ for(const id of ['prayer','canvas','jesus-relation','agent-ia','review','level','combat']){
+  await hub.locator('[data-jh="'+id+'"]').click();
+  await doc.locator('.page.active .jhReturn').waitFor();
+  await check(id);
+  await doc.locator('.jhReturn button').click();
+  await hub.waitFor();await check('return '+id);
+ }
+ await hub.locator('[data-jh="cross"]').click();
+ await hub.locator('#cross-study').waitFor();await check('cross');
+ await hub.locator('.jhInside .jhBack').click();
+ await hub.locator('[data-jh="library"]').click();
+ await doc.locator('#syn-bible[open]').waitFor();await check('library');
+ await doc.locator('#syn-bible .sbhead button').click();
+ const tool=doc.frameLocator('#syn-audio-block iframe');
+ await hub.locator('[data-jh="workshops"]').click();
+ await tool.locator('[data-open="0"]').click();
+ await tool.locator('#methodStudioV44').waitFor();
+ await check('workshop');
+ await tool.locator('#methodStudioV44 [data-action="close"]').click();
+ await tool.locator('#return').click();
+ await doc.locator('#syn-audio-block').waitFor({state:'detached'});
+ await hub.waitFor();await check('return from workshop');
+ await hub.locator('[data-close]').click();
+ await pane.locator('.syn-panel [data-jehovah-workshops]').click();
+ await tool.locator('[data-open="0"]').waitFor();await check('direct workshop');
+ await doc.locator('#syn-audio-block button').last().click();
+ const paused=await track();assert.equal(paused[4],true);
+ await doc.locator('#syn-audio-block button').first().click();
+ await pane.locator('.syn-min-tools button').filter({hasText:'Kaizen'}).click();
+ await doc.locator('#page-kaizen.active').waitFor();assert.deepEqual(await track(),paused);
+ await doc.locator('#page-kaizen button').filter({hasText:'Retour à Synapse'}).click();
+ await pane.waitFor();assert.deepEqual(await track(),paused);
+ await pane.locator('[data-native-audio-activate]').evaluate(b=>b.click());
+ const resumed=await track();assert.equal(resumed[4],false);
+ assert.equal(resumed[0],first[0]);assert.equal(resumed[1],first[1]);
+ assert.ok(resumed[6]>=paused[6]);
+ await doc.locator('.tab[data-page="backup"]').evaluate(b=>b.click());
+ await doc.waitForFunction(()=>document.querySelector('#page-synapse audio').paused);
+ assert.deepEqual(errors,[]);
+ console.log('OK : même lecteur et position, 10 outils, retour, pause, reprise, compte',mobile?'mobile':'bureau');
+ await doc.close();
+}
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
@@ -82,6 +179,7 @@ const server=http.createServer((req,res)=>{
    const base=path.join(root,prefix.slice(1));
    const app=path.join(base,'synapse-entry-vr-v11-voice-motion.js'), vr=path.join(base,'mes-projets.html');
    if(fs.existsSync(app)){
+    await audioBlocks(browser,actual.slice(0,actual.lastIndexOf('/')+1),!!prefix);
     const src=fs.readFileSync(app,'utf8');
     assert.ok(src.includes("biblical.dataset.jehovahWorkshops='1'"));
     assert.ok(src.includes("outside('jehovah-ateliers')"));

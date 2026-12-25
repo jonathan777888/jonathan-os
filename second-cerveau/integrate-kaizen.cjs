@@ -72,6 +72,24 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.copyFileSync(src,path.join(base,'kaizen-dashboard.js'));
  fs.copyFileSync(archiveSrc,path.join(base,'synapse-archives.js'));
  const syn=path.join(base,'synapse-entry.js');let s=fs.readFileSync(syn,'utf8');
+ // IndexedDB returns new Blob objects on every cloud refresh. Reuse a
+ // profile only when its account, track and persisted revision still match.
+ if(base==='public/synapse-cloud-pilot'){
+  s=once(s,'async function musicRead(scope){',`const synAudioRevisions=new WeakMap();
+function synReadTrack(tx,map,scope,id,record){
+ map.set(id,record);
+ const req=tx.objectStore('tracks').get('synapse-sync-stamp-v1:'+JSON.stringify([scope,id]));
+ req.onsuccess=()=>{
+  if(!req.result)return;
+  const old=scope===musicScope&&musicMap.get(id);
+  if(old&&synAudioRevisions.get(old)===req.result)map.set(id,old);
+  else synAudioRevisions.set(record,req.result);
+ };
+}
+async function musicRead(scope){`);
+  s=once(s,'map.set(id,c.value)','synReadTrack(tx,map,scope,id,c.value)');
+  s=once(s,"store.put(crypto.randomUUID(),'synapse-sync-stamp-v1:'","const stamp=crypto.randomUUID();if(value)synAudioRevisions.set(value,stamp);store.put(stamp,'synapse-sync-stamp-v1:'");
+ }
  // Share the exact authenticated Academy request across Kaizen and both lenses.
  const readStart=s.indexOf('  const token=JSON.parse(raw)?.access_token;',s.indexOf('async function academyRefreshRewards('));
  const readEnd=s.indexOf('  if(!current())return;\n  for(const reward of rows)',readStart);
@@ -88,8 +106,14 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s,'academyRenderScore(n,note);','academyRenderScore(n,note);if(!n.center)window.SynapseKaizen?.bubble(panel,n);');
  s=once(s,"  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));","  skillButton(switcher,'✦ Compétences',()=>inspect(n,'skills'));window.SynapseArchive.button(switcher,n);");
  s=once(s,'function install(){',liveMap+'\n'+minimal+'\n'+fieldBridge+'\nfunction install(){');
- s=once(s,"function musicActive(){return page?.classList.contains('active')&&(!document.hidden||backgroundAudioEnabled)?attentionNode(edges.get(xp.edge),xp.t,nodes):null}","function musicActive(){return synStudioAudio()}");
- s=once(s,'function musicUI(){','function musicUI(){\n synStudioPlayback();');
+ // Let the existing player follow the bubble into its internal tools.
+ const playback=fs.readFileSync(path.join(__dirname,'source/synapse-block-audio.js'),'utf8');
+ new vm.Script(playback);
+ s=once(s,"function musicActive(){return page?.classList.contains('active')&&(!document.hidden||backgroundAudioEnabled)?attentionNode(edges.get(xp.edge),xp.t,nodes):null}",playback+'\nfunction musicActive(){return synBlockSource()}');
+ s=once(s,'function musicUI(){','function musicUI(){\n synBlockPlayback();synStudioPlayback();');
+ s=once(s,"()=>location.assign('./jehovah-ateliers.html')","()=>{if(!synAudioBlock('workshops'))location.assign('./jehovah-ateliers.html')}");
+ s=once(s,'vr, canvasReady:canOpenBibleCanvas,','vr, workshops:from=>synAudioBlock("workshops",from), canvasReady:canOpenBibleCanvas,');
+ s=once(s,'frame.returnToMap=back;','frame.returnToMap=back;synConnectBlockAudio(frame,box,scope);');
  // Retain native positions, editing, audio and progress in both eye views.
  s=once(s,'function w(){return Math.max(220,','function w(){return Math.max(synVr?1:220,');
  s=once(s,'function h(){return Math.max(270,','function h(){return Math.max(synVr?1:270,');
@@ -99,7 +123,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  s=once(s,'function msg(s){if(status)status.textContent=s}',"function msg(s){if(status)status.textContent=s;if(synVr&&s&&!s.startsWith('Vue synchronisée'))synVr.tell(s)}");
  s=once(s,"for(const button of $('[data-do=\"move-bubbles\"]',page))","for(const button of $$('[data-do=\"move-bubbles\"]',page))");
  s=once(s,"layer.innerHTML=html+'</g>';","layer.innerHTML=html+'</g>';synVr?.painted(active);");
- s=once(s," msg('Ouvre Synapse pour explorer ta carte.');"," synMinimalInstall();synVrInstall();if(!synVr)msg('Ouvre Synapse pour explorer ta carte.');");
+ s=once(s," msg('Ouvre Synapse pour explorer ta carte.');"," synMinimalInstall();synInstallBlockAudio();synVrInstall();if(!synVr)msg('Ouvre Synapse pour explorer ta carte.');");
  s=once(s," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';"," $('[data-zoom]',page).textContent=Math.round(camera.z*100)+' %';synMinimalUpdate(active,points);");
  s=once(s,"if(showMissions==='skills')renderSkills(n);else renderMissions(n);","if(showMissions==='skills')renderSkills(n);else if(showMissions)renderMissions(n);");
  s=once(s,'function synMinimalBubble(n,mode){',"function analystReward(collection){\n const card={name:'Architecte de la coopération entrepreneuriale',xp:500,title:'Software Engineer · Business Analyst',date:'21/12/2026',ref:'Ecclésiaste 4:9',quote:'Deux valent mieux qu’un, parce qu’ils ont une bonne récompense pour leur dur travail.'};\n const cloud=window.SecondBrainCloudV52;\n if(cloud?.hasOtherAccountData?.()||cloud?.isRestorePending?.())return collection;\n const labels=(graph?.nodes||[]).filter(n=>!n.center).map(n=>String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,''));\n if(!labels.some(x=>/^software/.test(x))||!labels.some(x=>/bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(x)))return collection;\n if(collection.cards.some(c=>c.name===card.name))return collection;\n return {cards:[card,...collection.cards],total:collection.total+card.xp};\n}\nfunction showAnalystReward(n,mode){\n if(mode||n.center||!/^software|bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,'')))return;\n const c=analystReward({cards:[],total:0}).cards[0];\n if(!c||panel.querySelector('[data-ba-award]'))return;\n const box=document.createElement('section');\n box.dataset.baAward='cooperation-20261221';\n box.style.cssText='background:#143732;color:#fff;padding:14px;border-radius:14px;margin:10px 0;overflow-wrap:anywhere;text-align:left';\n for(const [tag,text] of [['strong','Business Analyst · +'+c.xp+' XP'],['p','🏆 '+c.name],['small',c.ref+' · '+c.date],['p','« '+c.quote+' »']]){\n const child=document.createElement(tag);child.textContent=text;box.append(child);\n }\n panel.querySelector('h3')?.after(box);\n}\nfunction synMinimalBubble(n,mode){");

@@ -31,6 +31,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
       // Re-read saved state after the VR frame's storage events. The app
       // intentionally blocks edits to a stale copy until a full navigation.
       persist();
+      if(window.frameElement?.openStudyBlock?.(what))return;
       const target=new URL('./index.html#jehovah-vr',location.href);
       if(window.top.location.pathname===target.pathname&&!window.top.location.search)target.search='?vue=jehovah';
       window.top.location.assign(target.href);return;
@@ -38,6 +39,7 @@ function connectSynapse({root,eyes,make,control,notice,action,draw,measure,key,b
     if(what==='jehovah-ateliers'){
       // The user already confirmed this on the map inside the headset.
       persist();
+      if(window.frameElement?.openStudyBlock?.(what))return;
       window.top.location.assign(new URL('./jehovah-ateliers.html?from=vr',location.href).href);
       return;
     }
