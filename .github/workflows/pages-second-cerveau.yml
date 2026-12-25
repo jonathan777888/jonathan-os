@@ -489,17 +489,34 @@ jobs:
       - name: Build the 20 biblical workshops (stable and pilot)
         run: node _academy_source/second-cerveau/integrate-jehovah.cjs public public/synapse-cloud-pilot
 
-      - name: Integrate and test Synapse Audio FFT
+      - name: Integrate Synapse Audio FFT
+        timeout-minutes: 2
+        run: node _academy_source/second-cerveau/integrate-audio-fft.cjs
+
+      - name: Install pinned Playwright test dependency
+        timeout-minutes: 3
+        run: npm install --prefix "$RUNNER_TEMP/fft-test" --no-save --no-package-lock --no-audit --no-fund --fetch-retries=2 --fetch-timeout=30000 playwright@1.57.0
+
+      - name: Install Chromium and browser dependencies
+        timeout-minutes: 6
         run: |
-          node _academy_source/second-cerveau/integrate-audio-fft.cjs
-          npm install --prefix "$RUNNER_TEMP/fft-test" --no-save --no-package-lock playwright@1.57.0
-          "$RUNNER_TEMP/fft-test/node_modules/.bin/playwright" install --with-deps chromium
-          NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/audio-engine.test.cjs
+          set -euo pipefail
+          chromium_install="$RUNNER_TEMP/fft-test/node_modules/.bin/playwright"
+          if ! timeout --kill-after=10s 150s "$chromium_install" install --with-deps chromium; then
+            echo "::warning::Chromium installation failed or timed out; retrying once"
+            timeout --kill-after=10s 150s "$chromium_install" install --with-deps chromium
+          fi
+
+      - name: Test Synapse Audio FFT in the browser
+        timeout-minutes: 3
+        run: NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/audio-engine.test.cjs
 
       - name: Test isolated biblical workshops in the browser
+        timeout-minutes: 3
         run: NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/jehovah-ateliers.browser.cjs public
 
       - name: Test voice command grammar and 2D/VR browser routing
+        timeout-minutes: 4
         run: |
           node _academy_source/second-cerveau/source/engineering-lab/voice-navigation.test.cjs
           NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/source/engineering-lab/voice-navigation.browser.cjs public
