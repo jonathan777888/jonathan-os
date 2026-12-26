@@ -290,10 +290,10 @@ async function audioBlocks(browser,base,mobile){
    assert.equal(await hub.locator('.jhHome').isVisible(),false);
    assert.equal(await audioPanel.locator('details').evaluate(e=>e.open),true);
    const sample=await audioPanel.locator('textarea').inputValue();
-   assert.match(sample,/^Je t’enseigne pour ton bien\./);
+   assert.match(sample,/^Reviens vers moi de tout ton cœur\./);
    const mirrorText='La Bible est le soleil, l’IA est le miroir.';
    assert.ok((await audioPanel.innerText()).includes(mirrorText));
-   assert.match(sample,/Méditation d’après Isaïe 48:17-18\.$/);
+   assert.match(sample,/Méditation d’après Joël 2:12-13, Psaume 103:8-14 et Isaïe 41:10\.$/);
    // Exercise the speech path without requiring installed voices or external services.
    await study.evaluate(()=>{
     window.testReadings=[];
@@ -305,7 +305,7 @@ async function audioBlocks(browser,base,mobile){
    });
    const listen=audioPanel.getByRole('button',{name:/Écouter/});
    await listen.click();
-   assert.equal(await study.evaluate(()=>window.testReadings[0]),sample.split('\n')[0]+' Méditation d’après Isaïe, chapitre 48, versets 17 et 18.');
+   assert.equal(await study.evaluate(()=>window.testReadings[0]),sample.split('\n')[0]+' Méditation d’après Joël, chapitre 2, versets 12 et 13. Psaume 103, versets 8 à 14. Et Isaïe, chapitre 41, verset 10.');
    const initialLink=await audioPanel.getByRole('link').getAttribute('href');
    await audioPanel.locator('textarea').fill('SYNTHETIC_AUDIO_PRIVATE');
    await listen.click();
@@ -321,6 +321,9 @@ async function audioBlocks(browser,base,mobile){
    assert.ok(studyPrompt.includes(sample));
    assert.ok(studyPrompt.includes(mirrorText));
    assert.match(studyPrompt,/suis le fil de mes réponses/);
+   assert.match(studyPrompt,/Quand je dis Père, ma prière s’adresse à Jéhovah/);
+   assert.match(studyPrompt,/sans corriger cette appellation ni te présenter de nouveau/);
+   assert.match(studyPrompt,/à la première personne, sans préambule/);
    assert.match(studyPrompt,/Commence directement par ses paroles à la première personne/);
    assert.match(studyPrompt,/garde leur attribution/);
    assert.match(studyPrompt,/ni message divin personnel/);
