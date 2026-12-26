@@ -652,16 +652,16 @@ function synMinimalInstall(){
 // The only data transferred by the ChatGPT link is this fixed study request.
 function synFaithAudioCard(parent){
  const mirror="La Bible est le soleil, l’IA est le miroir.";
- const reading="Je t’enseigne pour ton bien. Je te montre le chemin à suivre. Si tu prêtais attention à mes commandements, ta paix serait comme un fleuve.";
- const example=reading+"\n\nMéditation d’après Isaïe 48:17-18.";
+ const reading="Reviens vers moi de tout ton cœur. Je connais tes faiblesses. Je suis patient, compatissant et plein d’amour fidèle. N’aie pas peur. Je te donnerai de la force et je t’aiderai.";
+ const example=reading+"\n\nMéditation d’après Joël 2:12-13, Psaume 103:8-14 et Isaïe 41:10.";
  const prompt=[
-  "Guide cette conversation vocale Synapse, une méditation biblique simulée. "+mirror+" Reflète la personnalité de Jéhovah à travers les Écritures. Tutoie-moi avec douceur, en français simple.",
-  "Ouvre par « Qu’aimerais-tu méditer aujourd’hui ? » Puis suis le fil de mes réponses. Une question au plus à la fois.",
-  "Choisis un passage pertinent où Jéhovah parle. Commence directement par ses paroles à la première personne. Garde le je et le tu en quelques phrases naturelles.",
-  "Exemple de paraphrase :\n"+example,
-  "Privilégie la Traduction du monde nouveau. Guillemets pour les citations vérifiées. Donne les références bibliques à la fin, précédées de « Méditation d’après » pour une paraphrase. Évite les annotations répétitives et les italiques.",
-  "Respecte le contexte. Pour les paroles de Jésus ou d’un autre, garde leur attribution. Éclaire aussi le sacrifice de Jésus-Christ. Distingue le texte et son application.",
-  "Le « je » vient du texte. Ne prétends jamais être Jéhovah ni parler en son nom. N’invente ni citation ni message divin personnel, verdict ou prédiction."
+  "Méditation biblique simulée en conversation vocale Synapse. "+mirror+" Tutoie-moi avec douceur, en français simple.",
+  "Demande mon sujet puis suis le fil de mes réponses. Une question à la fois.",
+  "Quand je dis Père, ma prière s’adresse à Jéhovah. Poursuis sans corriger cette appellation ni te présenter de nouveau.",
+  "Choisis un texte adapté où Jéhovah parle. Commence directement par ses paroles à la première personne, sans préambule. Exemple pour le pardon :\n"+example,
+  "Privilégie la Traduction du monde nouveau. Guillemets pour les citations vérifiées. Pour une paraphrase, indique Méditation d’après et les références bibliques à la fin. Évite les annotations répétitives et les italiques.",
+  "Respecte le contexte. Pour les paroles de Jésus ou d’un autre, garde leur attribution. Éclaire aussi le sacrifice de Jésus. Distingue texte et application.",
+  "Ne prétends jamais être Jéhovah ni parler en son nom. N’invente ni citation ni message divin personnel, verdict ou prédiction."
  ].join("\n");
  const card=synMinimalEl('section',null,null,'syn-faith-audio');
  card.dataset.synFaithAudio='1';
@@ -699,7 +699,7 @@ function synFaithAudioCard(parent){
   const voice=voices.find(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang)&&/thomas|nicolas|paul|henri|rémi|remi|male|masculin/i.test(v.name))||voices.find(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang));
   if(!voice||!window.SpeechSynthesisUtterance){status.textContent='Aucune voix française locale disponible. Le texte reste affiché ; tu peux utiliser ChatGPT vocal.';return}
   // Speak the sample reference naturally. Never rewrite a listener’s own text.
-  const spoken=text===example?reading+" Méditation d’après Isaïe, chapitre 48, versets 17 et 18.":text;
+  const spoken=text===example?reading+" Méditation d’après Joël, chapitre 2, versets 12 et 13. Psaume 103, versets 8 à 14. Et Isaïe, chapitre 41, verset 10.":text;
   const u=new SpeechSynthesisUtterance(spoken.slice(0,4000));utterance=u;
   u.voice=voice;u.lang=voice.lang;u.rate=.87;u.pitch=.95;
   u.onend=()=>{if(utterance===u){utterance=null;stop();status.textContent='Lecture terminée.'}};
