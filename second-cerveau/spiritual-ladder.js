@@ -487,3 +487,14 @@
   if (document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
   else start();
 })();
+;(()=>{
+ function mount(){
+ const card=document.getElementById('spiritualLadderCard')||document.getElementById('combatDaysCard');
+ if(!card||document.getElementById('monCheminLink'))return;
+ const a=document.createElement('a');a.id='monCheminLink';a.href=new URL('mon-chemin.html',location.href).href;
+ a.style.cssText='display:block;padding:16px;margin:14px 0;border-radius:16px;color:#fff;background:#15584e;text-decoration:none;font:600 17px system-ui';
+ a.textContent='Mon chemin  ›  Journal personnel';
+ card.insertAdjacentElement(card.id==='combatDaysCard'?'afterend':'beforebegin',a);
+ }
+ mount();new MutationObserver(mount).observe(document.documentElement,{childList:true,subtree:true});
+})();
