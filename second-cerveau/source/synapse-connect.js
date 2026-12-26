@@ -83,14 +83,14 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
       report();
     }finally{select.value=selected;busy(false)}
   }
-  async function receive(auto){
+  async function receive(auto,quiet=false){
     if(switching||!access.ready())return;
     if(!access.account()){
       status.textContent='Connecte ton compte Synapse pour afficher les études reçues.';
       refresh.hidden=true;panel.querySelector('a').hidden=false;return;
     }
     busy(true);
-    status.textContent='Recherche des études reçues…';
+    if(!quiet)status.textContent='Recherche des études reçues…';
     let first='';
     try {
       const account=access.account();
@@ -99,6 +99,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
       const next=new Map();
       for(const row of rows){const item=parse(row,account);if(item)next.set(item.id,item)}
       if(selected&&!next.has(selected))throw Error();
+      const fresh=quiet&&[...next.keys()].some(k=>!choices.has(k));
       choices=next;
       while(select.options.length>1)select.remove(1);
       for(const item of choices.values()){
@@ -106,7 +107,8 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
       }
       select.value=selected;
       first=choices.keys().next().value;
-      if(!first)status.textContent='Aucune étude reçue pour ce compte.';
+      if(fresh)status.textContent='Nouvelle étude reçue. Tu peux la choisir dans la liste sans quitter ton travail.';
+      else if(!first)status.textContent='Aucune étude reçue pour ce compte.';
       else if(!selected)status.textContent='Études reçues disponibles dans la liste. Tes réponses locales sont conservées.';
       else report();
     } catch {
@@ -117,5 +119,9 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
   select.onchange=()=>{mark();choose(select.value)};
   back.onclick=()=>{mark();choose('')};
   refresh.onclick=()=>receive(false);
+  // Refresh the list on return. Never replace an open workshop or a selection.
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&access.account()&&!switching)receive(false,true);
+  });
   receive(true);
 }

@@ -22,7 +22,11 @@
  let active=null;
  const key='sb-'+new URL(base).hostname.split('.')[0]+'-auth-token';
  const read=()=>JSON.parse(localStorage.getItem(key)||'null')?.access_token;
- const owner=()=>JSON.parse(localStorage.getItem('second-brain-sync-meta-v52')||'{}')?.userId;
+ // A new browser can be signed in before the first full backup is linked.
+ // Never claim or restore local data here. Always verify the active account
+ // remotely, and require it to match an existing local owner if present.
+ const owner=()=>JSON.parse(localStorage.getItem('second-brain-sync-meta-v52')||'{}')?.userId||
+   JSON.parse(localStorage.getItem(key)||'null')?.user?.id;
  function clear(){
    active=null;el('identity').textContent='';el('account').hidden=true;el('approve').disabled=true;el('manage').hidden=true;
  }

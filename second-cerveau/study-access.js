@@ -4,8 +4,18 @@
 (()=>{
  'use strict';
  const root=document.documentElement, meta='second-brain-sync-meta-v52';
- const owner=()=>{try{return JSON.parse(localStorage.getItem(meta)||'{}')?.userId||''}catch{return 'unavailable'}};
  const workshop=document.currentScript.hasAttribute('data-workshop');
+ // The study inbox is independent of full-profile backup. On a first sign-in
+ // an unlinked workshop must also pass the remote check before loading.
+ const owner=()=>{
+  try{
+   const linked=JSON.parse(localStorage.getItem(meta)||'{}')?.userId;
+   if(linked||!workshop)return linked||'';
+   const base=document.querySelector('meta[name="jh-auth"]').content;
+   const session=JSON.parse(localStorage.getItem('sb-'+new URL(base).hostname.split('.')[0]+'-auth-token')||'null');
+   return session?.access_token&&session.user?.id||'';
+  }catch{return 'unavailable'}
+ };
  let id=owner(),revision=0,verified='',gate,panel,holder;
  const text=t=>{if(gate)gate.querySelector('p').textContent=t};
  function lock(){

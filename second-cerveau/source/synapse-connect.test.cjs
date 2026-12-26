@@ -35,8 +35,7 @@ module.exports=async function verify(browser,url){
       const ref=new URL(document.querySelector('meta[name=jh-auth]').content).hostname.split('.')[0];
       localStorage.setItem('syn-jehovah-ateliers-v1',saved);
       localStorage.setItem('second-brain-method-workspaces-v35','{"tech":"private"}');
-      localStorage.setItem('second-brain-sync-meta-v52',JSON.stringify({userId:uid}));
-      localStorage.setItem('sb-'+ref+'-auth-token',JSON.stringify({access_token:'TESTONLY'}));
+      localStorage.setItem('sb-'+ref+'-auth-token',JSON.stringify({access_token:'TESTONLY',user:{id:uid}}));
     },{uid,saved});
     await page.reload();
     await page.locator('#scReturn:visible').waitFor();
@@ -55,6 +54,8 @@ module.exports=async function verify(browser,url){
     await open(5);assert.equal(await dialog.locator('[data-node]').count(),2);await close();
     await open(1);await dialog.locator('[data-action=start]').click();
     assert.equal(await dialog.locator('.a44-flash h3').textContent(),'Question');await close();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('second-brain-sync-meta-v52')),null);
+    await page.evaluate(uid=>localStorage.setItem('second-brain-sync-meta-v52',JSON.stringify({userId:uid})),uid);
     await page.reload();await page.locator('#scReturn:visible').waitFor();
     await open(0);assert.equal(await input.inputValue(),'ma modification');await close();
     assert.equal(await page.evaluate(()=>localStorage.getItem('syn-jehovah-ateliers-v1')),saved);
