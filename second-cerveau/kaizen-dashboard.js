@@ -66,11 +66,46 @@ function renderPrivate(force=false){
  const bridge=window.SynapseKaizenAcademy;
  if(bridge?.rewards)bridge.rewards(privateBox);else el('p','Trophées privés : ouvre Engineer Academy pour consulter les récompenses.',privateBox);
 }
+function cinemaKey(){
+ try{
+  if(blocked())return null;
+  const raw=localStorage.getItem(AUTH),id=raw===null?'local':JSON.parse(raw)?.user?.id;
+  return id?'kaizen-cinema-v1:'+id:null;
+ }catch{return null}
+}
+function cinemaXP(key){
+ try{return key&&localStorage.getItem(key)==='earned'?5000:0}catch{return 0}
+}
+function cinemaAward(key,xp){
+ const box=card(trophyBox,xp?'🏆 Légendaire · +5 000 XP':'Légendaire · 5 000 XP à recevoir','Architecte de l’immersion','Utiliser Synapse VR comme cinéma personnel en position allongée.');
+ const stage=el('div',null,box);
+ stage.setAttribute('aria-hidden','true');
+ stage.style.cssText='height:148px;display:grid;place-items:center;perspective:460px;background:radial-gradient(ellipse,#354271,#090d20);border-radius:16px;overflow:hidden';
+ const model=el('div',null,stage);
+ model.style.cssText='position:relative;width:124px;height:132px;transform-style:preserve-3d;transform:rotateX(-9deg) rotateY(-22deg)';
+ for(let z=-10;z<=10;z+=2){
+  const part=css=>{const p=el('div',null,model);p.style.cssText='position:absolute;transform:translateZ('+z+'px);background:linear-gradient(115deg,#97531a,#fff4b2 34%,#daa03a 60%,#844414);'+css;return p};
+  part('left:51px;top:74px;width:22px;height:42px');
+  part('left:14px;top:108px;width:96px;height:17px;border-radius:5px');
+  const visor=part('top:14px;width:124px;height:74px;border-radius:24px 24px 32px 32px');
+  if(z===10)el('div','◉ ▶ ◉',visor).style.cssText='margin:5px;border-radius:20px 20px 28px 28px;background:linear-gradient(145deg,#456b9a,#11152a 60%,#553483);color:#ffe28a;text-align:center;font:32px/64px sans-serif';
+ }
+ if(model.animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+  model.animate(['-22','26','-22'].map(y=>({transform:'rotateX(-9deg) rotateY('+y+'deg)'})),{duration:4200,easing:'ease-in-out'});
+ el('p','Proverbes 22:29 · L’habileté dans le travail',box);
+ if(!xp)button(box,'Recevoir mon trophée',()=>{
+  if(!key){status.textContent='Stockage indisponible.';return}
+  if(key!==cinemaKey()){render(true);return}
+  try{localStorage.setItem(key,'earned')}catch{}
+  if(cinemaXP(key))render(true);
+  else status.textContent='Impossible de sauvegarder le trophée sur cet appareil.';
+ });
+}
 function render(force=false){
  if(!page||!page.classList.contains('active'))return;
  if(blocked()){metrics.replaceChildren();rows.replaceChildren();history.replaceChildren();trophyBox.replaceChildren();privateBox.replaceChildren();select.replaceChildren();editor.hidden=true;lastData='';status.textContent='Données en attente de restauration ou appartenant à un autre compte. Aucun changement possible.';return}
  editor.hidden=false;
- const d=data(),stamp=JSON.stringify(d);
+ const d=data(),ck=cinemaKey(),bonus=cinemaXP(ck),stamp=JSON.stringify([d,ck,bonus]);
  if(!force&&lastData===stamp){renderPrivate();return}lastData=stamp;
  const active=select.value||'general',items=d.items,entries=d.entries||[],total=items.reduce((n,x)=>n+x.total,0),done=items.reduce((n,x)=>n+x.done,0),skillTotal=items.reduce((n,x)=>n+x.skills,0),mastered=items.reduce((n,x)=>n+x.mastered,0);
  status.textContent=d.missing?'Certaines données de progression sont indisponibles sur cet appareil.':d.entries===null?'Le journal ne peut pas être lu ; aucune écriture ne sera effectuée.':'Progression lue dans les données de cet appareil. Les trophées privés proviennent du compte connecté.';
@@ -81,6 +116,7 @@ function render(force=false){
  if(a){bar(ac,a.passed,30);el('p',a.guided+' étapes guidées · '+a.guided*10+' XP guidés (distincts des missions)',ac)}
  link(ac,'Ouvrir Engineer Academy','./synapse-engineer-academy.html');
  link(ac,'Mes projets','./mes-projets.html');
+ if(bonus)card(metrics,'Cinéma VR','5 000 XP','Trophée légendaire · enregistré sur cet appareil');
  const desk=window.SynapseKaizenAcademy?.desk?.();
  if(desk){
   const work=card(metrics,'Software & DevOps · Bureau VR',desk.projects+' projet(s)',desk.versions+' version(s) · '+desk.verified+' améliorations vérifiées · '+desk.total+' XP locaux');
@@ -109,6 +145,7 @@ function render(force=false){
  const recent=entries.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
  for(const e of recent){const c=el('article',null,history,'kz-card');el('strong',(completed(e)?'✓ ':'En cours · ')+e.date+' · '+(items.find(x=>'b:'+x.id===e.bubble)?.title||'Amélioration générale'),c);el('p',e.plan||'Objectif à préciser',c);if(e.next)el('p','Prochain ajustement : '+e.next,c);button(c,'Revoir ce cycle',()=>{if([...select.options].some(o=>o.value===e.bubble))select.value=e.bubble;loadEditor(e);editor.scrollIntoView({block:'start',behavior:'smooth'})})}
  trophyBox.replaceChildren();
+ cinemaAward(ck,bonus);
  for(const t of achievements(entries))card(trophyBox,t.earned?'🏆 Gagné · Kaizen (autodéclaré)':'🔒 À gagner',t.name,t.description);
  if(a)for(const [n,verse,required] of [['Maîtrise de soi','Galates 5:22-23',1],['Persévérance','Jacques 1:4',5],['Sagesse','Proverbes 2:6',10],['Humilité','Proverbes 22:4',20],['Diligence','Proverbes 21:5',30]])card(trophyBox,a.passed>=required?'🏆 Gagné · missions Academy':'🔒 Academy',n,verse+' · '+a.passed+'/'+required+' missions validées');
  renderPrivate(force);
