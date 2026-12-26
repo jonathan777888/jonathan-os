@@ -68,6 +68,13 @@ async function audioBlocks(browser,base,mobile){
  assert.match(await pane.locator('.syn-panel .syn-ransom-reminder').innerText(),/sacrifice de Jésus-Christ/);
  await pane.locator('.syn-panel [data-faith-center]').click();
  await hub.locator(':scope > .jhRansom').waitFor();
+ // Exercise the green entry on the stable site as well as the cloud pilot.
+ await hub.locator('[data-syn-faith-entry]').click();
+ const voiceCard=hub.locator('.jhInside [data-syn-faith-audio]');
+ const voiceURL=new URL(await voiceCard.locator('a').getAttribute('href'));
+ assert.match(voiceURL.searchParams.get('q'),/« Père » désigne Jéhovah/);
+ assert.equal(await voiceCard.locator('[data-syn-faith-guide] textarea').inputValue(),voiceURL.searchParams.get('q'));
+ await hub.locator('.jhInside .jhBack').click();
  assert.match(await hub.locator(':scope > .jhRansom').innerText(),/Jean 14:6/);
  for(const id of ['prayer','canvas','jesus-relation','agent-ia','review','level','combat']){
   await hub.locator('[data-jh="'+id+'"]').click();
@@ -288,8 +295,11 @@ async function audioBlocks(browser,base,mobile){
    const audioPanel=hub.locator('.jhInside [data-syn-faith-audio]');
    await audioPanel.waitFor();
    assert.equal(await hub.locator('.jhHome').isVisible(),false);
-   assert.equal(await audioPanel.locator('details').evaluate(e=>e.open),true);
-   const sample=await audioPanel.locator('textarea').inputValue();
+   const reader=audioPanel.locator('[data-syn-faith-reader]');
+   const guide=audioPanel.locator('[data-syn-faith-guide]');
+   assert.equal(await reader.evaluate(e=>e.open),true);
+   assert.equal(await guide.evaluate(e=>e.open),false);
+   const sample=await reader.locator('textarea').inputValue();
    assert.match(sample,/^Reviens vers moi de tout ton cœur\./);
    const mirrorText='La Bible est le soleil, l’IA est le miroir.';
    assert.ok((await audioPanel.innerText()).includes(mirrorText));
@@ -307,7 +317,7 @@ async function audioBlocks(browser,base,mobile){
    await listen.click();
    assert.equal(await study.evaluate(()=>window.testReadings[0]),sample.split('\n')[0]+' Méditation d’après Joël, chapitre 2, versets 12 et 13. Psaume 103, versets 8 à 14. Et Isaïe, chapitre 41, verset 10.');
    const initialLink=await audioPanel.getByRole('link').getAttribute('href');
-   await audioPanel.locator('textarea').fill('SYNTHETIC_AUDIO_PRIVATE');
+   await reader.locator('textarea').fill('SYNTHETIC_AUDIO_PRIVATE');
    await listen.click();
    assert.equal(await study.evaluate(()=>window.testReadings[1]),'SYNTHETIC_AUDIO_PRIVATE');
    await audioPanel.getByRole('button',{name:/Arrêter/}).click();
@@ -321,8 +331,10 @@ async function audioBlocks(browser,base,mobile){
    assert.ok(studyPrompt.includes(sample));
    assert.ok(studyPrompt.includes(mirrorText));
    assert.match(studyPrompt,/suis le fil de mes réponses/);
-   assert.match(studyPrompt,/Quand je dis Père, ma prière s’adresse à Jéhovah/);
-   assert.match(studyPrompt,/sans corriger cette appellation ni te présenter de nouveau/);
+   assert.match(studyPrompt,/« Père » désigne Jéhovah et « ton Fils » désigne Jésus/);
+   assert.match(studyPrompt,/Réponds au fond sans corriger ces mots ni te présenter de nouveau/);
+   assert.match(studyPrompt,/Demande le sujet seulement s’il manque/);
+   assert.doesNotMatch(studyPrompt,/ma prière s’adresse/);
    assert.match(studyPrompt,/à la première personne, sans préambule/);
    assert.match(studyPrompt,/Commence directement par ses paroles à la première personne/);
    assert.match(studyPrompt,/garde leur attribution/);
@@ -331,6 +343,27 @@ async function audioBlocks(browser,base,mobile){
    assert.match(studyPrompt,/Évite les annotations répétitives/);
    assert.match(studyPrompt,/références bibliques à la fin/);
    assert.equal(chatURL.href.includes('SYNTHETIC_AUDIO_PRIVATE'),false);
+   assert.match(await audioEntry.textContent(),/Dialoguer à la première personne/);
+   // Both clipboard paths must use exactly the link prompt, never the editable reading.
+   await guide.locator('summary').click();
+   const preview=guide.locator('textarea[readonly]');
+   assert.equal(await preview.inputValue(),studyPrompt);
+   const copy=guide.getByRole('button',{name:'Copier la consigne',exact:true});
+   await study.evaluate(()=>{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+     writeText:async value=>{window.testPrompt=value}
+    }});
+   });
+   await copy.click();
+   assert.equal(await study.evaluate(()=>window.testPrompt),studyPrompt);
+   assert.match(await guide.locator('[aria-live]').textContent(),/Consigne copiée/);
+   await study.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw new Error('denied')}});
+   await copy.click();
+   assert.equal(await preview.evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd)),studyPrompt);
+   assert.match(await guide.locator('[aria-live]').textContent(),/texte sélectionné/);
+   assert.equal(await reader.locator('textarea').inputValue(),'SYNTHETIC_AUDIO_PRIVATE');
+   await study.evaluate(()=>{delete navigator.clipboard;delete window.testPrompt});
+   await guide.locator('summary').click();
    assert.equal(study.url(),audioURL);
    await hub.locator('.jhInside .jhBack').click();
    await audioEntry.waitFor();assert.equal(await audioPanel.count(),0);

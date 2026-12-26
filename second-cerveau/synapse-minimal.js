@@ -655,12 +655,12 @@ function synFaithAudioCard(parent){
  const reading="Reviens vers moi de tout ton cœur. Je connais tes faiblesses. Je suis patient, compatissant et plein d’amour fidèle. N’aie pas peur. Je te donnerai de la force et je t’aiderai.";
  const example=reading+"\n\nMéditation d’après Joël 2:12-13, Psaume 103:8-14 et Isaïe 41:10.";
  const prompt=[
-  "Méditation biblique simulée en conversation vocale Synapse. "+mirror+" Tutoie-moi avec douceur, en français simple.",
-  "Demande mon sujet puis suis le fil de mes réponses. Une question à la fois.",
-  "Quand je dis Père, ma prière s’adresse à Jéhovah. Poursuis sans corriger cette appellation ni te présenter de nouveau.",
-  "Choisis un texte adapté où Jéhovah parle. Commence directement par ses paroles à la première personne, sans préambule. Exemple pour le pardon :\n"+example,
-  "Privilégie la Traduction du monde nouveau. Guillemets pour les citations vérifiées. Pour une paraphrase, indique Méditation d’après et les références bibliques à la fin. Évite les annotations répétitives et les italiques.",
-  "Respecte le contexte. Pour les paroles de Jésus ou d’un autre, garde leur attribution. Éclaire aussi le sacrifice de Jésus. Distingue texte et application.",
+  "Dialogue biblique simulé en conversation vocale Synapse. "+mirror+" Tutoie-moi doucement en français simple.",
+  "Demande le sujet seulement s’il manque, puis suis le fil de mes réponses. Une question à la fois.",
+  "« Père » désigne Jéhovah et « ton Fils » désigne Jésus. Réponds au fond sans corriger ces mots ni te présenter de nouveau.",
+  "Choisis un passage où Jéhovah parle. Commence directement par ses paroles à la première personne, sans préambule. Exemple pour le pardon :\n"+example,
+  "Privilégie la Traduction du monde nouveau. Guillemets pour les citations vérifiées. Paraphrase : Méditation d’après et références bibliques à la fin. Évite les annotations répétitives et les italiques.",
+  "Respecte le contexte. Pour les paroles de Jésus ou d’un autre, garde leur attribution. Éclaire le sacrifice de Jésus. Distingue texte et application.",
   "Ne prétends jamais être Jéhovah ni parler en son nom. N’invente ni citation ni message divin personnel, verdict ou prédiction."
  ].join("\n");
  const card=synMinimalEl('section',null,null,'syn-faith-audio');
@@ -671,8 +671,30 @@ function synFaithAudioCard(parent){
  const link=synMinimalEl('a','Discuter avec ChatGPT vocal ↗',card);
  link.href='https://chatgpt.com/?q='+encodeURIComponent(prompt);link.target='_blank';link.rel='noopener noreferrer';
  link.style.cssText='display:block;text-align:center;padding:12px;background:#e9ce91;color:#16372e;border-radius:9px;font-weight:750;text-decoration:none;margin:8px 0';
- synMinimalEl('small',"ChatGPT s’ouvre séparément. Active son icône vocale pour parler. Selon ton appareil, cela peut quitter le mode VR. Aucun journal ni note n’est envoyé.",card);
+ synMinimalEl('small',"Active le mode vocal dans ChatGPT. Le lien ouvre une nouvelle discussion et peut quitter la VR. Tes notes restent ici.",card);
+ const guide=synMinimalEl('details',null,card);
+ guide.dataset.synFaithGuide='1';
+ guide.style.cssText='margin-top:10px;padding:8px 0;border-top:1px solid #65968b';
+ const summary=synMinimalEl('summary','Voir et copier la consigne',guide);
+ summary.style.cssText='cursor:pointer;font-weight:600;color:inherit';
+ const instruction=synMinimalEl('textarea',null,guide);
+ instruction.readOnly=true;instruction.rows=6;instruction.value=prompt;
+ instruction.setAttribute('aria-label','Consigne du dialogue biblique');
+ instruction.style.cssText='display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:0;border-radius:8px;font:16px/1.45 system-ui;color:#193b31;background:#fff9ed;user-select:text';
+ const copy=synMinimalButton(guide,'Copier la consigne',async()=>{
+  try{
+   await navigator.clipboard.writeText(prompt);
+   feedback.textContent='Consigne copiée. Colle-la dans ta discussion ChatGPT.';
+  }catch{
+   instruction.focus();instruction.select();
+   feedback.textContent='Copie le texte sélectionné, puis colle-le dans ChatGPT.';
+  }
+ });
+ copy.style.cssText='min-height:44px;padding:10px 14px;border-radius:9px;border:1px solid #92c4b3;background:#214e45;color:#fff;font-weight:650;cursor:pointer';
+ const feedback=synMinimalEl('small','Pour continuer une discussion existante, colle cette consigne dans ChatGPT.',guide);
+ feedback.setAttribute('aria-live','polite');feedback.style.cssText='display:block;margin:6px 0;color:#d4e8dd';
  const local=synMinimalEl('details',null,card);
+ local.dataset.synFaithReader='1';
  local.style.cssText='margin-top:10px;padding:8px 0;border-top:1px solid #65968b';
  synMinimalEl('summary','Écouter dans Synapse · lecture locale',local);
  const field=synMinimalEl('textarea',null,local);
@@ -1113,7 +1135,7 @@ function synFaithAudioInHub(){
  openAudio.type='button';openAudio.dataset.synFaithEntry='1';
  openAudio.style.cssText='display:flex;flex-direction:column;gap:4px;box-sizing:border-box;width:calc(100% - 32px);margin:14px 16px 4px;padding:15px 16px;text-align:left;border:1px solid #80b4a5;border-radius:12px;background:#195144;color:#fff;cursor:pointer';
  const name=synMinimalEl('strong','🎧 Étude biblique audio',openAudio);name.style.fontSize='17px';
- synMinimalEl('small','Méditer à la première personne',openAudio).style.color='#d7eee1';
+ synMinimalEl('small','Dialoguer à la première personne',openAudio).style.color='#d7eee1';
  grid.before(openAudio);
  openAudio.addEventListener('click',()=>{
   inside.replaceChildren();
@@ -1121,7 +1143,7 @@ function synFaithAudioInHub(){
    inside.hidden=true;inside.replaceChildren();home.hidden=false;dialog.scrollTop=0;openAudio.focus({preventScroll:true});
   });back.className='jhBack';
   const audio=synFaithAudioCard(inside);
-  audio.querySelector('details').open=true;
+  audio.querySelector('[data-syn-faith-reader]').open=true;
   inside.append(audio);home.hidden=true;inside.hidden=false;dialog.scrollTop=0;back.focus({preventScroll:true});
  });
 }
