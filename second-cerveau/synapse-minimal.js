@@ -679,7 +679,7 @@ function synFaithAudioCard(parent){
   document.removeEventListener('visibilitychange',hidden);
   if(utterance){utterance=null;window.speechSynthesis?.cancel()}
  };
- const hidden=()=>{if(document.hidden||!card.isConnected||!local.open||parent.hidden)stop()};
+ const hidden=()=>{if(document.hidden||!card.isConnected||!local.open||parent.hidden||card.closest?.('dialog:not([open])'))stop()};
  const play=synMinimalButton(row,'▶ Écouter',()=>{
   stop();
   const synth=window.speechSynthesis, text=field.value.trim();
@@ -1090,6 +1090,29 @@ function synStudyHistoryLink(){
  setInterval(()=>{if(!document.hidden&&host.classList.contains('active'))refresh()},2000);
 }
 
+// Add the same audio reader inside the dedicated Jehovah hub, not just the map.
+function synFaithAudioInHub(){
+ const dialog=document.getElementById('jhCenter');
+ const home=dialog?.querySelector('.jhHome'),inside=dialog?.querySelector('.jhInside');
+ const grid=home?.querySelector('.jhGrid');
+ if(!home||!inside||!grid||home.querySelector('[data-syn-faith-entry]'))return;
+ const openAudio=synMinimalEl('button',null,null,'syn-faith-entry');
+ openAudio.type='button';openAudio.dataset.synFaithEntry='1';
+ openAudio.style.cssText='display:flex;flex-direction:column;gap:4px;box-sizing:border-box;width:calc(100% - 32px);margin:14px 16px 4px;padding:15px 16px;text-align:left;border:1px solid #80b4a5;border-radius:12px;background:#195144;color:#fff;cursor:pointer';
+ const name=synMinimalEl('strong','🎧 Étude biblique audio',openAudio);name.style.fontSize='17px';
+ synMinimalEl('small','Ouvrir le panneau audio dans ma bulle',openAudio).style.color='#d7eee1';
+ grid.before(openAudio);
+ openAudio.addEventListener('click',()=>{
+  inside.replaceChildren();
+  const back=synMinimalButton(inside,'← Espace Jéhovah',()=>{
+   inside.hidden=true;inside.replaceChildren();home.hidden=false;dialog.scrollTop=0;openAudio.focus({preventScroll:true});
+  });back.className='jhBack';
+  const audio=synFaithAudioCard(inside);
+  audio.querySelector('details').open=true;
+  inside.append(audio);home.hidden=true;inside.hidden=false;dialog.scrollTop=0;back.focus({preventScroll:true});
+ });
+}
+
 function synFaithOpen(vr=false){
  if(window!==window.top||window.synStudyAccess?.ready()===false)return;
  if(synStudio?.box?.open)synStudio.frame.returnToMap?.();
@@ -1105,6 +1128,7 @@ function synFaithOpen(vr=false){
   },
   moving:()=>!!synVoiceJourney, bible:openBibleCanvas
  });
+ synFaithAudioInHub();
 }
 function synCrossStudy(host){
  const lessons=[
