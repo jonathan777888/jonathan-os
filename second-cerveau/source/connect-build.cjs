@@ -36,5 +36,14 @@ module.exports=function connect(base){
  html=replace(html,'jehovah-ateliers.js?v=2-recovery','jehovah-ateliers.js?v='+version);
  html=replace(html,'Tes réponses sont locales à ce navigateur, séparées des ateliers techniques. Elles ne sont ni chiffrées ni synchronisées : sur un appareil partagé, évite de noter des informations intimes. La vérification biblique est manuelle.',
   'Les études reçues sont liées à ton compte. Tes réponses, dessins et modifications restent dans ce navigateur, sans chiffrement local. Sur un appareil partagé, évite de noter des informations intimes.');
+ const endpoint=html.match(/<meta name="jh-auth" content="(https:\/\/[a-z0-9]+\.supabase\.co)">/)?.[1];
+ const publishable=html.match(/<meta name="jh-public" content="(sb_publishable_[A-Za-z0-9_-]+)">/)?.[1];
+ assert.ok(endpoint&&publishable);
+ const consent=fs.readFileSync(path.join(__dirname,'synapse-consent.js'),'utf8');
+ new vm.Script(consent);
+ const screen=fs.readFileSync(path.join(__dirname,'synapse-connect.html'),'utf8').replaceAll('@@SUPABASE@@',endpoint).replaceAll('@@PUBLIC@@',publishable);
+ fs.writeFileSync(path.join(base,'synapse-consent.js'),consent);
+ fs.writeFileSync(path.join(base,'synapse-connect.html'),screen);
+ html=replace(html,'</main>','<p><a class="back" href="./synapse-connect.html" target="_blank" rel="noopener noreferrer">Gérer Synapse Connect</a></p></main>');
  fs.writeFileSync(page,html);
 };

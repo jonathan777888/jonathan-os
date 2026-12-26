@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src @@SUPABASE@@; base-uri 'none'; form-action 'none'">
+<meta name="jh-auth" content="@@SUPABASE@@">
+<meta name="jh-public" content="@@PUBLIC@@">
+<title>Synapse Connect · Jéhovah</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f1e6;color:#283f33;font:17px/1.56 system-ui,sans-serif;margin:0}main{margin:clamp(15px,7vh,90px) auto;max-width:650px;padding:clamp(19px,5vw,42px)}h1{font-size:clamp(28px,6vw,36px);letter-spacing:-.035em;line-height:1.1;margin:22px 0}h2{font-size:19px;margin:1.5em 0 .5em}small{color:#57635e}a{color:#1a624c}#identity{font-weight:650;overflow-wrap:anywhere}#account{margin:0 0 20px}section{background:#fffdf8;border:1px solid #dedacc;border-radius:16px;padding:clamp(17px,4vw,28px)}button,a.link{display:inline-block;padding:11px 16px;border:1px solid #27634e;border-radius:9px;background:#fffdf8;color:#1b493b;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}button.primary,a.link{background:#175541;color:white}button:focus-visible,a:focus-visible{outline:3px solid #af6721;outline-offset:4px}#server{width:100%;padding:13px;border:1px solid #baae92;border-radius:9px;font:14px/1.5 monospace;color:#233e35;resize:vertical}button:disabled{opacity:.5}#status{margin:12px 0;color:#684422}button.danger{border-color:#ae8a77;color:#7d351c;font-weight:500}nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}[hidden]{display:none!important}details{margin-top:24px}summary{cursor:pointer}
+</style>
+<script src="./synapse-consent.js?v=1" defer></script>
+</head>
+<body hidden>
+<main>
+<a href="./index.html#jehovah">← Bulle Jéhovah</a>
+<h1>Synapse Connect</h1>
+<section id="setup" hidden>
+<h2>Ajouter Synapse à ChatGPT</h2>
+<p>Sur ChatGPT web, ouvre les extensions et choisis « Ajouter un serveur MCP personnalisé ». Utilise le nom <strong>Synapse Connect</strong> et l’adresse ci-dessous.</p>
+<label for="server">Adresse du serveur</label>
+<textarea id="server" readonly rows="3" spellcheck="false"></textarea>
+<nav><button id="copy">Copier l’adresse</button><a class="link" href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Ouvrir ChatGPT</a></nav>
+<p>Choisis OAuth et l’identification par document client (CIMD). Quand ChatGPT te le propose, autorise Synapse et installe la connexion dans ton espace personnel.</p>
+</section>
+<section id="confirm" hidden>
+<h2>Autoriser ChatGPT à ajouter des études ?</h2>
+<p>ChatGPT pourra envoyer les ateliers que tu lui confies à ta bulle Jéhovah. Chaque étude s’ouvre dans une collection distincte. La connexion ne permet ni de lire tes anciennes réponses, ni de les modifier ou de les supprimer.</p>
+<p id="duration"></p>
+<div id="account" hidden>Compte Synapse<br><span id="identity"></span></div>
+<nav><button id="approve" class="primary" disabled>Autoriser les envois</button><button id="decline">Refuser</button></nav>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<nav id="login" hidden><a class="link" href="./index.html#jehovah" target="_blank" rel="noopener noreferrer">Se connecter à Synapse</a><button id="check">Vérifier ma connexion</button></nav>
+<details id="manage" hidden><summary>Gérer l’accès de ChatGPT</summary><p>Tu peux interrompre les futurs envois tout en conservant les études déjà reçues.</p><button id="disconnect" class="danger">Révoquer les accès Synapse Connect</button></details>
+</main>
+</body></html>

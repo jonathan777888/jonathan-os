@@ -113,6 +113,8 @@ async function audioBlocks(browser,base,mobile){
  let browser;
  try{
   browser=await chromium.launch({headless:true,args:['--no-sandbox','--mute-audio'],...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+  await require('./source/connect-auth.test.cjs')(browser,root);
+  if(process.env.GITHUB_ACTIONS==='true')await require('./source/connect-public-check.cjs')().catch(e=>console.warn('Synapse Connect metadata check:',e.message));
   // Simulate a saturated localStorage, including failure of the legacy backup.
   const recovery=await browser.newPage();
   await recovery.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
