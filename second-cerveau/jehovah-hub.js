@@ -22,7 +22,7 @@ const groups=[
  ['library','book','Bibliothèque biblique','Explorer les 66 livres'],
  ['canvas','pen','Bible Study Canvas','Annoter un passage ou dessiner'],
  ['cross','links','Études croisées','Relier des passages autour de 5 thèmes'],
- ['workshops','grid','20 ateliers bibliques','Choisir une méthode d’apprentissage']]],
+ ['workshops','grid','20 ateliers bibliques','Études reçues et réponses sur cet appareil']]],
  ['Prier et réfléchir',[
  ['prayer','sun','Prière','Pour moi, pour les autres et pour remercier'],
  ['jesus-relation','heart','Ma relation avec Jésus','Nutriments, bilan et sauvegardes'],
@@ -41,7 +41,7 @@ function show(){
  const account=window.SecondBrainCloudV52?.getAccountId?.();
  dialog.querySelector('[data-mode]').textContent=account?'Compte Synapse':'Mode local';
  dialog.querySelector('[data-note]').textContent=account?
- 'Les données synchronisées sont réservées à ton compte. Les réponses des 20 ateliers restent sur cet appareil.':
+ 'Les études reçues sont liées à ton compte. Tes réponses personnelles aux ateliers restent sur cet appareil.':
  'Sans connexion, toute personne qui utilise ce profil de navigateur peut voir les réponses enregistrées ici.';
  dialog.querySelector('[data-lock]').textContent=account?'Se déconnecter':'Se connecter';
  dialog.querySelector('[data-vr]').hidden=!fromVR;
@@ -158,3 +158,4 @@ function open(opts){
 }
 window.SynapseFaith={open};
 })();
+

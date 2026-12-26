@@ -1,0 +1,40 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+function replace(code,old,next){
+ const i=code.indexOf(old);
+ assert.ok(i>=0&&code.indexOf(old,i+old.length)===-1,'Unexpected workshop build: '+old);
+ return code.slice(0,i)+next+code.slice(i+old.length);
+}
+module.exports=function connect(base){
+ const engine=path.join(base,'jehovah-ateliers.js'),page=path.join(base,'jehovah-ateliers.html');
+ const reader=fs.readFileSync(path.join(__dirname,'synapse-connect.js'),'utf8');
+ const setup=`
+  connectStudies({
+    host:hub, topic:document.getElementById('learnTopic'),dialog:d,base:localCollection,
+    activate(key,templates){
+      if(d.open||!window.synStudyAccess.ready())return;
+      stopClock();active=-1;s=null;session=null;focusBack=null;pointer=null;
+      WORK=key;received=templates;drawHub();
+    },
+    exportActive(){window.synapseWorkshopRecovery.download({format:'synapse-biblical-workshops-v1',topic:document.getElementById('learnTopic').value,workshops:read(WORK)},'synapse-etude-privee.json')}
+  });
+ `;
+ let script=fs.readFileSync(engine,'utf8');
+ script=replace(script,"  const WORK = 'syn-jehovah-ateliers-v1';",
+  "  const localCollection='syn-jehovah-ateliers-v1'; let WORK=localCollection,received={};");
+ script=replace(script,'if(k===WORK)return window.synapseWorkshopRecovery.get(WORK);',
+  'if(k===WORK)return {...received,...window.synapseWorkshopRecovery.get(WORK)};');
+ script=replace(script,'function backup(){','function backup(){if(WORK!==localCollection)return;');
+ script=replace(script,'function save(){if(!s)return false;','function save(){if(!s||!window.synStudyAccess.ready())return false;');
+ script=replace(script,"w.updatedAt?' · Enregistré':''","w.updatedAt?' · Enregistré':received[i]?' · Reçu':''");
+ script=replace(script,'window.synapseWorkshopRecovery.install(WORK);','window.synapseWorkshopRecovery.install(WORK);\n'+reader+'\n'+setup);
+ script=replace(script,'Référence saisie par toi','Réponse de référence');
+ new vm.Script(script);
+ fs.writeFileSync(engine,script);
+ const version=require('node:crypto').createHash('sha256').update(script).digest('hex').slice(0,12);
+ let html=fs.readFileSync(page,'utf8');
+ html=replace(html,'jehovah-ateliers.js?v=2-recovery','jehovah-ateliers.js?v='+version);
+ html=replace(html,'Tes réponses sont locales à ce navigateur, séparées des ateliers techniques. Elles ne sont ni chiffrées ni synchronisées : sur un appareil partagé, évite de noter des informations intimes. La vérification biblique est manuelle.',
+  'Les études reçues sont liées à ton compte. Tes réponses, dessins et modifications restent dans ce navigateur, sans chiffrement local. Sur un appareil partagé, évite de noter des informations intimes.');
+ fs.writeFileSync(page,html);
+};

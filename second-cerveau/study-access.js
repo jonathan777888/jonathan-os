@@ -39,7 +39,26 @@
   if(!workshop&&/^#jehovah(-vr)?$/.test(location.hash)&&!document.querySelector('#jhCenter[open]'))window.dispatchEvent(new Event('hashchange'));
  }
  const matches=()=>!root.hasAttribute('data-syn-lock')&&(!id&&!owner()||!!verified&&verified===owner());
- window.synStudyAccess=Object.freeze({ready:matches});
+ // The workshop can only download a signed-in user's incoming study packs.
+ // No local answer, note or drawing is included in the request.
+ const account=()=>workshop&&verified&&matches()&&verified===id?verified:'';
+ async function studies(){
+  const uid=account();
+  if(!uid)throw Error('Session requise');
+  const url=document.querySelector('meta[name="jh-auth"]').content;
+  const stored=JSON.parse(localStorage.getItem('sb-'+new URL(url).hostname.split('.')[0]+'-auth-token')||'null');
+  if(!stored?.access_token)throw Error('Session expirée');
+  const target=new URL('/rest/v1/synapse_connect_studies',url);
+  target.search=new URLSearchParams({select:'user_id,delivery_id,created_at,pack',user_id:'eq.'+uid,order:'created_at.desc',limit:'40'});
+  const r=await fetch(target,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+   signal:AbortSignal.timeout(12000),headers:{apikey:document.querySelector('meta[name="jh-public"]').content,
+   Authorization:'Bearer '+stored.access_token}});
+  if(!r.ok||account()!==uid)throw Error('Lecture indisponible');
+  const records=await r.json();
+  if(account()!==uid)throw Error('Session modifiée');
+  return records;
+ }
+ window.synStudyAccess=Object.freeze(workshop?{ready:matches,account,studies}:{ready:matches});
  function loggedOut(reason){
   lock();text(reason);
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
@@ -57,7 +76,7 @@
   let uid='';
   try{
    if(workshop){
-    // A standalone worksheet never sends notes. Only a session is verified.
+    // Verify the session before permitting the study reader to load.
     const url=document.querySelector('meta[name="jh-auth"]').content;
     const raw=localStorage.getItem('sb-'+new URL(url).hostname.split('.')[0]+'-auth-token');
     const token=JSON.parse(raw||'null')?.access_token;
@@ -95,3 +114,4 @@
  window.addEventListener('pagehide',()=>{if(id||owner())root.setAttribute('data-syn-lock','')});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(id||owner()))check()});
 })();
+

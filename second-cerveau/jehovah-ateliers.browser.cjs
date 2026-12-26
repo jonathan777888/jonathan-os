@@ -142,6 +142,7 @@ async function audioBlocks(browser,base,mobile){
   for(const prefix of ['', '/synapse-cloud-pilot']){
    const actual=url.replace('/jehovah-ateliers.html',prefix+'/jehovah-ateliers.html');
    if(!fs.existsSync(path.join(root,prefix.slice(1),'jehovah-ateliers.html')))continue;
+   await require('./source/synapse-connect.test.cjs')(browser,actual);
    await page.goto(actual+'?from=vr');
    await page.locator('#atelierV44').waitFor();
    assert.equal(await page.locator('.a44-card').count(),20);
@@ -294,3 +295,4 @@ async function audioBlocks(browser,base,mobile){
   }
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
+

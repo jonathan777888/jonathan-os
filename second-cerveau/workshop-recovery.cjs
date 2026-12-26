@@ -27,6 +27,8 @@ for(const base of process.argv.slice(2)){
   const original=html.slice(i,j);html=html.slice(0,i)+runtime+'\n'+patchEngine(original)+html.slice(j);fs.writeFileSync(f,html);
  }
  const h=path.join(base,'jehovah-ateliers.html');fs.writeFileSync(h,fs.readFileSync(h,'utf8').replace('jehovah-ateliers.js?v=1','jehovah-ateliers.js?v=2-recovery'));
+ require('./source/connect-build.cjs')(base);
  console.log('Workshop recovery installed:',base)
 }
 module.exports={patchEngine};
+
