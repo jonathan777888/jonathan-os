@@ -9,7 +9,12 @@
 <details><summary>J’ai besoin de faire une pause</summary><p>Pose les pieds au sol. Respire doucement. Quelle émotion est là ? Tu peux la ressentir sans agir tout de suite.</p><p>Si tu le souhaites, confie à Jéhovah ce que tu ressens au nom de Jésus-Christ. Choisis ensuite un seul geste qui te ferait du bien.</p></details>
 <section id="gate"><h2 id="title">Mon journal</h2><p>Les notes sont chiffrées dans ce navigateur. Sans ta phrase secrète ou si les données du site sont effacées, elles seront perdues. Aucune synchronisation. Après 10 minutes sans saisie ni clic, le journal se verrouille et les brouillons non enregistrés sont perdus.</p>
 <label>Phrase secrète<input type="password" id="pw" autocomplete="off"></label><label id="verify">Confirme ta phrase<input type="password" id="again" autocomplete="off"></label><button id="enter">Ouvrir</button></section>
-<main hidden id="inside"><button class="light" id="lock">Verrouiller</button>
+<main hidden id="inside"><button class="light" id="lock">Verrouiller</button><section><h2>Mes bilans</h2>
+<p>Relis tes observations et choisis ce que tu souhaites garder. Un bilan reste séparé des statistiques de tes journées.</p>
+<details id="importBox"><summary>Importer un bilan</summary>
+<label>Colle ou écris ton bilan, puis adapte-le librement.<textarea id="draft" rows="10" autocomplete="off" spellcheck="false" autocorrect="off"></textarea></label>
+<button id="addReport">Enregistrer le bilan</button><button class="light" id="discard">Annuler</button><p id="feedback" role="status"></p></details>
+<div id="reports"></div></section>
 <details open><summary>Mes repères</summary><p id="stats"></p><p id="help"></p><p>Ces observations viennent de tes notes. Elles peuvent changer. Elles ne mesurent ni ta valeur ni ta foi.</p></details>
 <section><h2>Un moment de ma journée</h2>
 <label>Que se passait-il juste avant ?<select id="cue"></select></label>
@@ -35,14 +40,14 @@ const ideas={
 'Autre situation':'Décris simplement ce qui s’est passé, puis ta réaction. Psaume 139:23-24.'};
 for(const [id,items] of Object.entries({cue:['Choisir un contexte',...Object.keys(ideas)],strength:['À découvrir','Courage','Patience','Honnêteté','Discernement','Persévérance','Bienveillance','Créativité','Autre force'],act:['Aucun geste précisé','Prier','Lire ou écouter','Parler à quelqu’un','Me reposer','Marcher','Poser une limite','Faire une pause','Autre geste']}))for(const s of items)$(id).add(new Option(s,s));
 $('cue').onchange=()=>$('idea').textContent=ideas[$('cue').value]||'Une situation peut éveiller une émotion, puis une envie. Observe ce qui se passe entre cette envie et ton geste.';
-let key,salt,raw,rows=[],edit=-1,timer;
+let key,salt,raw,rows=[],edit=null,timer;
 function message(t){$('msg').textContent=t;if(t)$('msg').scrollIntoView({block:'nearest'})}
 function init(){try{raw=localStorage.getItem(keyName);$('verify').hidden=raw!==null;$('title').textContent=raw===null?'Créer mon journal · 12 caractères minimum':'Déverrouiller mon journal'}catch{message('Stockage inaccessible.');$('enter').disabled=true}}
-function reset(){edit=-1;for(const f of fields)$(f).value=$(f).options?$(f).options[0].value:'';$('cue').onchange();$('cancel').hidden=true;$('save').textContent='Enregistrer ce moment'}
+function reset(){edit=null;for(const f of fields)$(f).value=$(f).options?$(f).options[0].value:'';$('cue').onchange();$('cancel').hidden=true;$('save').textContent='Enregistrer ce moment'}
 async function persist(next){
-const iv=crypto.getRandomValues(new Uint8Array(12)),data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(next)));
+const activeKey=key;if(!activeKey)throw Error();const iv=crypto.getRandomValues(new Uint8Array(12)),data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(next)));
 const out=JSON.stringify({salt:[...salt],iv:[...iv],data:[...new Uint8Array(data)]});
-if(localStorage.getItem(keyName)!==raw)throw Error();
+if(activeKey!==key||localStorage.getItem(keyName)!==raw)throw Error();
 localStorage.setItem(keyName,out);raw=out;rows=next}
 $('enter').onclick=async()=>{
 const p=$('pw').value;
@@ -59,17 +64,58 @@ $('gate').hidden=true;$('inside').hidden=false;reset();render();touch();message(
 }catch{message('Ouverture impossible. Vérifie la phrase et le stockage du navigateur.')}
 finally{$('pw').value=$('again').value='';$('enter').disabled=false}};
 function summary(list,i){const m=new Map;for(const r of list)m.set(r.v[i],(m.get(r.v[i])||0)+1);return [...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([s,n])=>s+' ('+n+')').join(', ')}
+let editingReport=null;
+function discardReport(){
+ editingReport=null;$('draft').value='';$('feedback').textContent='';$('importBox').open=false;$('addReport').textContent='Enregistrer le bilan'
+}
+$('discard').onclick=discardReport;
+async function writeReport(next){
+ 
+ $('inside').inert=true;
+ try{
+  await persist(next);
+  discardReport();render();message('Bilan mis à jour sur cet appareil.')
+ }catch{
+  $('importBox').open=true;$('feedback').textContent='Enregistrement impossible. Vérifie le stockage et les autres onglets avant de réessayer.'
+ }finally{$('inside').inert=false}
+}
+$('addReport').onclick=async()=>{
+ const value=$('draft').value.trim();
+ if(!value||value.length>30000){$('feedback').textContent='Saisis entre 1 et 30 000 caractères.';return}
+ if(rows.some(r=>r.kind==='report'&&r!==editingReport&&r.text===value)){$('feedback').textContent='Ce bilan existe déjà.';return}
+ const entry={kind:'report',text:value,t:editingReport?.t||Date.now()};
+ await writeReport(editingReport?rows.map(r=>r===editingReport?entry:r):[entry,...rows])
+};
+function renderReports(){
+ $('reports').replaceChildren();
+ for(const r of rows.filter(x=>x.kind==='report')){
+ const panel=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('article');
+ summary.textContent='Bilan du '+new Date(r.t).toLocaleDateString('fr-CA')+' · '+r.text.split('\n')[0].slice(0,55);
+ body.textContent=r.text;
+ panel.append(summary,body);
+ for(const label of ['Modifier','Supprimer']){
+ const btn=document.createElement('button');btn.className='light';btn.textContent=label;
+ btn.onclick=()=>{
+ if(label==='Supprimer'){
+ if($('draft').value.trim()){message('Termine ou annule ton brouillon avant de supprimer un bilan.');return}
+ if(confirm('Supprimer ce bilan uniquement ?'))writeReport(rows.filter(x=>x!==r));return}
+ if($('draft').value.trim()&&!confirm('Remplacer le brouillon en cours ?'))return;
+ editingReport=r;$('draft').value=r.text;$('importBox').open=true;$('addReport').textContent='Mettre à jour le bilan';$('draft').focus()
+ };panel.append(btn)}
+ $('reports').append(panel)}
+}
 function render(){
-$('stats').textContent=rows.length?'Contextes observés — '+summary(rows,0)+'. Forces relevées — '+summary(rows,2)+'.':'Ton premier récit fera apparaître ici le contexte et les forces que tu as repérées.';
-const hits=rows.filter(r=>r.v[4]==='Ça m’a aidé'&&r.v[3]!==$('act').options[0].value);
+renderReports();const moments=rows.filter(r=>r.kind!=='report');
+$('stats').textContent=moments.length?'Contextes observés — '+summary(moments,0)+'. Forces relevées — '+summary(moments,2)+'.':'Ton premier récit fera apparaître ici le contexte et les forces que tu as repérées.';
+const hits=moments.filter(r=>r.v[4]==='Ça m’a aidé'&&r.v[3]!==$('act').options[0].value);
 $('help').textContent=hits.length?'Gestes jugés utiles — '+summary(hits,3):'Tu peux indiquer ce qui t’a aidé après avoir essayé un geste.';
 $('entries').replaceChildren();
-rows.forEach((r,i)=>{const a=document.createElement('article');a.textContent=[new Date(r.t).toLocaleString('fr-CA'),...r.v,''].join('\n');
-for(const label of ['Modifier','Supprimer']){const b=document.createElement('button');b.textContent=label;b.className='light';b.onclick=()=>{if(label==='Modifier'){edit=i;fields.forEach((f,j)=>$(f).value=r.v[j]);$('cue').onchange();$('cancel').hidden=false;$('save').textContent='Mettre à jour';$('cue').focus()}else if(confirm('Supprimer définitivement ce moment ?'))commit(rows.filter((_,j)=>i!==j))};a.append(b)}$('entries').append(a)})}
+rows.forEach((r,i)=>{if(r.kind==='report')return;const a=document.createElement('article');a.textContent=[new Date(r.t).toLocaleString('fr-CA'),...r.v,''].join('\n');
+for(const label of ['Modifier','Supprimer']){const b=document.createElement('button');b.textContent=label;b.className='light';b.onclick=()=>{if(label==='Modifier'){edit=r;fields.forEach((f,j)=>$(f).value=r.v[j]);$('cue').onchange();$('cancel').hidden=false;$('save').textContent='Mettre à jour';$('cue').focus()}else if(confirm('Supprimer définitivement ce moment ?'))commit(rows.filter((_,j)=>i!==j))};a.append(b)}$('entries').append(a)})}
 async function commit(next){$('inside').inert=true;try{await persist(next);reset();render();message('Journal mis à jour sur cet appareil.')}catch{message('Échec de l’enregistrement. Garde ta saisie et vérifie le stockage ou les autres onglets.')}finally{$('inside').inert=false}}
-$('save').onclick=()=>{if(!$('cue').selectedIndex)return message('Choisis un contexte.');const next=rows.slice(),r={t:rows[edit]?.t||Date.now(),v:fields.map(f=>$(f).value)};if(edit<0)next.unshift(r);else next[edit]=r;commit(next)};
+$('save').onclick=()=>{if(!$('cue').selectedIndex)return message('Choisis un contexte.');const next=rows.slice(),r={t:edit?.t||Date.now(),v:fields.map(f=>$(f).value)};if(!edit)next.unshift(r);else next[rows.indexOf(edit)]=r;commit(next)};
 $('cancel').onclick=reset;
-function lock(){clearTimeout(timer);key=null;rows=[];reset();render();$('inside').hidden=true;$('gate').hidden=false;message('');init()}
+function lock(){discardReport();clearTimeout(timer);key=null;rows=[];reset();render();$('inside').hidden=true;$('gate').hidden=false;message('');init()}
 function touch(){clearTimeout(timer);if(!$('inside').hidden)timer=setTimeout(lock,600000)}
 $('lock').onclick=lock;for(const e of ['pointerdown','keydown','input'])document.addEventListener(e,touch);window.addEventListener('pagehide',lock);init();
 </script></html>
