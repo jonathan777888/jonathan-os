@@ -277,6 +277,24 @@ async function audioBlocks(browser,base,mobile){
    await study.goto(base+'index.html#jehovah');
    await hub.waitFor();
    assert.equal(await hub.locator('[data-jh]').count(),11);
+   // Audio must open inside the hub, without navigating or leaking a draft.
+   const audioEntry=hub.locator('[data-syn-faith-entry]');
+   await audioEntry.waitFor();assert.equal(await audioEntry.count(),1);
+   const audioURL=study.url();
+   await audioEntry.click();
+   const audioPanel=hub.locator('.jhInside [data-syn-faith-audio]');
+   await audioPanel.waitFor();
+   assert.equal(await hub.locator('.jhHome').isVisible(),false);
+   assert.equal(await audioPanel.locator('details').evaluate(e=>e.open),true);
+   await audioPanel.locator('textarea').fill('SYNTHETIC_AUDIO_PRIVATE');
+   const chatURL=new URL(await audioPanel.getByRole('link').getAttribute('href'));
+   assert.equal(chatURL.origin,'https://chatgpt.com');
+   assert.equal(chatURL.href.includes('SYNTHETIC_AUDIO_PRIVATE'),false);
+   assert.equal(study.url(),audioURL);
+   await hub.locator('.jhInside .jhBack').click();
+   await audioEntry.waitFor();assert.equal(await audioPanel.count(),0);
+   assert.equal(await audioEntry.count(),1);
+   console.log('OK : panneau audio dans la bulle Jéhovah, retour sans navigation et aucune note transmise');
    const journalProbe=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
    await journalProbe.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
    await journalProbe.goto(base+'index.html#jehovah');
