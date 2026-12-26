@@ -648,6 +648,59 @@ function synMinimalInstall(){
  const foot=$('.syn-foot',page);
  if(foot){const count=$('[data-count]',foot),links=$('[data-links]',foot),state=$('.syn-status',foot);if(count&&links&&state){foot.replaceChildren(document.createTextNode('Touche une bulle pour agir. · '),count,document.createTextNode(' idées · '),links,document.createTextNode(' liens · '),state)}}
 }
+// Biblical audio is an assistant, never a representation of a divine voice.
+// The only data transferred by the ChatGPT link is this fixed study request.
+function synFaithAudioCard(parent){
+ const prompt="Tu es mon assistant d'étude biblique. Réponds en français simple, avec douceur, dans un style adapté à une conversation vocale. Aide-moi à examiner les Écritures (Traduction du monde nouveau si disponible), la personnalité et la volonté de Jéhovah selon la Bible, et les enseignements et le sacrifice de Jésus-Christ. Distingue le texte biblique, son interprétation et une piste d'application. Cite les références, n'invente pas de citation et ne prétends jamais parler au nom de Dieu. Pose-moi une seule question à la fois. Commence par me demander ce que je souhaite étudier.";
+ const card=synMinimalEl('section',null,null,'syn-faith-audio');
+ card.dataset.synFaithAudio='1';
+ card.style.cssText='border:1px solid #92c4b3;background:#163d38;color:#fff6db;border-radius:12px;margin:9px 0;padding:12px;text-align:left;overflow-wrap:anywhere';
+ synMinimalEl('strong','Étude biblique audio',card);
+ const info=synMinimalEl('p',"Assistant IA fondé sur les Écritures, pas la voix de Jéhovah.",card);info.style.cssText='margin:6px 0;font-size:.9em;color:#d4e8dd';
+ const link=synMinimalEl('a','Discuter avec ChatGPT vocal ↗',card);
+ link.href='https://chatgpt.com/?q='+encodeURIComponent(prompt);link.target='_blank';link.rel='noopener noreferrer';
+ link.style.cssText='display:block;text-align:center;padding:12px;background:#e9ce91;color:#16372e;border-radius:9px;font-weight:750;text-decoration:none;margin:8px 0';
+ synMinimalEl('small',"ChatGPT s’ouvre séparément. Active son icône vocale pour parler. Selon ton appareil, cela peut quitter le mode VR. Aucun journal ni note n’est envoyé.",card);
+ const local=synMinimalEl('details',null,card);
+ local.style.cssText='margin-top:10px;padding:8px 0;border-top:1px solid #65968b';
+ synMinimalEl('summary','Écouter dans Synapse · lecture locale',local);
+ const field=synMinimalEl('textarea',null,local);
+ field.setAttribute('aria-label','Texte biblique ou réponse de ChatGPT à écouter');
+ field.placeholder='Colle ici une réponse de ChatGPT ou écris un texte.';
+ field.value="Jean 14:6 nous rappelle que Jésus est le chemin vers le Père. Jean 3:16 nous invite à méditer sur l’amour de Dieu et sur le don de son Fils. Ces références peuvent nous aider à réfléchir à notre relation avec Jéhovah.";
+ field.maxLength=4000;field.rows=4;
+ field.style.cssText='display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:8px;border-radius:8px;font:inherit;color:#193b31;background:#fff9ed';
+ const row=synMinimalEl('div',null,local);row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+ const status=synMinimalEl('p','Lecture locale uniquement. Le texte n’est pas enregistré.',local);
+ status.setAttribute('role','status');status.style.cssText='font-size:.85em;margin:6px 0;color:#d4e8dd';
+ let utterance=null,observer=null;
+ const stop=()=>{
+  if(observer){observer.disconnect();observer=null}
+  document.removeEventListener('visibilitychange',hidden);
+  if(utterance){utterance=null;window.speechSynthesis?.cancel()}
+ };
+ const hidden=()=>{if(document.hidden||!card.isConnected||!local.open||parent.hidden)stop()};
+ const play=synMinimalButton(row,'▶ Écouter',()=>{
+  stop();
+  const synth=window.speechSynthesis, text=field.value.trim();
+  if(!text){status.textContent='Ajoute un texte à écouter.';return}
+  const voices=synth?.getVoices?.()||[];
+  const voice=voices.find(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang)&&/thomas|nicolas|paul|henri|rémi|remi|male|masculin/i.test(v.name))||voices.find(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang));
+  if(!voice||!window.SpeechSynthesisUtterance){status.textContent='Aucune voix française locale disponible. Le texte reste affiché ; tu peux utiliser ChatGPT vocal.';return}
+  const u=new SpeechSynthesisUtterance(text.slice(0,4000));utterance=u;
+  u.voice=voice;u.lang=voice.lang;u.rate=.87;u.pitch=.95;
+  u.onend=()=>{if(utterance===u){utterance=null;stop();status.textContent='Lecture terminée.'}};
+  u.onerror=()=>{if(utterance===u){utterance=null;stop();status.textContent='Lecture indisponible sur cet appareil.'}};
+  status.textContent='Lecture audio locale en cours…';
+  observer=new MutationObserver(hidden);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
+  document.addEventListener('visibilitychange',hidden);
+  try{synth.speak(u)}catch{stop();status.textContent='Lecture indisponible sur cet appareil.'}
+ });
+ synMinimalButton(row,'■ Arrêter',()=>{stop();status.textContent='Lecture arrêtée.'});
+ for(const b of row.querySelectorAll('button'))b.style.cssText='min-height:40px;flex:1;padding:8px;border-radius:8px;background:#f1e5d0;color:#193b31;border:0;font-weight:700';
+ return card;
+}
+
 function synMinimalBubble(n,mode){
  const title=$('h3',panel),close=$('.syn-panel-close',panel),tabs=$('.syn-skill-tabs',panel);
  if(!title)return;
@@ -678,6 +731,7 @@ function synMinimalBubble(n,mode){
   faith.dataset.faithCenter='1';
   faith.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #92c4b3;background:#195144;color:#fff;border-radius:12px;font-weight:700;text-align:left';
   title.after(faith);
+  faith.after(synFaithAudioCard(panel));
   const reminder=synMinimalEl('aside',null,null,'syn-ransom-reminder');
   reminder.setAttribute('aria-label','Rappel de la rançon');
   reminder.style.cssText='padding:9px 11px;margin:8px 0;border:1px solid #d5bb79;border-radius:10px;background:linear-gradient(110deg,#403526,#202b38 68%);color:#fff6db;text-align:center;font-weight:600;box-shadow:inset 0 0 11px #e9ba5740';
