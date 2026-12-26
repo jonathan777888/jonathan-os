@@ -177,6 +177,12 @@
     #pomodoroV49 .pomo-presets{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
     #pomodoroV49 .pomo-history{margin-top:12px;max-height:145px;overflow:auto;font-size:.92rem}
     #pomodoroV49 .pomo-history div{padding:6px 0;border-bottom:1px solid rgba(0,0,0,.07)}
+    #pomoDialogV49{box-sizing:border-box;width:min(94vw,850px);max-width:96vw;max-height:88vh;max-height:88dvh;overflow:auto;overscroll-behavior:contain;margin:auto;border:0;border-radius:18px;background:#fffdf6;color:#302b20;padding:0}
+    #pomoDialogV49::backdrop{background:rgba(8,16,35,.64)}
+    #pomoDialogV49>button{position:sticky;top:0;z-index:2;display:block;margin-left:auto;padding:12px 18px;min-height:44px;background:#554000;color:white;border:0;border-radius:12px;cursor:pointer}
+    #pomoDialogV49 #pomodoroV49{margin:0;padding:10px}
+    #pomoDialogV49 .pomo-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+    #pomoDialogV49 :is(.pomo-main,.pomo-settings,input){min-width:0}
     #pomoMiniV49{position:fixed;right:18px;bottom:18px;z-index:9998;border:0;border-radius:999px;padding:10px 14px;background:#7a5b00;color:white;box-shadow:0 8px 28px rgba(0,0,0,.2);font-weight:800;cursor:pointer}
     @media(max-width:760px){#pomodoroV49 .pomo-grid{grid-template-columns:1fr}#pomodoroV49 .pomo-row{grid-template-columns:1fr 1fr 1fr}#pomoMiniV49{right:10px;bottom:10px}}
   `;
@@ -236,8 +242,31 @@
   if(firstMeaningful) firstMeaningful.insertAdjacentElement('afterend',card); else host.prepend(card);
 
   const mini=document.createElement('button');
-  mini.id='pomoMiniV49'; mini.type='button'; mini.title='Aller au Pomodoro';
-  mini.addEventListener('click',()=>card.scrollIntoView({behavior:'smooth',block:'center'}));
+  mini.id='pomoMiniV49'; mini.type='button'; 
+  const dialog=document.createElement('dialog');
+  dialog.id='pomoDialogV49';
+  dialog.setAttribute('aria-label','Pomodoro');
+  const close=document.createElement('button');
+  close.type='button';
+  close.textContent='✕ Fermer';
+  close.onclick=()=>dialog.close();
+  dialog.append(close);
+  document.body.append(dialog);
+  mini.title='Ouvrir le Pomodoro';
+  mini.setAttribute('aria-haspopup','dialog');
+  mini.setAttribute('aria-controls',dialog.id);
+  // Move the existing controls so the running timer and unsaved inputs stay intact.
+  const slot=document.createComment('Pomodoro');
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open && slot.parentNode) slot.replaceWith(card);
+  });
+  mini.addEventListener('click',()=>{
+    if(dialog.open) return;
+    if(card.parentNode!==dialog) card.replaceWith(slot);
+    dialog.append(card);
+    dialog.showModal();
+    dialog.scrollTop=0;
+  });
   document.body.appendChild(mini);
 
   card.addEventListener('click',e=>{
