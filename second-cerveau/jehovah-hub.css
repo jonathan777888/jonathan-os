@@ -55,3 +55,14 @@
 #jhCenter .jhBring{display:block;margin:9px auto}
 .jhReturn{font-size:13px;gap:6px 11px}
 }
+
+/* A steady symbolic light and reminder; no animation, no representation of God. */
+#jhCenter>.jhRansom{position:sticky;top:0;z-index:4}
+#jhCenter .jhRansom,.jhReturn .jhRansom{display:flex;align-items:center;gap:12px;padding:12px 20px;background:linear-gradient(105deg,#fff8df,#fffdf4 60%,#f9efd7);border-bottom:1px solid #d5bb79;color:#3d3827;font:600 15px/1.35 system-ui;box-shadow:inset 0 2px 13px #fff9e6}
+.jhRansom>i{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff 30%,#ffe6a0 65%,#d7a54b 100%);box-shadow:0 0 12px #e9ba57}
+#jhCenter .jhRansom p,.jhReturn .jhRansom p{margin:0;color:inherit;font:inherit}
+.jhRansom small{display:block;margin-top:3px;color:#60502d;font:600 13px/1.25 system-ui}
+.jhReturn .jhRansom{flex:1 1 100%;border-radius:10px;padding:8px 12px}
+@media(max-width:600px){#jhCenter .jhRansom{padding:9px 12px;font-size:13px}.jhRansom small{font-size:12px}.jhRansom>i{width:17px;height:17px}}
+
+#jhCenter{scroll-padding-top:115px}

@@ -80,7 +80,7 @@ function frameTool(dest,focus,label){
  returnBar=document.createElement('div');returnBar.className='jhReturn';
  const button=document.createElement('button');button.type='button';button.innerHTML=icon('back')+'Espace Jéhovah';button.onclick=resume;
  const info=document.createElement('span');info.textContent=label;
- returnBar.append(button,info);target.prepend(returnBar);
+ returnBar.append(button,info,ransomReminder());target.prepend(returnBar);
  if(dest==='agent-ia'){
   target.querySelectorAll('[data-agent-source="relation"],[data-agent-source="bible"],[data-agent-source="reviews"]').forEach(x=>x.checked=false);
   const note=document.createElement('p');note.textContent='Coche uniquement les sources que tu veux utiliser pour cette réflexion. Les prières et les réponses des ateliers restent à part.';returnBar.append(note);
@@ -127,6 +127,14 @@ function launch(id){
  if(id==='account'){frameTool('backup','#secondBrainCloudV52','Compte Synapse');return}
  if(['prayer','jesus-relation','review','agent-ia'].includes(id))frameTool(id,null,titles[id])
 }
+function ransomReminder(){
+ const box=document.createElement('aside');box.className='jhRansom';box.setAttribute('aria-label','Rappel du sacrifice de Jésus-Christ');
+ const light=document.createElement('i');light.setAttribute('aria-hidden','true');
+ const words=document.createElement('div');
+ const text=document.createElement('p');text.textContent="C’est grâce à l’amour de Jéhovah et au sacrifice de Jésus-Christ que je peux me rapprocher de mon Père céleste.";
+ const verse=document.createElement('small');verse.textContent='Jésus est le chemin vers le Père · Jean 14:6';
+ words.append(text,verse);box.append(light,words);return box;
+}
 function create(){
  dialog=document.createElement('dialog');dialog.id='jhCenter';dialog.setAttribute('aria-labelledby','jhTitle');
  dialog.innerHTML='<div class="jhHome"><header class="jhHead"><div class="jhTop"><span>SYNAPSE <i></i> ESPACE PERSONNEL</span><button type="button" data-close aria-label="Fermer et revenir à la carte">'+icon('close')+'</button></div>'+
@@ -134,6 +142,7 @@ function create(){
  '<svg class="jhSprig" aria-hidden="true" viewBox="0 0 220 145"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M32 152Q89 98 143 76T217 8M91 104Q136 80 210 107M91 106Q129 56 113 23"/><path d="M65 122Q27 109 38 74Q59 91 65 122ZM78 116Q111 110 133 133Q98 135 78 116ZM107 83Q77 72 78 38Q100 50 107 83ZM117 58Q104 20 120 6Q131 34 117 58ZM123 85Q143 76 149 36Q123 54 123 85ZM143 77Q174 43 203 61Q179 81 143 77ZM169 91Q181 77 214 92Q193 102 169 91ZM144 92Q141 116 174 123Q163 105 144 92ZM169 62Q162 24 189 19Q190 42 169 62Z" fill="currentColor" fill-opacity=".15"/></g></svg></header>'+
  '<div class="jhGrid">'+groups.map(([name,items],k)=>'<section><h2><span>0'+(k+1)+'</span>'+name+'</h2>'+items.map(([id,g,label,sub])=>'<button type="button" data-jh="'+id+'"><i>'+icon(g)+'</i><span><b>'+label+'</b><small>'+sub+'</small></span>'+icon('arrow')+'</button>').join('')+'</section>').join('')+'</div>'+
  '<div role="status" hidden></div><footer>'+icon('shield')+'<div><b data-mode></b><span data-note></span><details><summary>Confidentialité</summary><p>Les copies conservées dans ce navigateur ne sont pas chiffrées par Synapse. Utilise un profil personnel et déconnecte-toi après usage. Les bilans, la relation avec Jésus et Bible Canvas sont désactivés par défaut comme sources de l’Agent IA.</p></details></div><button type="button" data-lock></button></footer><button type="button" class="jhBack" data-vr>Retour à la carte VR</button></div><div class="jhInside" hidden></div>';
+ dialog.prepend(ransomReminder());
  document.body.append(dialog);
  dialog.addEventListener('click',e=>{
   const btn=e.target.closest('button');if(!btn)return;

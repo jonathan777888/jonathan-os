@@ -65,16 +65,21 @@ async function audioBlocks(browser,base,mobile){
  };
  const hub=doc.locator('#jhCenter[open]');
  await pane.locator('[data-node="0"]').first().dispatchEvent('pointerdown',{pointerType:'mouse',button:0});
+ assert.match(await pane.locator('.syn-panel .syn-ransom-reminder').innerText(),/sacrifice de Jésus-Christ/);
  await pane.locator('.syn-panel [data-faith-center]').click();
+ await hub.locator(':scope > .jhRansom').waitFor();
+ assert.match(await hub.locator(':scope > .jhRansom').innerText(),/Jean 14:6/);
  for(const id of ['prayer','canvas','jesus-relation','agent-ia','review','level','combat']){
   await hub.locator('[data-jh="'+id+'"]').click();
   await doc.locator('.page.active .jhReturn').waitFor();
+  assert.match(await doc.locator('.page.active .jhReturn .jhRansom').innerText(),/sacrifice de Jésus-Christ/);
   await check(id);
   await doc.locator('.jhReturn button').click();
   await hub.waitFor();await check('return '+id);
  }
  await hub.locator('[data-jh="cross"]').click();
  await hub.locator('#cross-study').waitFor();await check('cross');
+ assert.ok(await hub.locator(':scope > .jhRansom').isVisible());
  await hub.locator('.jhInside .jhBack').click();
  await hub.locator('[data-jh="library"]').click();
  await doc.locator('#syn-bible[open]').waitFor();await check('library');
@@ -243,8 +248,13 @@ async function audioBlocks(browser,base,mobile){
    await live.locator('.syn-stage').first().waitFor();
    await desk.locator('[data-action="syn:home"]').first().click();
    await desk.locator('.dName').filter({hasText:'Jéhovah'}).first().waitFor();
+   await live.locator('.sv-ransom:not([hidden])').first().waitFor();
+   assert.equal(await live.locator('.sv-ransom:not([hidden])').count(),2);
+   const reminders=await live.locator('.sv-ransom').allTextContents();
+   assert.equal(reminders[0],reminders[1]);assert.match(reminders[0],/Jean 14:6/);
    await desk.locator('[data-action="syn:note"]').first().click();
    const panel=live.locator('.syn-panel:not(.sv-mirror)');
+   assert.match(await panel.locator('.syn-ransom-reminder').innerText(),/sacrifice de Jésus-Christ/);
    const fullscreen=()=>desk.locator('body').evaluate(()=>!!document.fullscreenElement);
    const prior=await fullscreen();
    await panel.locator(button).click();

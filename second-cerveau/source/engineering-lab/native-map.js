@@ -45,6 +45,14 @@ function synVrInstall(){
   b.setAttribute('aria-description',b.title);
   synMinimalEl('b','Moi',b);b.tabIndex=-1;return b;
  });
+ // Both eyes receive exactly the same fixed, non-interactive reminder.
+ const ransomLights=stages.map(s=>{
+  const reminder=synMinimalEl('aside',null,s,'sv-ransom');reminder.hidden=true;
+  synMinimalEl('strong','Par le sacrifice de Jésus-Christ',reminder);
+  synMinimalEl('span','Jean 14:6 · Le chemin vers Jéhovah',reminder);
+  return reminder;
+ });
+ ransomLights[1].setAttribute('aria-hidden','true');
  const mirror=synMinimalEl('aside',null,other,'syn-panel sv-mirror');mirror.hidden=true;
  let voicePending=[],reported='',idle=false,gesture=null,held=null,journey=null,labels=[],buttonMap=new Map(),seq=0;
  let bridge=null,refreshId=0,screenChange=false,field=null,keyboard=null,stale=false;
@@ -75,11 +83,20 @@ function synVrInstall(){
    refreshId=0;if(idle)return;
    if(!allowed()){bridge.blocked(guard());return}
    const next=theme(),sheet=face(),changed=next!==lastMode||sheet!==lastPage;
+   syncRansomLight(current());
    if(lastPage!==sheet){lastPage=sheet;screenChange=true}
    lastMode=next;
    if(sheet)syncSheet(sheet);else mirror.hidden=true;
    bridge.changed(changed,screenChange);screenChange=false;
   });
+ }
+ // Attention (the actual position of Moi), not a selected bubble, controls the light.
+ function syncRansomLight(active){
+  const atFather=!!active?.center,hide=!atFather||!!face();
+  for(let i=0;i<stages.length;i++){
+   stages[i].classList.toggle('sv-ransom-lit',atFather);
+   if(ransomLights[i].hidden!==hide)ransomLights[i].hidden=hide;
+  }
  }
  function painted(active){
   if(idle)return;
@@ -111,6 +128,7 @@ function synVrInstall(){
    dot.setAttribute('fill',node.color);dot.setAttribute('opacity','.92');group.append(dot);
   }
   const role=software();awards.hidden=!role;
+  syncRansomLight(active);
   const p=bead();
   for(const b of pellets){
    b.hidden=!p;b.classList.toggle('sv-held',!!held||gesture?.kind==='marble');
@@ -128,6 +146,10 @@ function synVrInstall(){
   const pending=[],reserved=[];
   const box=(x,y,r)=>({x:x-r,y:y-r,w:2*r,h:2*r});
   if(p)reserved.push(box(p.x,p.y,pellets[0].offsetWidth*.43));
+  if(!ransomLights[0].hidden){
+   const light=ransomLights[0];
+   reserved.push({x:light.offsetLeft,y:light.offsetTop,w:light.offsetWidth,h:light.offsetHeight});
+  }
   for(const item of labels){
    const n=item.node,a=point(n),focus=active===n;
    const visible=a.x>=0&&a.y>=0&&a.x<=W&&a.y<=H;

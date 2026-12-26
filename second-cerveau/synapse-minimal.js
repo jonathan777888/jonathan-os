@@ -678,6 +678,12 @@ function synMinimalBubble(n,mode){
   faith.dataset.faithCenter='1';
   faith.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #92c4b3;background:#195144;color:#fff;border-radius:12px;font-weight:700;text-align:left';
   title.after(faith);
+  const reminder=synMinimalEl('aside',null,null,'syn-ransom-reminder');
+  reminder.setAttribute('aria-label','Rappel de la rançon');
+  reminder.style.cssText='padding:9px 11px;margin:8px 0;border:1px solid #d5bb79;border-radius:10px;background:linear-gradient(110deg,#403526,#202b38 68%);color:#fff6db;text-align:center;font-weight:600;box-shadow:inset 0 0 11px #e9ba5740';
+  synMinimalEl('p',"Grâce au sacrifice de Jésus-Christ, je peux me rapprocher de Jéhovah.",reminder).style.cssText='margin:0;color:inherit;font:inherit';
+  synMinimalEl('small','Jean 14:6 · Jésus, le chemin vers le Père',reminder).style.cssText='display:block;margin-top:4px;color:#ffe5a0';
+  title.after(reminder);
  }
  if(!mode&&!n.center&&window===window.top&&/(?:agr[io]pilot|businessanalyst)/.test(String(n.label||n.title||'').toLowerCase().replace(/[^a-z]/g,''))){
   const agro=synMinimalButton(panel,'Welson · AgriPilot',synOpenAgri);
