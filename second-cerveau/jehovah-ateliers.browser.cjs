@@ -105,7 +105,7 @@ async function audioBlocks(browser,base,mobile){
  await doc.locator('.tab[data-page="backup"]').evaluate(b=>b.click());
  await doc.waitForFunction(()=>document.querySelector('#page-synapse audio').paused);
  assert.deepEqual(errors,[]);
- console.log('OK : même lecteur et position, 10 outils, retour, pause, reprise, compte',mobile?'mobile':'bureau');
+ console.log('OK : même lecteur et position, 11 outils, retour, pause, reprise, compte',mobile?'mobile':'bureau');
  await doc.close();
 }
 (async()=>{
@@ -266,7 +266,16 @@ async function audioBlocks(browser,base,mobile){
    const hub=study.locator('#jhCenter[open]');
    await study.goto(base+'index.html#jehovah');
    await hub.waitFor();
-   assert.equal(await hub.locator('[data-jh]').count(),10);
+   assert.equal(await hub.locator('[data-jh]').count(),11);
+   const journalProbe=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+   await journalProbe.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+   await journalProbe.goto(base+'index.html#jehovah');
+   await journalProbe.locator('#jhCenter[open] [data-jh="chemin"]').click({timeout:8000});
+   await journalProbe.waitForURL('**/mon-chemin.html',{timeout:8000});
+   await journalProbe.locator('#gate #pw').waitFor({timeout:8000});
+   assert.equal(await journalProbe.locator('h1').innerText(),'Mon chemin');
+   await journalProbe.close();
+   console.log('OK : Mon chemin depuis la bulle Jéhovah sur mobile');
    assert.equal(await hub.locator('.jhGrid section').count(),3);
    await hub.locator('[data-jh="jesus-relation"]').click();
    const fields=study.locator('#relContent .rel-answer');
@@ -292,7 +301,7 @@ async function audioBlocks(browser,base,mobile){
    await study.locator('#jhWait a').waitFor();
    assert.equal(await study.locator('#jhScript').count(),0);
    await study.close();
-   console.log('OK : 10 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
+   console.log('OK : 11 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
    console.log('OK : bulle Jéhovah, 20 méthodes identiques, annulation en VR, ouverture en 2D et retour en VR');
   }
  }finally{await browser?.close();server.close();}
