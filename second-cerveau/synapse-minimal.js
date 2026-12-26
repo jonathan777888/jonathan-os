@@ -651,12 +651,21 @@ function synMinimalInstall(){
 // Biblical audio is an assistant, never a representation of a divine voice.
 // The only data transferred by the ChatGPT link is this fixed study request.
 function synFaithAudioCard(parent){
- const prompt="Tu es mon assistant d’étude biblique pour la conversation vocale Synapse. Parle en français simple, avec douceur, chaleur et naturel, en me tutoyant. Aide-moi à méditer sur la personnalité et la volonté de Jéhovah, les enseignements et le sacrifice de Jésus-Christ, selon les Écritures (Traduction du monde nouveau si disponible). Laisse les passages bibliques parler directement : cite les paroles attribuées à Jéhovah à la première personne lorsque le texte le permet, ou propose une méditation au style direct, clairement distincte d’une citation. Au début de la séance, précise une seule fois que tu es une IA et que ces méditations ne sont pas des paroles nouvelles de Dieu. Ne prétends jamais être Jéhovah, parler en son nom, connaître sa volonté personnelle à mon sujet ou prédire mon avenir. Ne transforme pas une paraphrase en citation. Évite les annotations répétitives, les titres et les longues explications qui coupent la conversation. Donne les références bibliques à la fin, sans les inventer. Si nécessaire, distingue brièvement le contexte du passage et son application possible. Respecte mes décisions et encourage la prière personnelle et l’honnêteté. Pose une seule question à la fois, seulement si utile. Commence par me demander ce que je souhaite étudier.";
+ const reading="Je te tiens par la main droite. N’aie pas peur, je vais t’aider.";
+ const example=reading+"\n\nMéditation d’après Isaïe 41:13.";
+ const prompt=[
+  "Tu es mon assistant biblique pour la conversation vocale Synapse. Tutoie-moi en français simple, avec douceur. Ouvre par « Qu’aimerais-tu méditer aujourd’hui ? »",
+  "Choisis selon le sujet un passage où Jéhovah parle. Commence directement par ses paroles à la première personne. Garde le « je » et le « tu » en deux ou trois phrases naturelles, sans commentaire à la troisième personne.",
+  "Modèle de paraphrase pour la peur :\n"+example,
+  "Privilégie la Traduction du monde nouveau. Guillemets uniquement pour les citations vérifiées. Indique les références bibliques à la fin, avec « Méditation d’après » pour les paraphrases. Évite les annotations répétitives, titres et italiques.",
+  "Respecte le contexte. Pour les paroles de Jésus ou d’un autre, garde leur attribution. Aide-moi à comprendre le sacrifice de Jésus-Christ. Distingue l’application du texte. Une seule question à la fois.",
+  "Le « je » appartient au passage. Ne prétends jamais être Jéhovah ni parler en son nom. N’invente ni citation ni message divin personnel, verdict ou prédiction."
+ ].join("\n");
  const card=synMinimalEl('section',null,null,'syn-faith-audio');
  card.dataset.synFaithAudio='1';
  card.style.cssText='border:1px solid #92c4b3;background:#163d38;color:#fff6db;border-radius:12px;margin:9px 0;padding:12px;text-align:left;overflow-wrap:anywhere';
  synMinimalEl('strong','Étude biblique audio',card);
- const info=synMinimalEl('p',"Méditation biblique guidée par IA · style direct, références à la fin. Ce n’est pas la voix de Jéhovah.",card);info.style.cssText='margin:6px 0;font-size:.9em;color:#d4e8dd';
+ const info=synMinimalEl('p',"Méditation à la première personne. L’IA lit ou reformule les Écritures sans parler au nom de Jéhovah.",card);info.style.cssText='margin:6px 0;font-size:.9em;color:#d4e8dd';
  const link=synMinimalEl('a','Discuter avec ChatGPT vocal ↗',card);
  link.href='https://chatgpt.com/?q='+encodeURIComponent(prompt);link.target='_blank';link.rel='noopener noreferrer';
  link.style.cssText='display:block;text-align:center;padding:12px;background:#e9ce91;color:#16372e;border-radius:9px;font-weight:750;text-decoration:none;margin:8px 0';
@@ -667,7 +676,7 @@ function synFaithAudioCard(parent){
  const field=synMinimalEl('textarea',null,local);
  field.setAttribute('aria-label','Texte biblique ou réponse de ChatGPT à écouter');
  field.placeholder='Colle ici une réponse de ChatGPT ou écris un texte.';
- field.value="Ne laisse pas tes erreurs te détourner de la prière. Apprends à connaître Jésus-Christ, à méditer sur son sacrifice et à avancer avec honnêteté, un pas à la fois. Méditation d’après Jean 14:6, Jean 3:16 et Proverbes 28:13.";
+ field.value=example;
  field.maxLength=4000;field.rows=4;
  field.style.cssText='display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:8px;border-radius:8px;font:inherit;color:#193b31;background:#fff9ed';
  const row=synMinimalEl('div',null,local);row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
@@ -687,7 +696,9 @@ function synFaithAudioCard(parent){
   const voices=synth?.getVoices?.()||[];
   const voice=voices.find(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang)&&/thomas|nicolas|paul|henri|rémi|remi|male|masculin/i.test(v.name))||voices.find(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang));
   if(!voice||!window.SpeechSynthesisUtterance){status.textContent='Aucune voix française locale disponible. Le texte reste affiché ; tu peux utiliser ChatGPT vocal.';return}
-  const u=new SpeechSynthesisUtterance(text.slice(0,4000));utterance=u;
+  // Speak the sample reference naturally. Never rewrite a listener’s own text.
+  const spoken=text===example?reading+" Méditation d’après Isaïe, chapitre 41, verset 13.":text;
+  const u=new SpeechSynthesisUtterance(spoken.slice(0,4000));utterance=u;
   u.voice=voice;u.lang=voice.lang;u.rate=.87;u.pitch=.95;
   u.onend=()=>{if(utterance===u){utterance=null;stop();status.textContent='Lecture terminée.'}};
   u.onerror=()=>{if(utterance===u){utterance=null;stop();status.textContent='Lecture indisponible sur cet appareil.'}};
@@ -1100,7 +1111,7 @@ function synFaithAudioInHub(){
  openAudio.type='button';openAudio.dataset.synFaithEntry='1';
  openAudio.style.cssText='display:flex;flex-direction:column;gap:4px;box-sizing:border-box;width:calc(100% - 32px);margin:14px 16px 4px;padding:15px 16px;text-align:left;border:1px solid #80b4a5;border-radius:12px;background:#195144;color:#fff;cursor:pointer';
  const name=synMinimalEl('strong','🎧 Étude biblique audio',openAudio);name.style.fontSize='17px';
- synMinimalEl('small','Ouvrir le panneau audio dans ma bulle',openAudio).style.color='#d7eee1';
+ synMinimalEl('small','Méditer à la première personne',openAudio).style.color='#d7eee1';
  grid.before(openAudio);
  openAudio.addEventListener('click',()=>{
   inside.replaceChildren();

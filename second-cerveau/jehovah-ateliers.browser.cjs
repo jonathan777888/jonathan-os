@@ -255,6 +255,9 @@ async function audioBlocks(browser,base,mobile){
    await desk.locator('[data-action="syn:note"]').first().click();
    const panel=live.locator('.syn-panel:not(.sv-mirror)');
    assert.match(await panel.locator('.syn-ransom-reminder').innerText(),/sacrifice de Jésus-Christ/);
+   const vrAudio=panel.locator('[data-syn-faith-audio]');
+   const vrPrompt=new URL(await vrAudio.locator('a').getAttribute('href')).searchParams.get('q');
+   assert.match(vrPrompt,/à la première personne/);
    const fullscreen=()=>desk.locator('body').evaluate(()=>!!document.fullscreenElement);
    const prior=await fullscreen();
    await panel.locator(button).click();
@@ -286,12 +289,37 @@ async function audioBlocks(browser,base,mobile){
    await audioPanel.waitFor();
    assert.equal(await hub.locator('.jhHome').isVisible(),false);
    assert.equal(await audioPanel.locator('details').evaluate(e=>e.open),true);
+   const sample=await audioPanel.locator('textarea').inputValue();
+   assert.match(sample,/^Je te tiens par la main droite\./);
+   assert.match(sample,/Méditation d’après Isaïe 41:13\.$/);
+   // Exercise the speech path without requiring installed voices or external services.
+   await study.evaluate(()=>{
+    window.testReadings=[];
+    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+     getVoices:()=>[{lang:'fr-CA',localService:true,name:'Paul'}],
+     speak:u=>window.testReadings.push(u.text),cancel:()=>{}
+    }});
+    Object.defineProperty(window,'SpeechSynthesisUtterance',{configurable:true,value:class {constructor(text){this.text=text}}});
+   });
+   const listen=audioPanel.getByRole('button',{name:/Écouter/});
+   await listen.click();
+   assert.equal(await study.evaluate(()=>window.testReadings[0]),sample.split('\n')[0]+' Méditation d’après Isaïe, chapitre 41, verset 13.');
+   const initialLink=await audioPanel.getByRole('link').getAttribute('href');
    await audioPanel.locator('textarea').fill('SYNTHETIC_AUDIO_PRIVATE');
+   await listen.click();
+   assert.equal(await study.evaluate(()=>window.testReadings[1]),'SYNTHETIC_AUDIO_PRIVATE');
+   await audioPanel.getByRole('button',{name:/Arrêter/}).click();
+   await study.evaluate(()=>{delete window.speechSynthesis;delete window.SpeechSynthesisUtterance;delete window.testReadings});
    const chatURL=new URL(await audioPanel.getByRole('link').getAttribute('href'));
    assert.equal(chatURL.origin,'https://chatgpt.com');
    const studyPrompt=chatURL.searchParams.get('q');
+   assert.equal(studyPrompt,vrPrompt);
    assert.match(studyPrompt,/conversation vocale Synapse/);
-   assert.match(studyPrompt,/première personne lorsque le texte le permet/);
+   assert.equal(chatURL.href,initialLink);
+   assert.ok(studyPrompt.includes(sample));
+   assert.match(studyPrompt,/Commence directement par ses paroles à la première personne/);
+   assert.match(studyPrompt,/garde leur attribution/);
+   assert.match(studyPrompt,/ni message divin personnel/);
    assert.match(studyPrompt,/Ne prétends jamais être Jéhovah/);
    assert.match(studyPrompt,/Évite les annotations répétitives/);
    assert.match(studyPrompt,/références bibliques à la fin/);
