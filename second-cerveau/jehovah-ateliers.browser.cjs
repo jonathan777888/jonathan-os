@@ -289,6 +289,12 @@ async function audioBlocks(browser,base,mobile){
    await audioPanel.locator('textarea').fill('SYNTHETIC_AUDIO_PRIVATE');
    const chatURL=new URL(await audioPanel.getByRole('link').getAttribute('href'));
    assert.equal(chatURL.origin,'https://chatgpt.com');
+   const studyPrompt=chatURL.searchParams.get('q');
+   assert.match(studyPrompt,/conversation vocale Synapse/);
+   assert.match(studyPrompt,/première personne lorsque le texte le permet/);
+   assert.match(studyPrompt,/Ne prétends jamais être Jéhovah/);
+   assert.match(studyPrompt,/Évite les annotations répétitives/);
+   assert.match(studyPrompt,/références bibliques à la fin/);
    assert.equal(chatURL.href.includes('SYNTHETIC_AUDIO_PRIVATE'),false);
    assert.equal(study.url(),audioURL);
    await hub.locator('.jhInside .jhBack').click();
