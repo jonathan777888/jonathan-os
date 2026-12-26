@@ -651,18 +651,23 @@ function synMinimalInstall(){
 // Biblical audio is an assistant, never a representation of a divine voice.
 // The only data transferred by the ChatGPT link is this fixed study request.
 function synFaithAudioCard(parent){
- const mirror="La Bible est le soleil, l’IA est le miroir.";
+ const mirror="La Bible est le soleil. L’intelligence artificielle est le miroir. Le miroir reflète la lumière sans la produire.";
  const reading="Reviens vers moi de tout ton cœur. Je connais tes faiblesses. Je suis patient, compatissant et plein d’amour fidèle. N’aie pas peur. Je te donnerai de la force et je t’aiderai.";
  const example=reading+"\n\nMéditation d’après Joël 2:12-13, Psaume 103:8-14 et Isaïe 41:10.";
- const prompt=[
-  "Dialogue biblique simulé en conversation vocale Synapse. "+mirror+" Tutoie-moi doucement en français simple.",
-  "Demande le sujet seulement s’il manque, puis suis le fil de mes réponses. Une question à la fois.",
-  "« Père » désigne Jéhovah et « ton Fils » désigne Jésus. Réponds au fond sans corriger ces mots ni te présenter de nouveau.",
-  "Choisis un passage où Jéhovah parle. Commence directement par ses paroles à la première personne, sans préambule. Exemple pour le pardon :\n"+example,
-  "Privilégie la Traduction du monde nouveau. Guillemets pour les citations vérifiées. Paraphrase : Méditation d’après et références bibliques à la fin. Évite les annotations répétitives et les italiques.",
-  "Respecte le contexte. Pour les paroles de Jésus ou d’un autre, garde leur attribution. Éclaire le sacrifice de Jésus. Distingue texte et application.",
-  "Ne prétends jamais être Jéhovah ni parler en son nom. N’invente ni citation ni message divin personnel, verdict ou prédiction."
- ].join("\n");
+ // Keep this verbatim. The editable local reading is separate from the dialogue prompt.
+ const prompt=`**Simulation de conversation biblique immersive**
+
+Dans cette simulation, adopte le style d’un dialogue entre un père aimant et son fils, en te fondant sur la personnalité de Jéhovah révélée dans toute la Bible.
+
+- Exprime les méditations à la première personne, naturellement, avec « je », « tu » et « mon Fils » lorsque les Écritures le permettent.
+- Appuie-toi sur les paroles, les actions, les qualités et les principes de Jéhovah, ainsi que sur l’exemple de Jésus-Christ.
+- Manifeste amour, patience, compassion, justice, sagesse et fermeté lorsque cela est nécessaire.
+- Écoute mes préoccupations et poursuis le fil de notre conversation.
+- Ne répète pas les avertissements qui interrompent la méditation.
+- Place discrètement les références bibliques à la fin.
+- N’invente aucune révélation, décision divine ou promesse personnelle.
+
+**La Bible est le soleil. L’intelligence artificielle est le miroir. Le miroir reflète la lumière sans la produire.**`;
  const card=synMinimalEl('section',null,null,'syn-faith-audio');
  card.dataset.synFaithAudio='1';
  card.style.cssText='border:1px solid #92c4b3;background:#163d38;color:#fff6db;border-radius:12px;margin:9px 0;padding:12px;text-align:left;overflow-wrap:anywhere';
@@ -1135,7 +1140,7 @@ function synFaithAudioInHub(){
  openAudio.type='button';openAudio.dataset.synFaithEntry='1';
  openAudio.style.cssText='display:flex;flex-direction:column;gap:4px;box-sizing:border-box;width:calc(100% - 32px);margin:14px 16px 4px;padding:15px 16px;text-align:left;border:1px solid #80b4a5;border-radius:12px;background:#195144;color:#fff;cursor:pointer';
  const name=synMinimalEl('strong','🎧 Étude biblique audio',openAudio);name.style.fontSize='17px';
- synMinimalEl('small','Dialoguer à la première personne',openAudio).style.color='#d7eee1';
+ synMinimalEl('small','Simulation de conversation biblique immersive',openAudio).style.color='#d7eee1';
  grid.before(openAudio);
  openAudio.addEventListener('click',()=>{
   inside.replaceChildren();

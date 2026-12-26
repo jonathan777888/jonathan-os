@@ -5,6 +5,20 @@ const fs=require('node:fs');
 const http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(process.argv[2]||'public');
+// Lock the complete approved text, including punctuation, paragraph breaks and emphasis.
+const expectedFaithPrompt=`**Simulation de conversation biblique immersive**
+
+Dans cette simulation, adopte le style d’un dialogue entre un père aimant et son fils, en te fondant sur la personnalité de Jéhovah révélée dans toute la Bible.
+
+- Exprime les méditations à la première personne, naturellement, avec « je », « tu » et « mon Fils » lorsque les Écritures le permettent.
+- Appuie-toi sur les paroles, les actions, les qualités et les principes de Jéhovah, ainsi que sur l’exemple de Jésus-Christ.
+- Manifeste amour, patience, compassion, justice, sagesse et fermeté lorsque cela est nécessaire.
+- Écoute mes préoccupations et poursuis le fil de notre conversation.
+- Ne répète pas les avertissements qui interrompent la méditation.
+- Place discrètement les références bibliques à la fin.
+- N’invente aucune révélation, décision divine ou promesse personnelle.
+
+**La Bible est le soleil. L’intelligence artificielle est le miroir. Le miroir reflète la lumière sans la produire.**`;
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  const file=path.resolve(root,'.'+pathname);
@@ -72,7 +86,7 @@ async function audioBlocks(browser,base,mobile){
  await hub.locator('[data-syn-faith-entry]').click();
  const voiceCard=hub.locator('.jhInside [data-syn-faith-audio]');
  const voiceURL=new URL(await voiceCard.locator('a').getAttribute('href'));
- assert.match(voiceURL.searchParams.get('q'),/« Père » désigne Jéhovah/);
+ assert.equal(voiceURL.searchParams.get('q'),expectedFaithPrompt);
  assert.equal(await voiceCard.locator('[data-syn-faith-guide] textarea').inputValue(),voiceURL.searchParams.get('q'));
  await hub.locator('.jhInside .jhBack').click();
  assert.match(await hub.locator(':scope > .jhRansom').innerText(),/Jean 14:6/);
@@ -264,7 +278,7 @@ async function audioBlocks(browser,base,mobile){
    assert.match(await panel.locator('.syn-ransom-reminder').innerText(),/sacrifice de Jésus-Christ/);
    const vrAudio=panel.locator('[data-syn-faith-audio]');
    const vrPrompt=new URL(await vrAudio.locator('a').getAttribute('href')).searchParams.get('q');
-   assert.match(vrPrompt,/à la première personne/);
+   assert.equal(vrPrompt,expectedFaithPrompt);
    const fullscreen=()=>desk.locator('body').evaluate(()=>!!document.fullscreenElement);
    const prior=await fullscreen();
    await panel.locator(button).click();
@@ -301,7 +315,7 @@ async function audioBlocks(browser,base,mobile){
    assert.equal(await guide.evaluate(e=>e.open),false);
    const sample=await reader.locator('textarea').inputValue();
    assert.match(sample,/^Reviens vers moi de tout ton cœur\./);
-   const mirrorText='La Bible est le soleil, l’IA est le miroir.';
+   const mirrorText='La Bible est le soleil. L’intelligence artificielle est le miroir. Le miroir reflète la lumière sans la produire.';
    assert.ok((await audioPanel.innerText()).includes(mirrorText));
    assert.match(sample,/Méditation d’après Joël 2:12-13, Psaume 103:8-14 et Isaïe 41:10\.$/);
    // Exercise the speech path without requiring installed voices or external services.
@@ -326,24 +340,13 @@ async function audioBlocks(browser,base,mobile){
    assert.equal(chatURL.origin,'https://chatgpt.com');
    const studyPrompt=chatURL.searchParams.get('q');
    assert.equal(studyPrompt,vrPrompt);
-   assert.match(studyPrompt,/conversation vocale Synapse/);
+   assert.equal(studyPrompt,expectedFaithPrompt);
+   assert.deepEqual([...chatURL.searchParams.keys()],['q']);
    assert.equal(chatURL.href,initialLink);
-   assert.ok(studyPrompt.includes(sample));
+   assert.equal(studyPrompt.includes(sample),false);
    assert.ok(studyPrompt.includes(mirrorText));
-   assert.match(studyPrompt,/suis le fil de mes réponses/);
-   assert.match(studyPrompt,/« Père » désigne Jéhovah et « ton Fils » désigne Jésus/);
-   assert.match(studyPrompt,/Réponds au fond sans corriger ces mots ni te présenter de nouveau/);
-   assert.match(studyPrompt,/Demande le sujet seulement s’il manque/);
-   assert.doesNotMatch(studyPrompt,/ma prière s’adresse/);
-   assert.match(studyPrompt,/à la première personne, sans préambule/);
-   assert.match(studyPrompt,/Commence directement par ses paroles à la première personne/);
-   assert.match(studyPrompt,/garde leur attribution/);
-   assert.match(studyPrompt,/ni message divin personnel/);
-   assert.match(studyPrompt,/Ne prétends jamais être Jéhovah/);
-   assert.match(studyPrompt,/Évite les annotations répétitives/);
-   assert.match(studyPrompt,/références bibliques à la fin/);
    assert.equal(chatURL.href.includes('SYNTHETIC_AUDIO_PRIVATE'),false);
-   assert.match(await audioEntry.textContent(),/Dialoguer à la première personne/);
+   assert.match(await audioEntry.textContent(),/Simulation de conversation biblique immersive/);
    // Both clipboard paths must use exactly the link prompt, never the editable reading.
    await guide.locator('summary').click();
    const preview=guide.locator('textarea[readonly]');
