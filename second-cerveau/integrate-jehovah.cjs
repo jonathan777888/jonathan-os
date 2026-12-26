@@ -123,3 +123,18 @@ for(const base of process.argv.slice(2).length?process.argv.slice(2):['public','
  require('./private-study.cjs')(base);
  console.log('20 ateliers bibliques V44 générés : '+base);
 }
+
+// Include the journal in the same publication as the spiritual workshops.
+for(const base of process.argv.slice(2).length?process.argv.slice(2):['public','public/synapse-cloud-pilot']){
+ const dest=path.join(base,'mon-chemin.html');
+ fs.copyFileSync(path.join(root,'mon-chemin.html'),dest);
+ assert.ok(fs.readFileSync(dest,'utf8').includes('synapse.chemin.v1'));
+ const file=path.join(base,'jehovah-hub.js');
+ const sourceHub=fs.readFileSync(file,'utf8');
+ const updated=sourceHub.replace("['level','plant'", "['chemin','pen','Mon chemin','Journal personnel · Mes forces et mes habitudes'],\n ['level','plant'")
+ .replace("if(id==='workshops')", "if(id==='chemin'){location.assign('./mon-chemin.html');return}\n if(id==='workshops')");
+ assert.ok(updated.includes("id==='chemin'")&&updated.includes("['chemin','pen'"));
+ new vm.Script(updated);
+ fs.writeFileSync(file,updated);
+ console.log('Mon chemin intégré et vérifié dans '+base);
+}
