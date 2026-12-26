@@ -1,0 +1,21 @@
+dialog.asc-modal{width:min(94vw,760px);max-height:92dvh;padding:0;background:#101028;border:1px solid #af855f;border-radius:18px;overflow:auto}
+dialog.asc-modal::backdrop{background:#030519e8}
+.asc-story{background:linear-gradient(#151630,#100e21);color:#fff5e4;padding:12px;font:15px/1.45 system-ui;text-align:center;overflow-wrap:anywhere}
+.asc-story .asc-frame{position:relative;aspect-ratio:3;overflow:hidden;border-radius:9px;margin:auto;max-width:680px;background:#211b40}
+.asc-story .asc-frame img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;animation:ascPan 12s ease-out both}
+.asc-story img.asc-world{animation-duration:9s}
+.asc-story img.asc-hero{animation:ascWalk 7s ease-out both}
+.asc-story img.asc-dust{animation:ascWind 8s linear infinite}
+.asc-story img.asc-offer{animation:ascOffer 6s ease-in-out both}
+.asc-story .asc-title{font:bold 1.38em/1.15 Georgia,serif;color:#ffdc91;margin:.45em 0}
+.asc-story .asc-kicker{font-size:.8em;letter-spacing:.09em;color:#90e4dc;margin:8px 0}
+.asc-story .asc-line{margin:.5em auto;max-width:56ch;color:#fff3dc}
+.asc-story .asc-nav{display:flex;flex-wrap:wrap;justify-content:center}
+.asc-story button{border:1px solid #987447!important;background:#332746!important;color:#ffe4ab!important;font:600 .92em system-ui!important;border-radius:10px;padding:9px!important;margin:4px;width:auto;min-height:33px}
+.asc-story button:hover,.asc-story button:focus{background:#ffdb87!important;color:#171428!important}
+.asc-story.asc-paused img{animation-play-state:paused!important}
+@keyframes ascPan{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+@keyframes ascWalk{from{transform:translateX(-7%)}to{transform:translateX(0)}}
+@keyframes ascWind{from{transform:translateY(22%);opacity:0}40%{opacity:1}to{transform:translateY(-22%);opacity:0}}
+@keyframes ascOffer{from{transform:translate(-6%,17%)}to{transform:translate(0,1%);filter:drop-shadow(0 0 8px #ffde68)}}
+@media(prefers-reduced-motion:reduce){.asc-story .asc-frame img{animation:none!important}}

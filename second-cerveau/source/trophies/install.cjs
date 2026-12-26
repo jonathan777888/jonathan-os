@@ -13,7 +13,7 @@ module.exports=function install(base){
  const head=html=>html.replace('</head>',()=>style+'</head>');
  for(const name of ['index.html','app.html','local.html','echelle.html','mon-niveau.html','synapse-archives-v2.html','synapse-minimal.html']){
   const html=read(name);assert.ok(html.includes('</head>'));
-  write(name,once(head(html),'kaizen-dashboard.js?v=6"','kaizen-dashboard.js?v=9"'));
+  write(name,once(head(html).replace('synapse-entry-vr-v11-voice-motion.js"','synapse-entry-vr-v11-voice-motion.js?story=1"'),'kaizen-dashboard.js?v=6"','kaizen-dashboard.js?v=10"'));
  }
  const academy='synapse-engineer-academy.html';
  let a=head(read(academy));
@@ -33,6 +33,10 @@ module.exports=function install(base){
   window.SynapseArt?.decorate(item,c);
  }`);
  k=once(k,' renderPrivate(force);',' window.SynapseArt?.ultimate(trophyBox,{validate:true}); renderPrivate(force);');
+ const story=fs.readFileSync(path.join(__dirname,'story.js'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'story.css'),'utf8');
+ k=once(k,'function cinemaKey(){',"el('style',"+JSON.stringify(css)+",document.head);\n"+story+"\nfunction cinemaKey(){");
+ k=once(k,"el('h2','SYNAPSE · KAIZEN',head);","el('h2','SYNAPSE · KAIZEN',head);button(head,'♛ L’Ascension',launchAscension);");
  new vm.Script(k);write(dashboard,k);
  const bundle='synapse-entry-vr-v11-voice-motion.js';
  let s=read(bundle);
@@ -44,6 +48,14 @@ module.exports=function install(base){
  s=once(s,'root.append(button);section.append(root);','root.append(button);window.SynapseArt?.ultimate(root);section.append(root);');
  s=once(s,"button(nav,'Actualiser',open,'sv-reward-link');paint();","button(nav,'Actualiser',open,'sv-reward-link');window.SynapseArt?.ultimate(active,{vr:true});paint();");
  s=once(s,"button(footer,'Actualiser',open,'sv-reward-link');paint();","button(footer,'Actualiser',open,'sv-reward-link');window.SynapseArt?.ultimate(active,{vr:true});paint();");
+ const kaizen="shortcut(toolbar,'Kaizen',()=>outside('kaizen'));";
+ s=once(s,kaizen,kaizen+`
+ shortcut(toolbar,'♛ L’Ascension',()=>{
+  if(!allowed()||!window.SynapseAscension){tell('Ouvre Kaizen pour retrouver ton récit.');return}
+  close();panel.replaceChildren();panel.hidden=false;
+  window.SynapseAscension(panel,close,()=>{screenChange=true;update()});
+ });`);
  new vm.Script(s);write(bundle,s);
  console.log('Trophy artwork and verse views checked',base);
 };
+
