@@ -97,6 +97,69 @@ function ascension(root,exit,refresh){
   host.classList.toggle('asc-paused',paused);
   refresh();if(!paused)speak(t,next);
  }
+ function memories(){
+  reset();
+  const boxKey=key+':memoir';
+  let saved;
+  try{saved=localStorage.getItem(boxKey)}catch{return fail()}
+  line('Mes souvenirs privés','asc-title');
+  line(saved?'Déverrouille ton récit sur cet appareil.':'Choisis ton fichier texte et un mot de passe personnel. La copie dans Synapse sera chiffrée sur ce navigateur. Garde ton original en lieu sûr.');
+  if(!key)return fail();
+  action(host,saved?'Déverrouiller':'Importer mon récit',()=>{
+   const modal=el('dialog',null,document.body,'asc-modal');
+   const form=el('form',null,modal,'asc-story');
+   const field=(label,type)=>{
+    const l=el('label',label,form),x=el('input',null,l);
+    x.type=type;x.autocomplete='off';x.required=true;
+    x.style.cssText='display:block;box-sizing:border-box;width:100%;padding:12px;color:#15152a;background:white;margin:8px 0';
+    return x;
+   };
+   const file=saved?null:field('Fichier texte (.txt)','file');if(file)file.accept='.txt,text/plain';
+   const pass=field(saved?'Mot de passe':'Nouveau mot de passe (12 caractères minimum)','password');
+   const confirm=saved?null:field('Confirme le mot de passe','password');
+   const msg=el('p','',form);
+   const submit=el('button',saved?'Ouvrir':'Chiffrer et ouvrir',form);submit.type='submit';
+   button(form,'Annuler',()=>modal.close());
+   const live=()=>!closed&&host.isConnected&&modal.open&&cinemaKey()===owner;
+   modal.onclose=()=>{modal.remove();clearInterval(guard)};
+   const guard=setInterval(()=>{if(!live())modal.close()},400);
+   form.onsubmit=async e=>{
+    e.preventDefault();if(!live()||submit.disabled)return;
+    if(confirm&&(pass.value.length<12||pass.value!==confirm.value)){msg.textContent='Entre deux mots de passe identiques de 12 caractères minimum.';return}
+    submit.disabled=true;msg.textContent='Ouverture…';
+    try{
+     const enc=new TextEncoder(),sub=crypto.subtle;
+     const pack=saved?JSON.parse(saved):{salt:[...crypto.getRandomValues(new Uint8Array(16))],iv:[...crypto.getRandomValues(new Uint8Array(12))]};
+     const material=await sub.importKey('raw',enc.encode(pass.value),'PBKDF2',false,['deriveKey']);
+     const secret=await sub.deriveKey({name:'PBKDF2',iterations:600000,hash:'SHA-256',salt:new Uint8Array(pack.salt)},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+     const alg={name:'AES-GCM',iv:new Uint8Array(pack.iv)};
+     let body;
+     if(saved)body=new TextDecoder().decode(await sub.decrypt(alg,secret,new Uint8Array(pack.data)));
+     else{
+      const f=file.files[0];if(!f||f.size>100000||!f.name.toLowerCase().endsWith('.txt'))throw Error();
+      body=(await f.text()).trim();if(!body||body.includes('\0'))throw Error();
+      pack.data=[...new Uint8Array(await sub.encrypt(alg,secret,enc.encode(body)))];
+      if(!live()||localStorage.getItem(boxKey)!==null)return modal.close();
+      localStorage.setItem(boxKey,JSON.stringify(pack));
+     }
+     if(!live())return;
+     modal.close();reader(body.split(/\r?\n\s*\r?\n/),0);
+    }catch{msg.textContent=saved?'Mot de passe incorrect ou fichier inaccessible.':'Vérifie le fichier texte (100 ko maximum) et le stockage du navigateur.'}
+    finally{submit.disabled=false}
+   };
+   modal.showModal();
+  });
+  action(host,'Retour',()=>hub());refresh();
+  function reader(pages,i){
+   reset();line('Souvenir '+(i+1)+' / '+pages.length,'asc-kicker');
+   const nav=line(null,'asc-nav');
+   action(nav,'Verrouiller',()=>hub());
+   if(i)action(nav,'Précédent',()=>reader(pages,i-1));
+   if(i+1<pages.length)action(nav,'Suite ›',()=>reader(pages,i+1));
+   const p=line(pages[i],'asc-line');p.style.whiteSpace='pre-line';
+   refresh();
+  }
+ }
  function hub(narrate=false){
   reset();host.classList.remove('asc-paused');
   const h=state.history,last=h.at(-1),q=state.quest;
@@ -127,6 +190,7 @@ function ascension(root,exit,refresh){
    line(hint);action(host,name+' · '+verb,()=>start(i));
   });
   const nav=line(null,'asc-nav');
+  action(nav,'Mes souvenirs privés',memories);
   action(nav,'Mon récit',()=>{
    reset();line('Les chroniques de Jonathan','asc-title');
    chapters.slice(0,stage+1).forEach(([title,t])=>{line(title,'asc-kicker');line(t)});
