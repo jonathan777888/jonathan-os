@@ -90,6 +90,15 @@ async function audioBlocks(browser,base,mobile){
  assert.equal(await voiceCard.locator('[data-syn-faith-guide] textarea').inputValue(),voiceURL.searchParams.get('q'));
  await hub.locator('.jhInside .jhBack').click();
  assert.match(await hub.locator(':scope > .jhRansom').innerText(),/Jean 14:6/);
+ // A private gallery must not show account data when signed out, and must preserve the audio player.
+ await hub.locator('[data-jh="private-trophies"]').click();
+ await hub.locator('.jhInside h2').waitFor();
+ assert.equal(await hub.locator('.jhInside h2').textContent(),'Mes trophées privés');
+ assert.match(await hub.locator('.jhInside [role="status"]').textContent(),/Connecte-toi/);
+ assert.equal(await hub.locator('.jhInside article').count(),0);
+ await check('private trophies signed out');
+ await hub.locator('.jhInside .jhBack').click();
+ await check('return from private trophies');
  for(const id of ['prayer','canvas','jesus-relation','agent-ia','review','level','combat']){
   await hub.locator('[data-jh="'+id+'"]').click();
   await doc.locator('.page.active .jhReturn').waitFor();
@@ -131,7 +140,7 @@ async function audioBlocks(browser,base,mobile){
  await doc.locator('.tab[data-page="backup"]').evaluate(b=>b.click());
  await doc.waitForFunction(()=>document.querySelector('#page-synapse audio').paused);
  assert.deepEqual(errors,[]);
- console.log('OK : même lecteur et position, 11 outils, retour, pause, reprise, compte',mobile?'mobile':'bureau');
+ console.log('OK : même lecteur et position, 12 outils, retour, pause, reprise, compte',mobile?'mobile':'bureau');
  await doc.close();
 }
 (async()=>{
@@ -300,7 +309,8 @@ async function audioBlocks(browser,base,mobile){
    const hub=study.locator('#jhCenter[open]');
    await study.goto(base+'index.html#jehovah');
    await hub.waitFor();
-   assert.equal(await hub.locator('[data-jh]').count(),11);
+   assert.equal(await hub.locator('[data-jh]').count(),12);
+   assert.equal(await hub.locator('[data-jh="private-trophies"]').count(),1);
    // Audio must open inside the hub, without navigating or leaking a draft.
    const audioEntry=hub.locator('[data-syn-faith-entry]');
    await audioEntry.waitFor();assert.equal(await audioEntry.count(),1);
@@ -422,7 +432,7 @@ async function audioBlocks(browser,base,mobile){
    await study.locator('#jhWait a').waitFor();
    assert.equal(await study.locator('#jhScript').count(),0);
    await study.close();
-   console.log('OK : 11 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
+   console.log('OK : 12 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
    console.log('OK : bulle Jéhovah, 20 méthodes identiques, annulation en VR, ouverture en 2D et retour en VR');
   }
  }finally{await browser?.close();server.close();}
