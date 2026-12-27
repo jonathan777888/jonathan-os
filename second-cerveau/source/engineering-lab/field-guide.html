@@ -42,6 +42,16 @@
 @media(max-width:700px){.vision-grid{grid-template-columns:1fr}.vision-head h2{font-size:19px}}
 
 .trial{background:#e2efe7;border-radius:14px;padding:14px;margin:10px 0;color:#163c37}.trial small{font-weight:700}.trial input{width:76px;min-width:0;border:1px solid #72978d;border-radius:8px;padding:9px}.trial output{font-weight:750}.trial .explain{border-top:1px solid #adcabe;padding-top:10px}.trial button{background:#fff;color:#15433e}.trial p{margin:8px 0;line-height:1.45}
+.ece-talk [hidden],.ece-online .ece-talk>button,.ece-online .ece-talk>small:last-child,.ece-running>.vision-controls,.ece-running .ece-talk form,.ece-running .ece-direct small,.ece-running .vision-summary,.ece-running .vision-candidates,.ece-checking .vision-status,.ece-checking .vision-camera>*{display:none!important}
+.ece-checking .vision-camera{background:white}.ece-checking .vision-camera:before{content:"";height:74%;aspect-ratio:1;border-radius:50%;background:#0044fa}
+.ece-online .ece-talk>small:first-child{font-weight:750;font-size:14px}
+.ece-online .ece-talk [role="status"]{line-height:1.5}.ece-online .ece-log{font-size:16px}
+.ece-running .vision-camera{max-height:48dvh}.ece-running .ece-direct .primary{background:#90352b}
+.ece-running .ece-talk{margin-top:5px}.ece-running .ece-direct{margin:6px 0}
+@media(max-height:500px){.ece-running .vision-status{display:none}.ece-running .ece-talk{padding:5px}.ece-running .ece-direct button{min-height:34px;padding:6px}.ece-running .ece-talk>small:first-child{display:none}}
+.ece-talk details summary{font-weight:700;cursor:pointer;line-height:1.65}
+.ece-talk .ece-entry input{flex:1;min-width:124px;font-size:16px}.ece-talk a{color:#145b51}.ece-talk .ece-direct{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ece-talk .ece-direct .primary{background:#12594d;color:white}.ece-talk .ece-direct button{min-height:44px}.ece-talk .ece-direct small{flex-basis:100%}
 .ece-talk{background:#e3efe9;color:#183d35;padding:12px;border-radius:14px;margin:8px 0}.ece-talk small{display:block;line-height:1.45}.ece-talk input{min-width:65px;width:80px;padding:9px;border-radius:9px;border:1px solid #669486}.ece-talk .vision-controls{margin:8px 0}.ece-talk button{font-size:13px;padding:9px}.ece-log{margin-top:6px;line-height:1.45}</style></head><body><header><div><div class="brand">SYNAPSE / FIELD LAB</div><div class="path">Software Engineering › Instrumentation & automatisation</div></div><a class="action" href="./index.html">← Retour à Synapse</a></header><main>
 <section class="hero"><div><span class="tag">Assistant de révision technique</span><h1>De la théorie à la pratique.</h1><p>Choisis une tâche professionnelle. Retrouve le principe, la formule, les étapes de raisonnement et un exemple avant une intervention.</p></div><div class="progress"><strong id="count">0/0</strong><p>Fiches révisées</p><progress id="progress" value="0" max="1"></progress><small class="hint">Sur cet appareil</small></div></section>
 <div class="notice">Formation et préparation uniquement. N'utilise pas le casque pendant une intervention réelle, près de machines, de circuits alimentés ou en déplacement. Suis les procédures de sécurité, la documentation du matériel et l'encadrement de ton employeur.</div>
@@ -159,7 +169,7 @@ function createPane(second){
  const status=el("div","vision-status","Active la caméra ou charge une photo.");status.setAttribute("role","status");box.append(status);
  const candidates=el("div","vision-candidates"),summary=el("div","vision-summary");box.append(candidates,summary);
  const chat=button("Discuter",startTalk,"primary"),state=el("small","","Dialogue guidé"),transcript=el("div","ece-log");
- controls.prepend(chat);
+ const lock=controls;controls.prepend(chat);
  const talk=el("div","ece-talk"),free=button("Discussion libre · télécharger",freeMode);
  const ask=el("input");ask.placeholder="Pose ta question…";ask.maxLength=320;ask.setAttribute("aria-label","Question à Welson");
  const bar=el("form","vision-controls");
@@ -169,13 +179,21 @@ function createPane(second){
  transcript.style.whiteSpace="pre-line";transcript.style.overflowWrap="anywhere";
  ask.style.flex="1";talk.append(state,transcript,bar,free,el("small","","À l’arrêt · dis « regarde » puis confirme. Le navigateur peut envoyer la voix à son fournisseur. IA locale facultative, réponses à vérifier."));
  box.insertBefore(talk,candidates);
- const network=el("small","","Local"),pin=el("input"),cloud=button("Activer Gemini + Groq",()=>connectECE(pin));
+ const network=el("small","","Local"),pin=el("input"),cloud=button("Activer Gemini Live",()=>connectECE(pin));
  pin.type="password";pin.autocomplete="off";pin.placeholder="Code privé Welson";pin.setAttribute("aria-label","Code privé Welson");
- const panel=el("details"),line=el("div","vision-controls");
+ const panel=el("details"),line=el("div","vision-controls ece-entry");
+ const direct=el("div","ece-direct"),go=button("Voix + caméra",()=>startDirect(false),"primary"),check=button("Tester sans capteurs",()=>startDirect(true));
+ direct.hidden=true;
+ direct.append(go,check,el("small","","Le direct envoie le micro et une image par seconde à Gemini. Le test utilise une voix et une image de démonstration. Chaque mode utilise ton quota."));
+ const help=el("a","","Retrouver mon code dans Supabase");
+ help.href="https://supabase.com/dashboard/project/wuhbalxjpcfemsxdnggp/integrations/vault/secrets";
+ help.target="_blank";help.rel="noopener noreferrer";
+ pin.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();connectECE(pin)}});
+ state.setAttribute("role","status");network.setAttribute("role","status");
  line.append(pin,cloud);
- panel.append(el("summary","","Gemini Live → Groq → local"),el("small","","Code d’accès personnel uniquement, jamais tes clés API. Fin du dialogue efface le code. Quotas gratuits journaliers."),line);
- talk.prepend(network,panel);
- const p={network,pin,cloud,chat,state,transcript,free,ask,scan,box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
+ panel.append(el("summary","","Gemini Live · connexion privée"),el("small","","Utilise WELSON_ACCESS_CODE, jamais ta clé API. Le code est effacé à la déconnexion ou en quittant l’onglet."),help,line);
+ talk.prepend(network,panel,direct);
+ const p={network,pin,cloud,panel,line,direct,go,check,lock,bar,chat,state,transcript,free,ask,scan,box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
 }
 const fieldWork=[[5305,"26 4 17","Sur ton PC Linux, lance uname -m puis file /bin/ls. Compare les architectures avant de choisir un compilateur.","Un binaire doit cibler le processeur et le système où il sera exécuté."],
 [5306,"26 4","Compare uname -r et cat /etc/os-release. Quel résultat identifie le noyau ?","uname décrit le noyau. La distribution fournit aussi les outils utilisateur."],
@@ -381,6 +399,8 @@ function finishTalk(){
  for(const p of panes)p.ask.value="";
 }
 function listenECE(){
+ if(net?.run)return;
+ if(net?.google&&!net.dictation){displayState("Appuie sur Voix + caméra ou écris ta question.");return}
  if(!chatting||waiting||ear||!active||document.hidden)return;
  const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Rec){displayState("Micro non compatible · écris ta question");return}
@@ -409,11 +429,12 @@ function answerECE(question,text,id){
  u.onend=u.onerror=resume;watchdog=setTimeout(()=>{if(id===turn&&waiting){speechSynthesis.cancel();resume()}},Math.max(12000,text.length*140));
  try{speechSynthesis.speak(u)}catch{resume()}
 }
-window.welsonSpeechHook=t=>{if(!chatting)return false;if(!waiting){muteEar();waiting=true;answerECE("",t,++turn)}return true};
+window.welsonSpeechHook=t=>{if(!chatting)return false;if(net?.run)return true;if(!waiting){muteEar();waiting=true;answerECE("",t,++turn)}return true};
 function startTalk(){
  if(net&&!net.active)return;
  if(chatting){finishTalk();return}
  stopVoice();autoSpeak=false;refreshControls();chatting=true;
+ if(net?.google){showTalk("");listenECE();first.direct.scrollIntoView({block:"center"});return}
  displayState("Dialogue guidé");showTalk("Dis « regarde », « explique », « exemple », « exercice » ou « termine ».");
  listenECE();
 }
@@ -468,9 +489,11 @@ const relayURL="https://wuhbalxjpcfemsxdnggp.supabase.co/functions/v1/welson-ece
 let net=null;
 function badge(s){for(const p of panes)p.network.textContent=s}
 function disconnectECE(){
+ if(net?.run)endDirect(net.run,"Direct arrêté.");
  const n=net;net=null;
  if(n){n.abort.abort();n.code="";n.pending?.fail();n.ws?.close()}
- for(const p of panes){p.pin.value="";p.cloud.textContent="Activer Gemini + Groq"}
+ for(const p of panes){p.pin.value="";p.cloud.textContent="Activer Gemini Live"}
+ nativeUI();
  badge("Local");
 }
 async function callRelay(n,action,data={}){
@@ -488,7 +511,7 @@ async function connectECE(input){
  if(net){finishTalk();return}
  const code=input.value.trim();input.value="";
  if(!/^[!-~]{24,}$/.test(code)){badge("Code personnel requis · 24 caractères ASCII sans espace minimum");return}
- if(!confirm("Autoriser Google puis Groq en secours à recevoir tes questions transcrites et une image par question si la caméra ou une photo est active ? Groq reçoit aussi les trois derniers échanges. Utilise uniquement des comptes gratuits sans facturation. Évite toute donnée privée."))return;
+ if(!confirm("Connecter Welson à Gemini ? En mode texte ou dictée, Google reçoit la question et, si disponible, une image. En secours, Groq peut recevoir ces données et les trois derniers échanges s’il est configuré. Le direct demande ton accord séparément. Évite toute donnée privée."))return;
  finishTalk();
  const n=net={code,abort:new AbortController(),active:false};
  for(const p of panes)p.cloud.textContent="Déconnecter";
@@ -498,40 +521,52 @@ async function connectECE(input){
   if(net!==n)return;
   if(!status.google&&!status.groq)throw Error("503");
   Object.assign(n,{active:true,google:status.google,groq:status.groq});
-  badge(n.google?"Gemini Live prêt":"Groq prêt");startTalk();
+  for(const p of panes)p.panel.open=false;
+  nativeUI();badge(n.google?"Gemini Live prêt":"Groq prêt");startTalk();
  }catch(e){
   if(net!==n)return;
   finishTalk();badge(e.message==="401"?"Local · code incorrect":e.message==="503"?"Local · secrets Supabase manquants":"Local · relais inaccessible");
  }
 }
+async function openGemini(n,r=null){
+ const {token,setup}=await callRelay(n,"live");
+ if(net!==n||!token||(r&&!isLive(r)))throw Error();
+ const owner=r||n;
+ const ws=owner.ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(token));
+ ws.binaryType="arraybuffer";
+ await new Promise((resolve,reject)=>{
+  const fail=()=>{
+   clearTimeout(timeout);ws.onerror=ws.onclose=ws.onmessage=null;
+   if(owner.ws===ws){
+    owner.ws=null;
+    if(r)endDirect(r,"Connexion Gemini interrompue. Relance le direct ou écris ta question.");
+    else n.pending?.fail();
+   }
+   ws.close();reject(Error());
+  };
+  const timeout=setTimeout(fail,12000);
+  ws.onopen=()=>ws.send(JSON.stringify({setup}));
+  ws.onerror=ws.onclose=fail;
+  ws.onmessage=e=>{
+   if(owner.ws!==ws||n!==net||(r&&!isLive(r)))return;
+   try{
+    const msg=JSON.parse(typeof e.data==="string"?e.data:new TextDecoder().decode(e.data));
+    if(msg.error){fail();return}
+    if(msg.setupComplete){clearTimeout(timeout);resolve();return}
+    const sc=msg.serverContent,p=n.pending;
+    if(!sc)return;
+    if(r){receiveLive(r,sc);return}
+    if(!p)return;
+    if(sc.interrupted){p.fail();return}
+    p.text+=sc.outputTranscription?.text||"";
+    if(sc.turnComplete)p.text.trim()?p.done():p.fail();
+   }catch{fail()}
+  };
+ });
+}
 async function geminiTurn(n,q,image,subject){
- let fresh=false;
- if(!n.ws||n.ws.readyState!==1){
-  const {token,setup}=await callRelay(n,"live");
-  if(net!==n||!token)throw Error();
-  fresh=true;
-  const ws=n.ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(token));
-  ws.binaryType="arraybuffer";
-  await new Promise((resolve,reject)=>{
-   const fail=()=>{clearTimeout(timeout);reject(Error());if(n.ws===ws){n.pending?.fail();n.ws=null}ws.close()};
-   const timeout=setTimeout(fail,12000);
-   ws.onopen=()=>ws.send(JSON.stringify({setup}));
-   ws.onerror=ws.onclose=()=>{ws.onclose=ws.onerror=null;fail()};
-   ws.onmessage=e=>{
-    if(n.ws!==ws||n!==net)return;
-    try{
-     const msg=JSON.parse(typeof e.data==="string"?e.data:new TextDecoder().decode(e.data));
-     if(msg.error){fail();return}
-     if(msg.setupComplete){clearTimeout(timeout);resolve();return}
-     const sc=msg.serverContent,p=n.pending;
-     if(!p||!sc)return;
-     if(sc.interrupted){p.fail();return}
-     p.text+=sc.outputTranscription?.text||"";
-     if(sc.turnComplete)p.text.trim()?p.done():p.fail();
-    }catch{fail()}
-   };
-  });
- }
+ const fresh=n.ws?.readyState!==1;
+ if(fresh)await openGemini(n);
  if(n!==net||!n.ws)throw Error();
  return new Promise((resolve,reject)=>{
   const end=ok=>{if(n.pending!==p)return;clearTimeout(timer);n.pending=null;ok?resolve(p.text.trim()):reject(Error())};
@@ -561,7 +596,7 @@ async function remoteTurn(n,q,id){
    return true;
   }catch{
    if(!ok())return true;
-   n.google=false;n.ws?.close();n.ws=null;
+   n.google=false;n.ws?.close();n.ws=null;nativeUI();
   }
  }
  if(n.groq&&ok()){
@@ -578,8 +613,192 @@ async function remoteTurn(n,q,id){
  return false;
 }
 
+// Short synthesized French question for the optional check. No device is opened.
+const testSpeech="SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYxLjcuMTAzAAAAAAAAAAAAAAD/8yjEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVX/8yjEOwAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVX/8yjEdgAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVX/8yjEsQAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVfAMP+LifgOB/0Td/9M3QN//MCX/8yjExAAAA0gAAAAACXMDT/8prTJAeC//8RgLQQALwOYiXP//zRx7j3KZ5N0P///0DQ3QQOGklETclP////0JJj3Jc6PclyX/8yjExAAAA0gAAAAAC4aF9Roqp/+///3wxwxAHMUw/iHboW1GAzNA+e4MvqIqZ3uZ7JOP4S9jnfEWk5V/18/w5h5AH0iOaL3/8yjExAAAA0gAAAAAdXNdxMtdBeoudljU9lfz32yojrfbviWrR3X8/Nd//H3fxnnCxxYJiz0uXv6mAoZV3+1v3ArcgAFa1Vf/8yjExAAAA0gBQAAAgh2WDgEIIcYyjXQzjbKeoHwL4V5SWTh9I4GlLgQNAIE3IZwnn6SOk3//9CcHAOQ2KxhymsiDAM5vZ23/8yjE/xTLIogBhWgAtdSdS1PMzd1p///1oIqa5mX3UaNbWmzlxBTAAy4GQGocufLJWMjEKyxmC+ukEKfYQcWqzATZ5i9gSOj/8yjE5hk6esGVg1gA+1F0+h+J2UDjcPIwFgio4BpE1H21b9VU8IWcFh0BP8XeObeuY+beAqxxBzCGUcMFvpu0aSPGnWUIior/8yjEvBf6LwJf2GgCvkAW0JlYD+xYp28ZKNfuBNYkiGR+vVpIhWOpXH2AVHM18FM5NRu8I4dgL+58GClCGIUxJvYcm7C1yt//8yjElxbiRskUadES////5K8itXF/0l+v9fH62RfAqsECtZR4SuEohgl/+hTQqty6awIIKAqChqIBLXLhI0LkcbQmDzNEI2r/8yjEdhgCCs23T0ACMsEExhbCDNMcAsBwW/81/GAkD7FwgHoRDUGv8t8G0Q5O///Wk2zGGH/ZzCezZFFgXDUL8ekwsCMpUeH/8yjEURhSYrmTj1ABmzO+QISM7Ke3GoU5U6ij+eqBBCCqCBBSAJK1PtSJkBlM2ZNkQHlRAIYOCHDEWBPBkRQ3P4nNice/yP//8yjEKheyTtmTiVAB8fCyIcfnGXJBZGRtB+Mhe3zyNuaQDBu5U8iFgsTNoUH5n5w9f9SM4m3Y/ypzuYacvqTHNl71/8SM5+P/8yjEBg2p6twBhjgAARI8Dw0kDoXCgXC4aEjju3///epgnGuhQfNaf7dSg785vpIp/LN/v/YeaKpxdjHYpZFiE3NSvNdS7az/8yjECg+aUrABjzgAyDxLcPh62F+VoQBo9Hhj//yxMjp6Fjkc3/p/6J//l0Ob//zHZtzS5VDEc4uZ1t18yUNmhMqXt/e2OPn/8yjEBg4STswBjDgBy4nuMCr4x14A4vcag7Df+Z9Lcufo5f/9v////r/Yww/bMMohhN1MbunLEB9dm+RLv7Eq0ylGgtYGJTT/8yjECA7Z5twBg1AACsUjc5Avx8aK404xHSdg2DUWDdLzCJi7ioPBDkjf/////+hjtc1EMc72LnflW+XM3ahddYe1yCuGahH/8yjEBw1Y1uABg0gAzCg7SpSEYQghJAkRIiEGRtQmFTndQytPIxMwxU+9+v//qAp3KiuoUfqa5nO28yp1fPwkUt35lHFdi4b/8yjEDA+R7sABhoAAQ4kDdPREEQ4kaixxEMIsbGLJTzIkFKbPSS+VE35w3Sf1/9/1/zBBkfZSv//c2WJX6XLq8Y/fxv8QT/r/8yjECAvq8qABgRABNJ/5Gkb/8+hCf/87qdz///nchGfb///9GO8553n/////AxaNsPMw3QPxJJKHd5faOmsu///dn//czlf/8yjEEw0JOsjLgSgA//KUBBUcdwCU+YPFAwLraT6h6q+mA/+YrUS7ZSn7cSEUqi5IiXHr93LOlsIiUCyQF+GY0wdOi/lKO/v/8yjEGQ0QrspB2DAA7//+gdPTwGFiAgmGJghvONInv//yf///8pDDqhG3LZeBJHABwF4CzzIGUfnIY5y7VqoPytUqFvZC/Fj/8yjEHwwgkv5eKxIq1GB5///6aSrv/4oxv+cHgkEqZbM/AYcCfKeBH6u9r1f6VX89XdTb3EIOmE6WNOPmwIAA4IaF+BDJu83/8yjEKQyw5uEcAN4e3js//y3zn//+SiCALQEeOEGy+JhfiFz7H6dKwJw80OgfI6x23Ob///FBO0TnwscJ0KAAIAMHg+WJ1R//8yjEMQvI4tUYOBjIcq8Ar+v8VDb6pKPUVJfI8r28FwNs0CZ/k3AM2H3yf//5GoAjLUecMhkkaO7uFoWsDNZWwQ2QMCP+W3n/8yjEPAxBZvpYWArkgO2uR4vQDQ81o3HeM//6q1BR40W98///vhMDGQQErn//Fh5L+lUExAHgjkDlASxMROcQA3HActEwF9D/8yjERgwRWu5YAsoYJWoP9v/q9SNnpBWPtfGlf//9DZBVR3/7lgrBLgkPHgMoQxOIAZgQwl5EPtH4EoTeIw13pA69If/MBuL/8yjEUAz5XtpYOkVA/M0no9RQfEgCfnv/UHZVxf/rk4l4vEr11QVomIWmOAPcAD+C7YFBDVap+YIIfrgPpJO7D3hYKo5as6r/8yjEVw0I2tcaAsoYDv//9LRQJPcpoGARhoNOR050DAJBgJLKAAGMg0pKfwGogwKWF+jkn278KAJMSpiXTHlJ1mepHzEcQ+n/8yjEXQ04cucfSygAgmXRwkkPYvfb//+tIewhQnXWiOEnfwEmBTiAEwTETokyVUMMOJEyHsSI9S6l/6KBRLDNuDQlb//KVeb/8yjEYxhJ+ozVj2gA36AhmeAqv9DCMSDDLE/1NKJTFGvmGQKY+b/b/3MM1NIPy48MJ0MESAHHw/NX+6STMoYKg8ck/6NV6uf/8yjEPBfTIpwBmFAAk5AmPxcJg8//V7ee7Hzx+MCxIWm2//97PmNzGzmW7skop0kVqSEsNWWJWipwhTVZqBCJCgISEhmf//7/8yjEFxICJsAB0GgBrUXGk8IuUmPATcwRLo+GynT//1c4b5JlyokFaH//QukS9BEc9CSjVJ6BvcvmlM3MAAiENGrAUVI4B/z/8yjECg+Qyu8dTygAM5GQHhSo/5UG9MBn5nOwhOrPTGj5hgz//3yGNGrEz0nf/qBUAh1D//YC4VBQYyoqNEIBYlXD3Dv4fPr/8yjEBg6x+swBj1AAC1woLAV71HRYQh0i7IW//7i4MfN9BCv49JPNJW+hzEx3OPNXVH/rLEv1QuRf0nmTyI7tUFkD8MAP/3T/8yjEBg5q0sxVgRABAHd////277k/99v/////1/I3+VT+8nT/365LvVf1ZZCH0YhCC0I97FVWUsRua+E8YD01mkMN+P/+AID/8yjEBwvwCtJbwhAA/CfCB4VDOpT4kCQ5xR454OHkIekUDyCn/////tVo7wWa7nQHUEo+lCKXbbbACCC38CJnCnOuDZrQ+NH/8yjEEgvpCwpYeAUKGONEYBzhG25rKAMBlnkVk2/rCM6AAhYf/iBYPgN9KqqBX6leiZ8HCHe8exAHDcC47GMFAm+MHdv/////8yjEHQ0ZduGJSygAIPnAQTZQHN//+Jo7CYeNkP/oKGVO4tIKrZwabAxubbUqIS8Tq4WwgaEm1gsRxEAdRrNTE1Ygoqlj////8yjEIxWSHszLjGgB/myI7RzGNh+IpsUtFJKvoD+XldMfVepJEZLq9UlTy/UpH9aj5cRSRLqHy8mZNwXfkVBZagGF/AUO+FD/8yjEBwyh+kABhVABG88RID34BwWyyf9Nf/NEUBkF0UE3/5zo49CUC9//jct5wxIf//yxxzj0hVqwaKi5OpzK5p30OVEL7Ov/8yjEDwz7GqgBhxAB2P/////R/9Kd9P//+r/r//+lq/lc3T//yPVrLqj3U70iw7oByQ24bxa1qK9VxkZTkU5NGo588y89b///8yjEFhIKqqQBiCgAVBIaM0oua9URyo1k//R0e357f/VS6kHaqnRhMj5v1L6Peg4IkCIEGBFktFTQ0Mg15YsqBHSCWHdqMTn/8yjECA14TqQBiwAAofo5SKyNH/ephPwnOlbdG866Np7jwiPJir2fWkgnKlgTFpP3ePF4dulwI02eM2NZtttbZBAAP+EIdOj/8yjEDQzAkvpfxRgCKEYwWExcqg6ya6b28ECYYcA7Gh6kgukaaukLPyYt06Ef///iE06lJSSYCBLonAARFfiCAiT/J25MjWz/8yjEFQyQms2wGZ6A7Ahjwv5xoggg4D1LG8b3CgYYQfq//+UcJ/k2CCTVaUqgMziHOHEO0h6WG2WziJMBwlkEzcP4UESBMUD/8yjEHQw4lt2JTGAAVoYlLEGAF////l2hEgPRSLDGjSDCiyrunlyzQ1dDVzCcDcPliHKA3QbAW0YgoEMPgVQTIScDNDYRCrD/8yjEJxXx2swBj2gANoLyWiBATYfScr7f////mJUPH0TQlfcilJJNIpkiZo5Yo1UUjj5misulw1bY37vSTtpADHgHfF87IPD/8yjECgvIkumNxjAC9A2MfjkUChedKGLYpIwoTZahSS///8YFgkMB577x4hHP/6SySNWAEAwwgChx6C5Q3/VFLDzRQZKpM7n/8yjEFQzgptWUEwxyLdpGidILBEiOmc6IMEf//y1RUiSC9NYiJpFP/SOUlVpADoAMAagGgE+xHdtDtoapEvlXCqyKHLITWVn/8yjEHAyIxtWcElA6WgOQkMlITMNl///qkpnEJ1os0v/7ySoR6IuFcAGAAZiWsXLgAnIioP7Na4lphRCkyRm6vf1K8Y74wsX/8yjEJA0I2sJeCwYIwG///6BChjHvYsDUf0jhdNUAyJqNQACGt1MObsIw2RPPCCKOBsQLkNeN+XHCPSMkLthBNpn14pJBr///8yjEKgxosrpaeNiM/oiUi3//RMIELWWpAGKGsD6S6CYFKS5fWF2Ljogsn2/W+dRxrNaIfC8tEfn//14JtP//7ZytDnVdcQz/8yjEMwzp0rpaaAVEjQAI6GAAqMwDmiLdwCQE6koF5HqbjjFA0oIN//5d7VliCOOmRd//8CgcRAiP/+E2GHdRFIVVAo+AANf/8yjEOg0Qrq5ZTTAAgAI2LqUdUAbihJM9RwAIgCQoBbTgsdaS9rgu7/NoQioAFsBVASNQiFUKQmfBaMfHpv///5z+jN//Rxv/8yjEQBhKVpTVmFABCuU6FBXKBUBf+aPR7NNJRQJA/f5CMS4F4N5AXf1IUUeyqvCTxOidLRIQByACTWBggEIN1Gn8aTNBtn//8yjEGQ0x1hABzxAB9oT58xgIz5jN///////////zG5jOpRKUVk2bFkxBTUUzLjEwMKqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjEHwAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjEWgAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjElQAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjEwMKqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqr/8yjExAAAA0gAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=";
+const bytesFrom64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function checkFrame(){
+ const c=document.createElement("canvas");c.width=c.height=320;
+ const g=c.getContext("2d");g.fillStyle="white";g.fillRect(0,0,320,320);
+ g.fillStyle="#0044fa";g.beginPath();g.arc(160,160,118,0,2*Math.PI);g.fill();
+ return c;
+}
+function nativeUI(){
+ const run=net?.run;
+ for(const p of panes){
+  p.direct.hidden=!net?.google;
+  p.go.textContent=run?(run.demo?"Annuler le test":"Arrêter le direct"):"Voix + caméra";
+  p.check.hidden=!!run;
+  p.line.hidden=!!net?.active;
+  p.box.classList.toggle("ece-online",!!net?.active);
+  p.box.classList.toggle("ece-running",!!run);
+  p.box.classList.toggle("ece-checking",!!run?.demo);
+  p.panel.hidden=!!net?.active;
+  p.lock.inert=!!run;p.bar.inert=!!run;p.free.disabled=!!run;
+  p.mic.textContent=net?.google?(net.dictation?"Couper la dictée":"Dictée"):(voiceRec?"Micro actif":"Micro");
+ }
+ if(side)side.inert=!!run;
+}
+function isLive(r){return net?.run===r}
+function silence(r){
+ for(const source of r.queue){source.onended=null;try{source.stop()}catch{}}
+ r.queue.clear();r.end=0;
+}
+function endDirect(r,reason){
+ if(!r||!isLive(r))return;
+ net.run=null;clearTimeout(r.limit);clearInterval(r.videoTimer);clearTimeout(r.readyTimer);
+ r.abort.abort();r.ws?.close();r.input?.disconnect();
+ if(r.pump){if(r.pump.port)r.pump.port.close();else r.pump.onaudioprocess=null;r.pump.disconnect()}
+ r.mic?.getTracks().forEach(t=>t.stop());silence(r);
+ if(r.ctx)r.ctx.close().catch(()=>{});
+ if(!r.demo)releaseCamera();
+ nativeUI();displayState(reason);badge("Gemini Live prêt");
+ if(!r.demo)setStatus("Micro et caméra arrêtés.");
+ if(active&&!document.hidden)first.direct.scrollIntoView({block:"center"});
+}
+function sendLive(r,part){
+ if(!isLive(r))return;
+ if(r.ws.readyState!==1||r.ws.bufferedAmount>512000){endDirect(r,"Direct arrêté · connexion trop lente.");return}
+ try{r.ws.send(JSON.stringify({realtimeInput:part}))}
+ catch{endDirect(r,"Envoi interrompu. Relance le direct.")}
+}
+function sendFrame(r){
+ if(!isLive(r))return;
+ try{
+  const v=r.sample||first.video;
+  const w=r.demo?v.width:v.videoWidth,h=r.demo?v.height:v.videoHeight;
+  if(!w||!h||(!r.demo&&v.readyState<2))throw Error();
+  const data=canvasImage(v,w,h).split(",")[1];
+  sendLive(r,{video:{mimeType:"image/jpeg",data}});
+ }catch{endDirect(r,"Image indisponible. Vérifie les autorisations et réessaie.")}
+}
+function checkFinished(r){
+ if(!isLive(r)||!r.complete||r.queue.size)return;
+ if(!r.demo){displayState("À toi · micro et caméra actifs");return}
+ const ok=r.ctx.state==="running"&&r.audible&&/\bbleue?\b/.test(norm(r.text));
+ endDirect(r,ok?"Test réussi · bleu reconnu et réponse audio lue. Capteurs non testés.":"Test non concluant · vérifie la réponse ci-dessous et réessaie.");
+}
+function playPart(r,part){
+ if(!part?.mimeType?.startsWith("audio/pcm")||!part.data)return;
+ const b=bytesFrom64(part.data),count=Math.floor(b.length/2);
+ if(!count)return;
+ const view=new DataView(b.buffer),ctx=r.ctx;
+ const clip=ctx.createBuffer(1,count,24000),samples=clip.getChannelData(0);
+ for(let i=0;i<count;i++){samples[i]=view.getInt16(i*2,true)/32768;if(Math.abs(samples[i])>.002)r.audible=true}
+ const node=ctx.createBufferSource();node.buffer=clip;node.connect(ctx.destination);
+ r.queue.add(node);node.onended=()=>{r.queue.delete(node);node.disconnect();checkFinished(r)};
+ const start=Math.max(ctx.currentTime+.035,r.end);node.start(start);r.end=start+clip.duration;
+ displayState(r.demo?"Test · lecture de la réponse":"Welson parle · caméra active");
+}
+function receiveLive(r,sc){
+ if(!isLive(r))return;
+ if(sc.interrupted){silence(r);r.text="";r.complete=false;displayState("À toi · micro et caméra actifs");return}
+ if(sc.modelTurn||sc.outputTranscription){
+  if(r.complete){r.text="";r.complete=false}
+  for(const p of sc.modelTurn?.parts||[])playPart(r,p.inlineData);
+  r.text=(r.text+(sc.outputTranscription?.text||"")).slice(-1400);
+  if(r.text)showTalk("Welson · "+r.text);
+ }
+ if(sc.turnComplete){r.complete=true;checkFinished(r)}
+}
+// Downsample to 16 kHz, in 40 ms packets, even on devices running at 44.1 or 48 kHz.
+function pcmPackets(hz,emit){
+ let phase=0,total=0,n=0,offset=0,chunk=new DataView(new ArrayBuffer(1280));
+ return input=>{
+  for(const x of input){
+   total+=x;n++;phase+=16000;
+   if(phase<hz)continue;
+   phase-=hz;chunk.setInt16(offset,Math.round(Math.min(1,Math.max(-1,total/n))*32767),true);
+   total=0;n=0;offset+=2;
+   if(offset===1280){emit(chunk.buffer);chunk=new DataView(new ArrayBuffer(1280));offset=0}
+  }
+ };
+}
+async function pumpInput(r){
+ const ctx=r.ctx;
+ const push=buf=>{
+  if(!isLive(r)||r.sentEnd)return;
+  sendLive(r,{audio:{mimeType:"audio/pcm;rate=16000",data:btoa(String.fromCharCode(...new Uint8Array(buf)))}});
+ };
+ if(ctx.audioWorklet&&window.AudioWorkletNode){
+  const js=pcmPackets.toString()+';registerProcessor("ece-mic",class extends AudioWorkletProcessor{constructor(){super();this.write=pcmPackets(sampleRate,b=>this.port.postMessage(b,[b]))}process(inputs){const x=inputs[0]?.[0];if(x)this.write(x);return true}})';
+  const url=URL.createObjectURL(new Blob([js],{type:"text/javascript"}));
+  try{
+   await ctx.audioWorklet.addModule(url);
+   if(!isLive(r))return;
+   r.pump=new AudioWorkletNode(ctx,"ece-mic",{channelCount:1,channelCountMode:"explicit"});
+   r.pump.port.onmessage=e=>push(e.data);
+  }catch{}finally{URL.revokeObjectURL(url)}
+ }
+ if(!isLive(r))return;
+ if(!r.pump){
+  const write=pcmPackets(ctx.sampleRate,push);
+  r.pump=ctx.createScriptProcessor(2048,1,1);r.pump.onaudioprocess=e=>write(e.inputBuffer.getChannelData(0));
+ }
+ // The processor writes no output, so the microphone is never monitored through the speakers.
+ r.input.connect(r.pump);r.pump.connect(ctx.destination);
+}
+async function startDirect(demo){
+ const n=net;
+ if(!n?.google)return;
+ if(n.run){endDirect(n.run,"Direct arrêté.");return}
+ if(waiting||busy||starting){displayState("Attends la fin de l’opération en cours.");return}
+ if(!demo&&!confirm("Envoyer le son du micro et jusqu’à une image par seconde à Google Gemini pendant le direct ? Reste à l’arrêt et évite les données privées. Arrêter le direct coupe les deux capteurs."))return;
+ n.dictation=false;muteEar();stopVoice();stopScan();if(demo&&stream)releaseCamera();window.speechSynthesis?.cancel();n.ws?.close();n.ws=null;
+ const r=n.run={demo,queue:new Set(),text:"",end:0,abort:new AbortController()};
+ nativeUI();first.camera.scrollIntoView({block:"start"});showTalk(demo?"Question audio de test · Quelle est la couleur de cette forme ?":"");
+ badge(demo?"Gemini Live · test sans capteurs":"Gemini Live · démarrage");displayState("Préparation du son…");
+ r.limit=setTimeout(()=>endDirect(r,"Délai dépassé. Relance le test ou le direct."),45000);
+ let error="Lecture audio indisponible. Vérifie les réglages audio du navigateur.";
+ try{
+  const ctx=r.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();if(!isLive(r))return;
+  if(demo){
+   r.sample=checkFrame();
+   const clip=await ctx.decodeAudioData(bytesFrom64(testSpeech).buffer);
+   if(!isLive(r))return;
+   r.input=ctx.createBufferSource();r.input.buffer=clip;
+   r.input.onended=()=>{if(isLive(r)){r.sentEnd=true;sendLive(r,{audioStreamEnd:true})}};
+  }else{
+   error="Caméra inaccessible. Autorise la caméra dans les paramètres du site.";
+   if(!stream)await startCamera();else if(captured)live();
+   if(!isLive(r))return;
+   if(!stream)throw Error();
+   const v=first.video;
+   if(v.readyState<2)await new Promise((ok,fail)=>{
+    r.readyTimer=setTimeout(fail,8000);
+    v.addEventListener("loadeddata",()=>{clearTimeout(r.readyTimer);ok()},{once:true,signal:r.abort.signal});
+    r.abort.signal.addEventListener("abort",fail,{once:true});
+   });
+   if(!isLive(r))return;
+   error="Micro inaccessible. Autorise le micro dans les paramètres du site.";
+   displayState("Autorise le micro pour parler à Welson.");
+   const mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
+   if(!isLive(r)){mic.getTracks().forEach(t=>t.stop());return}
+   r.mic=mic;r.input=ctx.createMediaStreamSource(mic);
+   for(const t of [...mic.getTracks(),...stream.getTracks()]){
+    if(t.readyState!=="live")throw Error();
+    t.addEventListener("ended",()=>endDirect(r,"Capteur déconnecté. Relance le direct."),{once:true,signal:r.abort.signal});
+   }
+  }
+  error="Gemini Live indisponible. Vérifie le réseau ou le quota et réessaie.";
+  displayState("Connexion à Gemini Live…");
+  await openGemini(n,r);if(!isLive(r))return;
+  sendFrame(r);if(!isLive(r))return;
+  error="Capture audio indisponible dans ce navigateur.";
+  await pumpInput(r);if(!isLive(r))return;
+  if(demo){displayState("Test · question audio et image envoyées à Gemini");r.input.start()}
+  else{
+   clearTimeout(r.limit);
+   r.videoTimer=setInterval(()=>sendFrame(r),1050);
+   badge("Gemini Live · voix + caméra");displayState("À toi · micro et caméra actifs");
+   setStatus("En direct avec Google · vise un objet et pose ta question. Reste à l’arrêt.");
+  }
+ }catch{endDirect(r,error)}
+}
+
 let historyPending="";
 async function askECE(q){
+ if(net?.run)return;
  if(!chatting)startTalk();
  q=q.trim().slice(0,320);if(!q||waiting)return;
  muteEar();waiting=true;const id=++turn;
@@ -639,7 +858,7 @@ side.append(el("p","vision-safety","Les suggestions sont des rappels pédagogiqu
 side.append(el("p","hint","Modèle CLIP : téléchargement initial important (plus de 100 Mo selon les fichiers), calcul sur ton appareil. Aucune clé API. Le microphone facultatif utilise la reconnaissance de ton navigateur et peut transmettre l’audio à son fournisseur."));
 const entry=button("◉ Lab ECE Vision · Observer et pratiquer",open,"vision-entry");document.querySelector(".hero > div").append(entry);
 function setStatus(s){for(const p of panes)p.status.textContent=s}
-function refreshControls(){for(const p of panes){p.cam.disabled=!!stream||busy||starting;p.stop.disabled=!stream;p.scan.disabled=!loop&&(!stream||busy);p.analyse.disabled=loop||busy||(!captured&&!stream);p.read.disabled=choice<0;p.mic.textContent=voiceRec?"Micro actif":"Micro";p.auto.disabled=chatting;p.auto.textContent=autoSpeak?"Audio : oui":"Audio : non";p.placeholder.hidden=!!stream||!!captured;p.video.style.visibility=captured?"hidden":"visible";p.img.hidden=!captured;if(captured)p.img.src=captured;else p.img.removeAttribute("src")}upload.disabled=busy||loop;question.disabled=busy||loop;manualSelect.disabled=busy||loop;}
+function refreshControls(){for(const p of panes){p.cam.disabled=!!stream||busy||starting;p.stop.disabled=!stream;p.scan.disabled=!loop&&(!stream||busy);p.analyse.disabled=loop||busy||(!captured&&!stream);p.read.disabled=choice<0;p.mic.textContent=net?.google?(net.dictation?"Couper la dictée":"Dictée"):(voiceRec?"Micro actif":"Micro");p.auto.disabled=chatting;p.auto.textContent=autoSpeak?"Audio : oui":"Audio : non";p.placeholder.hidden=!!stream||!!captured;p.video.style.visibility=captured?"hidden":"visible";p.img.hidden=!captured;if(captured)p.img.src=captured;else p.img.removeAttribute("src")}upload.disabled=busy||loop;question.disabled=busy||loop;manualSelect.disabled=busy||loop;}
 function open(){if(active)return;openedBy=document.activeElement;active=true;d.hidden=false;document.querySelector("main").inert=true;document.querySelector("header").inert=true;refreshControls();headActions.querySelector("button").focus()}
 function close(){features=null;active=false;serial++;busy=false;stopCamera();stopVoice();window.speechSynthesis?.cancel();captured=null;choice=-1;found=[];sourceName="";setStereo(false);d.hidden=true;document.querySelector("main").inert=false;document.querySelector("header").inert=false;render();openedBy?.focus()}
 function setStereo(v){stereo=v;d.classList.toggle("vision-stereo",v);stereoBtn.textContent=v?"Mode écran":"Mode casque";if(v){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});setStatus("Tourne le téléphone à l’horizontale. Reste assis ; commandes vocales possibles.");}else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
@@ -650,7 +869,8 @@ async function startCamera(){
  const ticket=serial;starting=true;refreshControls();
  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:720}}});if(!active||document.hidden||ticket!==serial){s.getTracks().forEach(t=>t.stop());return}stream=s;for(const p of panes){p.video.srcObject=s;p.video.play().catch(()=>{})}setStatus("Caméra active. Cadre un équipement puis dis « analyser » ou appuie sur Analyser.");refreshControls()}catch(e){if(active)setStatus("Accès caméra impossible. Autorise la caméra ou choisis une photo.")}finally{starting=false;refreshControls()}
 }
-function stopCamera(){finishTalk();stopScan();serial++;busy=false;starting=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;for(const p of panes)p.video.srcObject=null;refreshControls();if(active)setStatus("Caméra arrêtée. Une photo peut toujours être analysée.")}
+function releaseCamera(){stopScan();serial++;busy=false;starting=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;for(const p of panes)p.video.srcObject=null;refreshControls();if(active)setStatus("Caméra arrêtée. Une photo peut toujours être analysée.")}
+function stopCamera(){finishTalk();releaseCamera()}
 function canvasImage(src,w,h){if(!w||!h)throw Error("Image non prête.");const c=document.createElement("canvas"),scale=Math.min(1,512/Math.max(w,h));c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.86)}
 function setCapture(img,name){historyECE=[];last="";features=null;captured=img;sourceName=name;choice=-1;found=[];render()}
 function live(){if(busy)return;historyECE=[];last="";stopScan();features=null;captured=null;found=[];choice=-1;render();setStatus(stream?"Caméra active. Cadre puis analyse.":"Caméra arrêtée.")}
@@ -677,9 +897,17 @@ function selectTopic(i,from="Hypothèse confirmée par toi"){if(busy)return;if(c
 function render(){for(const p of panes){p.candidates.replaceChildren();p.summary.replaceChildren();if(found.length){found.forEach((r,i)=>{const name=r.i<0?"Objet non identifié":data[r.i][1];const b=button((i+1)+". "+name,()=>selectTopic(r.i),"vision-candidate");if(sourceName!=="Recherche manuelle")b.append(el("small","",r.personal?"Exemples locaux · à confirmer":"Hypothèse "+(i+1)+" — à confirmer"));p.candidates.append(b)})}if(choice>=0){const row=data[choice];practice(p);p.summary.append(el("div","vision-label","Rappel lié à la fiche"),el("h3","",row[1]),el("p","",row[5]),el("div","formula",row[4]),el("p","vision-safety","Avant tout travail : identifier le modèle, consulter la documentation officielle et les procédures de sécurité de l’employeur. Ne pas intervenir avec le casque."));const actions=el("div","vision-controls");actions.append(button("Fiche complète",()=>{const i=choice;close();selected=i;cat="Tout";$("#search").value="";revealed=false;list();detail();$("#detail").scrollIntoView({behavior:"smooth"})}),button("Relire",readAdvice));if(captured&&stream)actions.append(button("Nouvelle vue",live));p.summary.append(actions)}else if(captured&&stream){p.summary.append(button("Revenir au direct",live))}}refreshControls()}
 function readAdvice(){if(choice<0){setStatus("Confirme d’abord une fiche.");return}const r=data[choice];speak(r[1]+". "+r[5]+". "+r[4]+". Vérifie le modèle et la documentation de l’équipement. Retire le casque avant toute intervention.")}
 function stopVoice(){if(voiceRec){const r=voiceRec;voiceRec=null;try{r.stop()}catch{}}refreshControls()}
-function toggleVoice(){if(chatting)finishTalk();if(voiceRec){stopVoice();return}const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){setStatus("Micro vocal indisponible. Utilise les boutons.");return}const r=new Rec();r.lang="fr-CA";r.continuous=true;r.interimResults=false;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!active)return;const t=e.results[i][0].transcript.toLowerCase();if(t.includes("quitter"))close();else if(t.includes("repérer")&&!loop)toggleScan();else if(t.includes("pause")&&loop)toggleScan();else if(t.includes("nouvelle vue")||t.includes("direct"))live();else if(t.includes("analyser")||t.includes("analyse"))analyseFrame();else if(t.includes("premier")&&found[0])selectTopic(found[0].i);else if(t.includes("deuxième")&&found[1])selectTopic(found[1].i);else if(t.includes("troisième")&&found[2])selectTopic(found[2].i);else if(t.includes("lire"))readAdvice();else manual(t)}};r.onend=()=>{if(voiceRec===r){voiceRec=null;refreshControls()}};r.onerror=()=>{if(voiceRec===r){voiceRec=null;refreshControls();setStatus("Reconnaissance vocale interrompue.")}};try{r.start();voiceRec=r;setStatus("Voix : analyser, premier, deuxième, troisième, lire, direct, quitter.");refreshControls()}catch{setStatus("Impossible d’activer le micro.")}}
+function toggleVoice(){if(net?.google){
+ if(net.run||waiting)return;
+ net.dictation=!net.dictation;refreshControls();
+ if(!net.dictation)muteEar();
+ listenECE();return
+}if(chatting)finishTalk();if(voiceRec){stopVoice();return}const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){setStatus("Micro vocal indisponible. Utilise les boutons.");return}const r=new Rec();r.lang="fr-CA";r.continuous=true;r.interimResults=false;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!active)return;const t=e.results[i][0].transcript.toLowerCase();if(t.includes("quitter"))close();else if(t.includes("repérer")&&!loop)toggleScan();else if(t.includes("pause")&&loop)toggleScan();else if(t.includes("nouvelle vue")||t.includes("direct"))live();else if(t.includes("analyser")||t.includes("analyse"))analyseFrame();else if(t.includes("premier")&&found[0])selectTopic(found[0].i);else if(t.includes("deuxième")&&found[1])selectTopic(found[1].i);else if(t.includes("troisième")&&found[2])selectTopic(found[2].i);else if(t.includes("lire"))readAdvice();else manual(t)}};r.onend=()=>{if(voiceRec===r){voiceRec=null;refreshControls()}};r.onerror=()=>{if(voiceRec===r){voiceRec=null;refreshControls();setStatus("Reconnaissance vocale interrompue.")}};try{r.start();voiceRec=r;setStatus("Voix : analyser, premier, deuxième, troisième, lire, direct, quitter.");refreshControls()}catch{setStatus("Impossible d’activer le micro.")}}
 document.addEventListener("keydown",e=>{if(active&&e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&active){stopCamera();stopVoice()}});window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
 render();
+if(location.hash==="#gemini"){
+ open();first.panel.open=true;first.panel.scrollIntoView({block:"center"});
+}
 })();
 
 </script></body></html>
