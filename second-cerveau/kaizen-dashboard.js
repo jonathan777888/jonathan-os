@@ -144,7 +144,7 @@ function render(force=false){
  for(let i=6;i>=0;i--){const date=new Date();date.setDate(date.getDate()-i);const k=day(date),count=cycles.filter(e=>e.date===k).length;const cell=el('div',null,week,'kz-day'+(count?' kz-done':''));el('small',date.toLocaleDateString('fr-CA',{weekday:'short'}),cell);el('strong',String(count),cell);el('small',k.slice(5),cell)}
  const recent=entries.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
  for(const e of recent){const c=el('article',null,history,'kz-card');el('strong',(completed(e)?'✓ ':'En cours · ')+e.date+' · '+(items.find(x=>'b:'+x.id===e.bubble)?.title||'Amélioration générale'),c);el('p',e.plan||'Objectif à préciser',c);if(e.next)el('p','Prochain ajustement : '+e.next,c);button(c,'Revoir ce cycle',()=>{if([...select.options].some(o=>o.value===e.bubble))select.value=e.bubble;loadEditor(e);editor.scrollIntoView({block:'start',behavior:'smooth'})})}
- trophyBox.replaceChildren();
+ trophyBox.replaceChildren();nbSummary();
  cinemaAward(ck,bonus);
  for(const t of achievements(entries))card(trophyBox,t.earned?'🏆 Gagné · Kaizen (autodéclaré)':'🔒 À gagner',t.name,t.description);
  if(a)for(const [n,verse,required] of [['Maîtrise de soi','Galates 5:22-23',1],['Persévérance','Jacques 1:4',5],['Sagesse','Proverbes 2:6',10],['Humilité','Proverbes 22:4',20],['Diligence','Proverbes 21:5',30]])card(trophyBox,a.passed>=required?'🏆 Gagné · missions Academy':'🔒 Academy',n,verse+' · '+a.passed+'/'+required+' missions validées');
@@ -321,10 +321,169 @@ function agriPilot(panel,id){
  }
  try{refresh(read())}catch{status.textContent='Lecture impossible. Vérifie le stockage du navigateur.'}
 }
+// Rêve · Nouveau-Brunswick. Original practice prompts, French provincial handbook.
+const nbSources={"1":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-1-permis-de-conduire.pdf","2":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-2-immatriculation-des-vehicules.pdf","3":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-3-equipement.pdf","4":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-4-circulation-regles-route.pdf","5":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-5-conduite-securitaire.pdf","6":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-6-circulation-partage-de-la-route.pdf","7":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-7-panneaux-de-signalisation.pdf","8":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-8-renseignements-a-intention-des-motocyclistes.pdf","9":"https://www.gnb.ca/content/dam/GNB3/t/dt-ct/handbook-manuel/docs/partie-9-renseignements-a-intention-des-conducteurs-de-vehicules-utilitaires.pdf","1.1":1,"1.2":7,"1.3":7,"1.4":8,"1.5":9,"1.6":12,"1.7":16,"2.1":1,"2.2":1,"2.3":1,"2.4":1,"2.5":1,"2.6":2,"2.7":2,"2.8":2,"2.9":2,"2.10":3,"2.11":3,"2.12":4,"2.13":4,"3.1":1,"3.2":3,"3.3":3,"3.4":4,"3.5":4,"3.6":4,"3.7":4,"3.8":4,"3.9":5,"3.10":5,"3.11":5,"3.12":5,"4.1":1,"4.2":3,"4.3":3,"4.4":4,"4.5":5,"4.6":5,"4.7":6,"4.8":6,"4.9":7,"4.10":8,"4.11":9,"4.12":10,"4.13":11,"4.14":11,"4.15":12,"4.16":13,"4.17":13,"4.18":13,"4.19":16,"4.20":17,"4.21":20,"4.22":20,"4.23":21,"4.24":22,"4.25":23,"5.1":1,"5.2":2,"5.3":2,"5.4":3,"5.5":4,"5.6":5,"5.7":9,"5.8":9,"5.9":11,"5.10":15,"5.11":17,"5.12":21,"5.13":21,"5.14":21,"5.15":22,"5.16":22,"5.17":22,"5.18":24,"6.1":1,"6.2":2,"6.3":3,"6.4":3,"6.5":4,"6.6":5,"6.7":6,"6.8":7,"6.9":8,"7.1":1,"7.2":2,"7.3":3,"7.4":5,"7.5":9,"7.6":10,"7.7":10,"8.1":1,"8.2":1,"8.3":2,"8.4":3,"8.5":4,"8.6":4,"8.7":6,"8.8":6,"8.9":7,"8.10":8,"8.11":8,"8.12":9};
+const nbDeck=`7.1|Octogone rouge|Arrêt complet|Céder sans arrêt obligatoire|Zone scolaire
+7.1|Triangle blanc inversé bordé de rouge|Céder le passage|Arrêt obligatoire systématique|Circulation interdite
+7.1|Pentagone avec deux écoliers|Zone scolaire|Travaux|Terrain de camping
+7.1|Croix blanche bordée de rouge|Passage à niveau|Hôpital|Intersection en T
+7.2|Losange orange|Travaux ou entretien|Aire de repos|Itinéraire touristique
+7.2|Losange jaune|Danger possible|Stationnement autorisé|Service routier
+7.3|Flèche en U barrée de rouge|Demi-tour interdit|Demi-tour obligatoire|Virage à gauche obligatoire
+7.3|Flèche à gauche barrée|Virage à gauche interdit|Sens unique à gauche|Virage à droite interdit
+7.3|Flèche à droite dans un cercle vert|Virage à droite autorisé|Virage à droite interdit|Route fermée
+7.3|Disque rouge avec barre blanche horizontale|Entrée interdite|Sens unique vers la gauche|Arrêt puis entrée
+7.3|P barré de rouge|Stationnement interdit|Stationnement payant|Parc municipal
+7.3|MAXIMUM 50|Au plus 50 km/h en conditions idéales|Au moins 50 km/h|Toujours exactement 50 km/h
+7.3|Deux flèches verticales de sens opposés sur fond blanc|Circulation à double sens|Sens unique|Fin de route
+7.3|Panneau de direction juste au-dessus de ta voie|Indique les mouvements de cette voie|Concerne uniquement la file voisine|Annonce une voie ferrée
+7.4|Losange jaune avec auto et traces sinueuses|Chaussée glissante|Stationnement en diagonale|Rond-point
+7.4|Losange jaune avec silhouette de vache|Traversée possible d’animaux de ferme|Réserve de chasse accessible|Ferme à visiter
+7.4|Losange jaune avec feux tricolores|Feux de circulation à venir|Priorité permanente|Passage à niveau
+7.4|Losange jaune avec un T noir|Intersection en T|Tunnel|Route sans obstacle
+7.4|Losange jaune avec deux bords qui se rapprochent|Rétrécissement|Élargissement|Stationnement
+7.4|Série de chevrons dans une courbe|Direction à suivre dans la courbe|Fin de limitation|Garage
+7.2|Panneau bleu de service|Renseignement ou service|Interdiction|Travaux
+7.3|Camion dans un cercle rouge barré|Camions lourds interdits|Voie réservée aux camions|Pesée obligatoire
+1.5|Quelles manœuvres préparer pour le stationnement ?|En parallèle ou en diagonale|Seulement en ligne droite|Aucune
+2.3|Ta plaque est couverte de neige.|La dégager pour la rendre lisible|Attendre le dégel|Nettoyer seulement les phares
+3.7|Tes essuie-glaces ne dégagent plus la pluie.|Les faire réparer avant de partir|Rouler plus vite|Se fier au véhicule devant
+4.2|La visibilité baisse malgré la limite affichée.|Adapter ta vitesse à la visibilité|Maintenir la limite à tout prix|Suivre les feux arrière de très près
+4.8|Avant de te déporter, après le clignotant et les rétroviseurs ?|Vérifier aussi l’angle mort|Regarder uniquement devant|Accélérer sans vérifier
+4.11|Tu arrives à un carrefour giratoire.|Céder aux véhicules déjà engagés|Forcer le passage|Imposer un arrêt aux autres
+4.11|Tu sors d’une entrée privée traversée par un trottoir.|Arrêter avant le trottoir et vérifier|Attendre le milieu de la rue pour arrêter|Klaxonner et passer
+4.12|La barrière du passage à niveau descend.|Attendre avant la barrière|Passer si le train semble loin|Contourner la barrière
+4.14|À un arrêt avec ligne blanche, où t’immobiliser ?|Avant la ligne|Après le passage piéton|Au milieu de l’intersection
+4.16|Un agent te fait signe de t’arrêter malgré le feu vert.|Respecter son signal|Continuer au vert|Suivre le véhicule devant
+4.20|Distance minimale de stationnement de la bordure face à une borne-fontaine ?|5 m|1 m|2 m
+4.21|En reculant, un enfant disparaît de ton champ de vision.|Arrêter et vérifier la voie|Continuer lentement|Te fier seulement au signal sonore
+5.3|Pour un trajet très court, que faire avant de rouler ?|Boucler la ceinture|Attendre la grande route|La passer sous le bras
+5.9|Tu as consommé de l’alcool. Comment rentrer sans conduire ?|Choisir un conducteur sobre|Boire du café et prendre le volant|Ouvrir les fenêtres en conduisant
+5.11|La chaussée devient glacée.|Ralentir et augmenter la distance|Coller la voiture devant|Freiner brusquement pour tester
+5.13|Un pneu éclate à bonne vitesse.|Tenir le volant et ralentir progressivement|Écraser le frein|Braquer brusquement
+5.17|Quels feux utiliser dans le brouillard ?|Feux de croisement|Pleins phares|Feux de stationnement seuls
+6.4|En dépassant un cycliste, quel espace latéral minimal garder ?|1 m|30 cm|50 cm
+6.5|Un piéton traverse sur le passage devant toi.|Lui céder le passage|Accélérer avant lui|Contourner en frôlant le passage
+6.6|Sur une route sans médiane, un autobus scolaire en face est arrêté, feux rouges clignotants.|Arrêter à au moins 5 m jusqu’à la fin des clignotements rouges|Passer au pas|Arrêter seulement si un enfant est visible
+6.9|Derrière un camion, tu ne vois pas ses rétroviseurs extérieurs.|Augmenter la distance pour sortir de son angle mort|Te rapprocher encore|Rester juste derrière sa remorque
+6.7|Distance minimale pour suivre un véhicule de secours en intervention ?|150 m|15 m|50 m`.split('\n').map((row,id)=>{const [ref,prompt,...answers]=row.split('|');return {id,ref,prompt,answers,sign:ref.startsWith('7.')}});
+const nbTopics=[
+ ['Permis','Classe 5, apprentissage progressif, examens et perte du droit de conduire. Répète les départs en pente, les virages, la marche arrière et le créneau avec un accompagnateur qualifié.'],
+ ['Immatriculation','Vérifie le certificat, la lisibilité de la plaque et la validité de l’inspection. Consulte les démarches avant un transfert de propriété.'],
+ ['Équipement','Avant le départ, contrôle feux, pneus, freins, vitres, rétroviseurs et essuie-glaces. Un défaut de visibilité peut masquer un piéton.'],
+ ['Règles de circulation','À chaque intersection, repère la signalisation, la ligne d’arrêt et les personnes qui traversent. Pour changer de voie, signale ton intention et vérifie l’angle mort.'],
+ ['Conduite sécuritaire','Garde une marge pour réagir. Augmente-la sur la neige. Étudie aussi la fatigue, les facultés affaiblies, les pannes et les collisions.'],
+ ['Partage de la route','Observe les usagers vulnérables et les angles morts des poids lourds. Distingue les signaux des autobus scolaires de ceux des secours.'],
+ ['Signalisation','Observe la forme, puis la couleur et enfin le symbole. Dans le PDF, compare les panneaux de réglementation, de danger et de direction.'],
+ ['Moto · complément','Casque, inspection, passager et trajectoire. Une moto peut se cacher derrière un montant du pare-brise. Vérifie avant de tourner.'],
+ ['Utilitaires · complément','Consulte les règles propres aux véhicules lourds, aux réflecteurs en cas de panne et aux distances de suivi.']
+];
+function nbKey(){const k=cinemaKey();return k&&k.replace('kaizen-cinema-v1:','kaizen-nb-v1:')}
+function nbStats(){
+ const k=nbKey(),s=(k&&read(k))||{};
+ return {runs:nonneg(s.runs),best:nonneg(s.best),passes:nonneg(s.passes),miss:Array.isArray(s.miss)?s.miss.filter(i=>Number.isInteger(i)&&nbDeck[i]):[]};
+}
+function nbSummary(){
+ const s=nbStats(),c=card(trophyBox,'Rêve · Auto-école NB',s.passes?'🏆 Examen blanc réussi':'Objectif · Classe 5',s.runs+' examens · record '+s.best+'/40 · '+s.passes+' réussis · '+s.miss.length+' à revoir');
+ button(c,'Réviser avec Welson',()=>nbSchool());
+}
+function nbSchool(){
+ if(blocked())return;
+ const key=nbKey(),dlg=el('dialog',null,document.body);
+ dlg.className='nbDriving';
+ el('style',null,dlg).textContent=`
+ .nbDriving{width:min(92vw,560px);box-sizing:border-box;max-height:90dvh;overflow:auto;border:0;border-radius:22px;background:#f3f8f5;color:#133932;padding:0;font:16px/1.5 system-ui;text-align:left}
+ .nbDriving::backdrop{background:#071d20bb}
+ .nbDriving header{background:#103e3b;color:white;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0}
+ .nbDriving section{padding:18px}.nbDriving h2{color:#103e3b;font:700 23px/1.25 system-ui;margin:10px 0}
+ .nbDriving button,.nbDriving a{display:block;width:100%;box-sizing:border-box;text-align:left;margin:8px 0;border:1px solid #bed7ce;border-radius:12px;background:white;color:#124d42;font:600 16px/1.4 system-ui;padding:12px;cursor:pointer;white-space:normal}
+ .nbDriving header button{width:auto;padding:6px 10px;margin:0}
+ .nbDriving button.primary{background:#116356;color:white}.nbDriving small{color:#466760}.nbDriving progress{width:100%;accent-color:#116356}
+ .nbDriving details{padding:10px 0;border-bottom:1px solid #bed7ce}.nbDriving summary{cursor:pointer;font-weight:bold}`;
+ const top=el('header',null,dlg);el('strong','Rêve  /  Auto-école NB',top);
+ button(top,'Fermer',()=>dlg.close());
+ const body=el('section',null,dlg);body.setAttribute('aria-live','polite');
+ let talking=false;
+ function stop(){if(talking)window.speechSynthesis?.cancel();talking=false}
+ function clear(){stop();body.replaceChildren();dlg.scrollTop=0}
+ function voice(line){
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  button(body,'🔊 Welson · Écouter',()=>{stop();const u=new SpeechSynthesisUtterance(line);u.lang='fr-CA';u.rate=.93;talking=true;u.onend=()=>talking=false;speechSynthesis.speak(u)});
+ }
+ function source(parent,n,ref){
+  const a=link(parent,ref?'Manuel officiel · § '+ref:'Lire la partie '+n+' · PDF',nbSources[n]+(ref?'#page='+nbSources[ref]:''));
+  a.target='_blank';a.rel='noopener noreferrer';
+ }
+ function mix(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+ const signs=nbDeck.filter(q=>q.sign),road=nbDeck.filter(q=>!q.sign);
+ function home(){
+  clear();const s=nbStats();
+  el('small','NOUVEAU-BRUNSWICK   /   CLASSE 5',body);
+  el('h2','Bonjour, ici Welson.',body);
+  el('p','Entraîne-toi à l’arrêt. Une situation à la fois, puis une correction et sa source.',body);
+  button(body,'Examen blanc · 40 questions',()=>run([...mix([...signs.slice(0,3),...mix(signs.slice(3)).slice(0,17)]),...mix(road).slice(0,20)],true)).className='primary';
+  el('small','16/20 par partie. Arrêt, Cédez et Zone scolaire obligatoires. Questions originales. Pour voir tous les panneaux, ouvre le PDF 7.',body);
+  button(body,'Signalisation · 5 questions',()=>run(mix(signs).slice(0,5)));
+  button(body,'Situations routières · 5 questions',()=>run(mix(road).slice(0,5)));
+  if(s.miss.length)button(body,'Revoir mes erreurs · '+s.miss.length,()=>run(nbDeck.filter(q=>s.miss.includes(q.id))));
+  button(body,'Kaizen · '+s.passes+' réussite(s)',()=>{dlg.close();open()});
+  el('small',key?'Progrès sur ce navigateur, par profil.':'Session sans enregistrement.',body);
+  el('h2','Le manuel en 9 parties',body);
+  nbTopics.forEach(([title,note],i)=>{const d=el('details',null,body);el('summary',(i+1)+' · '+title,d);el('p',note,d);source(d,i+1)});
+ }
+ function run(list,exam=false){
+  let i=0,sign=0,code=0;const wrong=[],start=Date.now();
+  function next(){
+   clear();if(i===list.length)return finish();
+   const q=list[i],opts=mix(q.answers);
+   el('small',(q.sign?'Signalisation':'Code de la route')+' · '+(i+1)+' / '+list.length,body);
+   const p=el('progress',null,body);p.max=list.length;p.value=i+1;
+   if(q.id<3){
+    const art=el('div',null,body);art.setAttribute('aria-hidden','true');
+    const shapes=['<polygon points="32,4 68,4 96,32 96,68 68,96 32,96 4,68 4,32" fill="#b91824"/><text x="50" y="56" font-size="19" font-weight="bold" text-anchor="middle" fill="white">ARRÊT</text>','<path d="M9 14H91L50 86Z" fill="white" stroke="#c3192d" stroke-linejoin="round" stroke-width="9"/>','<path d="M4 37L50 3L96 37V96H4Z" fill="#d6f243" stroke="black" stroke-width="3"/><circle cx="39" cy="36" r="6"/><circle cx="65" cy="46" r="5"/><path d="M38 46L34 63L20 81M34 63L47 81M22 57L38 46L52 58L65 54L64 67L56 81M64 67L76 81M65 54L78 64" fill="none" stroke="black" stroke-width="6" stroke-linecap="round"/>'];
+    art.innerHTML='<svg viewBox="0 0 100 100" width="110" height="110">'+shapes[q.id]+'</svg>';
+   }
+   el('h2',q.prompt,body);
+   for(const option of opts)button(body,option,()=>{
+    const ok=option===q.answers[0];
+    if(!ok)wrong.push(q);else if(q.sign)sign++;else code++;
+    i++;if(exam)return next();
+    clear();el('h2',ok?'Bonne réponse':'À retenir',body);review(q);
+    voice(q.prompt+' — '+q.answers[0]);button(body,i===list.length?'Mon bilan':'Continuer',next).className='primary';
+   });
+   voice(q.prompt+'. '+opts.join('. '));button(body,'Quitter la série',home);
+  }
+  function review(q){
+   el('p',q.prompt+' → '+q.answers[0],body);source(body,q.ref[0],q.ref);
+  }
+  function finish(){
+   const critical=wrong.some(q=>q.id<3),pass=sign>=16&&code>=16&&!critical;
+   const score=sign+code;
+   el('h2',(exam?(pass?'🏆 Examen blanc réussi':'À retravailler'):'Série terminée')+' · '+score+'/'+list.length,body);
+   if(exam)el('p','Panneaux '+sign+'/20 · Code '+code+'/20 · '+Math.round((Date.now()-start)/1000)+' s'+(critical?' · Panneau obligatoire manqué':''),body);
+   if(key&&key===nbKey()){
+    const s=nbStats();s.miss=[...new Set([...s.miss.filter(id=>!list.some(q=>q.id===id)),...wrong.map(q=>q.id)])];
+    if(exam){s.runs++;s.best=Math.max(s.best,score);if(pass)s.passes++}
+    try{localStorage.setItem(key,JSON.stringify(s));render(true)}catch{el('p','Sauvegarde indisponible.',body)}
+   }
+   button(body,'Retour à l’auto-école',home);
+   if(wrong.length){button(body,'Rejouer les erreurs',()=>run(wrong));el('h2','Corrections de Welson',body);wrong.forEach(review)}
+  }
+  next();
+ }
+ const monitor=setInterval(()=>{if(blocked()||key!==nbKey())dlg.close()},1000);dlg.onclose=()=>{clearInterval(monitor);stop();dlg.remove()};home();dlg.showModal();
+}
+
 function bubble(panel,node){
  if(!panel||!node||node.center||blocked())return;
  const id=String(node.sourceId??node.id),item=data().items.find(x=>x.id===id);
  const title=String(node.label||node.title||item?.title||'').toLowerCase().replace(/[^a-z]/g,'');
+ const dream=[node.label,node.title,item?.title].some(x=>/^reves?$/.test(String(x||'').normalize('NFD').toLowerCase().replace(/[^a-z]/g,'')));
+ if(dream){
+  const launch=button(panel,'🚗 Auto-école NB · Welson',nbSchool);
+  launch.style.cssText='display:block;background:#acf1d6;color:#103c36;border-radius:14px;padding:14px;margin:12px 0;font-weight:700;width:100%';
+  panel.querySelector('h3')?.after(launch);
+ }
  if(/agr[oi]pil[oô]t/.test(title)){
    const heading=panel.querySelector('h3');
    const link=el('a','Ouvrir AgriPilot AI · Psychologie humaine',panel);

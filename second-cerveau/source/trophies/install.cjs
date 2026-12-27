@@ -13,7 +13,7 @@ module.exports=function install(base){
  const head=html=>html.replace('</head>',()=>style+'</head>');
  for(const name of ['index.html','app.html','local.html','echelle.html','mon-niveau.html','synapse-archives-v2.html','synapse-minimal.html']){
   const html=read(name);assert.ok(html.includes('</head>'));
-  write(name,once(head(html),'kaizen-dashboard.js?v=6"','kaizen-dashboard.js?v=11"'));
+  write(name,once(head(html),'kaizen-dashboard.js?v=6"','kaizen-dashboard.js?v=12"'));
  }
  const academy='synapse-engineer-academy.html';
  let a=head(read(academy));
