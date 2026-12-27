@@ -42,13 +42,18 @@
 @media(max-width:700px){.vision-grid{grid-template-columns:1fr}.vision-head h2{font-size:19px}}
 
 .trial{background:#e2efe7;border-radius:14px;padding:14px;margin:10px 0;color:#163c37}.trial small{font-weight:700}.trial input{width:76px;min-width:0;border:1px solid #72978d;border-radius:8px;padding:9px}.trial output{font-weight:750}.trial .explain{border-top:1px solid #adcabe;padding-top:10px}.trial button{background:#fff;color:#15433e}.trial p{margin:8px 0;line-height:1.45}
-.ece-talk [hidden],.ece-online .ece-talk>button,.ece-online .ece-talk>small:last-child,.ece-running>.vision-controls,.ece-running .ece-talk form,.ece-running .ece-direct small,.ece-running .vision-summary,.ece-running .vision-candidates,.ece-checking .vision-status,.ece-checking .vision-camera>*{display:none!important}
+.ece-talk [hidden],.ece-online .ece-talk>button,.ece-online .ece-talk>small:last-of-type:not([role]),.ece-running>.vision-controls,.ece-running .ece-talk form,.ece-running .ece-direct small,.ece-running .vision-summary,.ece-running .vision-candidates,.ece-checking .vision-status,.ece-checking .vision-camera>*{display:none!important}
 .ece-checking .vision-camera{background:white}.ece-checking .vision-camera:before{content:"";height:74%;aspect-ratio:1;border-radius:50%;background:#0044fa}
 .ece-online .ece-talk>small:first-child{font-weight:750;font-size:14px}
 .ece-online .ece-talk [role="status"]{line-height:1.5}.ece-online .ece-log{font-size:16px}
 .ece-running .vision-camera{max-height:48dvh}.ece-running .ece-direct .primary{background:#90352b}
 .ece-running .ece-talk{margin-top:5px}.ece-running .ece-direct{margin:6px 0}
 @media(max-height:500px){.ece-running .vision-status{display:none}.ece-running .ece-talk{padding:5px}.ece-running .ece-direct button{min-height:34px;padding:6px}.ece-running .ece-talk>small:first-child{display:none}}
+.ece-talk .ece-remember{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14px;cursor:pointer;margin:9px 0}
+.ece-talk .ece-remember input{width:19px;min-width:19px;height:19px;margin:0;accent-color:#12594d}
+.ece-talk .ece-saved{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;border-top:1px solid #bfd6cb;padding-top:8px;margin-top:8px}
+.ece-talk .ece-saved small{flex:1;min-width:125px}.ece-talk .ece-saved button{padding:8px 7px}
+.ece-talk .ece-saved .ece-forget{color:#77442a;text-decoration:underline;background:transparent;border:0}
 .ece-talk details summary{font-weight:700;cursor:pointer;line-height:1.65}
 .ece-talk .ece-entry input{flex:1;min-width:124px;font-size:16px}.ece-talk a{color:#145b51}.ece-talk .ece-direct{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .ece-talk .ece-direct .primary{background:#12594d;color:white}.ece-talk .ece-direct button{min-height:44px}.ece-talk .ece-direct small{flex-basis:100%}
@@ -179,7 +184,14 @@ function createPane(second){
  transcript.style.whiteSpace="pre-line";transcript.style.overflowWrap="anywhere";
  ask.style.flex="1";talk.append(state,transcript,bar,free,el("small","","À l’arrêt · dis « regarde » puis confirme. Le navigateur peut envoyer la voix à son fournisseur. IA locale facultative, réponses à vérifier."));
  box.insertBefore(talk,candidates);
- const network=el("small","","Local"),pin=el("input"),cloud=button("Activer Gemini Live",()=>connectECE(pin));
+ const network=el("small","","Local"),pin=el("input"),remember=el("input"),cloud=button("Activer Gemini Live",()=>connectECE(pin,remember.checked));
+ const option=el("label","ece-remember"),saved=el("div","ece-saved");
+ remember.type="checkbox";remember.checked=true;
+ remember.onchange=()=>{for(const pane of panes)pane.remember.checked=remember.checked};
+ option.append(remember,el("span","","Connexion automatique sur cet appareil"));
+ const again=button("Reconnecter Gemini Live",reconnectBrowser),forget=button("Oublier cet appareil",forgetBrowser,"ece-forget");
+ const savedLabel=el("small","","Connexion automatique activée");
+ saved.append(savedLabel,again,forget);saved.hidden=true;
  pin.type="password";pin.autocomplete="off";pin.placeholder="Code privé Welson";pin.setAttribute("aria-label","Code privé Welson");
  const panel=el("details"),line=el("div","vision-controls ece-entry");
  const direct=el("div","ece-direct"),go=button("Voix + caméra",()=>startDirect(false),"primary"),check=button("Tester sans capteurs",()=>startDirect(true));
@@ -188,12 +200,12 @@ function createPane(second){
  const help=el("a","","Retrouver mon code dans Supabase");
  help.href="https://supabase.com/dashboard/project/wuhbalxjpcfemsxdnggp/integrations/vault/secrets";
  help.target="_blank";help.rel="noopener noreferrer";
- pin.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();connectECE(pin)}});
+ pin.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();connectECE(pin,remember.checked)}});
  state.setAttribute("role","status");network.setAttribute("role","status");
  line.append(pin,cloud);
- panel.append(el("summary","","Gemini Live · connexion privée"),el("small","","Utilise WELSON_ACCESS_CODE, jamais ta clé API. Le code est effacé à la déconnexion ou en quittant l’onglet."),help,line);
- talk.prepend(network,panel,direct);
- const p={network,pin,cloud,panel,line,direct,go,check,lock,bar,chat,state,transcript,free,ask,scan,box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
+ panel.append(el("summary","","Gemini Live · connexion privée"),el("small","","Utilise WELSON_ACCESS_CODE, jamais ta clé API."),help,option,el("small","","Les deux versions reconnaîtront ce navigateur jusqu’à 90 jours d’inactivité. Décoche cette case sur un appareil partagé. Le code ne sera pas enregistré."),line);
+ talk.prepend(network,panel,direct);talk.append(saved);
+ const p={network,pin,remember,saved,savedLabel,again,forget,cloud,panel,line,direct,go,check,lock,bar,chat,state,transcript,free,ask,scan,box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
 }
 const fieldWork=[[5305,"26 4 17","Sur ton PC Linux, lance uname -m puis file /bin/ls. Compare les architectures avant de choisir un compilateur.","Un binaire doit cibler le processeur et le système où il sera exécuté."],
 [5306,"26 4","Compare uname -r et cat /etc/os-release. Quel résultat identifie le noyau ?","uname décrit le noyau. La distribution fournit aussi les outils utilisateur."],
@@ -400,7 +412,7 @@ function finishTalk(){
 }
 function listenECE(){
  if(net?.run)return;
- if(net?.google&&!net.dictation){displayState("Appuie sur Voix + caméra ou écris ta question.");return}
+ if((net?.google||net?.device)&&!net.dictation){displayState(net.google?"Appuie sur Voix + caméra ou écris ta question.":"Écris ta question.");return}
  if(!chatting||waiting||ear||!active||document.hidden)return;
  const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!Rec){displayState("Micro non compatible · écris ta question");return}
@@ -432,9 +444,9 @@ function answerECE(question,text,id){
 window.welsonSpeechHook=t=>{if(!chatting)return false;if(net?.run)return true;if(!waiting){muteEar();waiting=true;answerECE("",t,++turn)}return true};
 function startTalk(){
  if(net&&!net.active)return;
- if(chatting){finishTalk();return}
+ if(chatting){paused=true;finishTalk();return}
  stopVoice();autoSpeak=false;refreshControls();chatting=true;
- if(net?.google){showTalk("");listenECE();first.direct.scrollIntoView({block:"center"});return}
+ if(net?.google||net?.device){showTalk("");listenECE();(net.google?first.direct:first.network).scrollIntoView({block:"center"});return}
  displayState("Dialogue guidé");showTalk("Dis « regarde », « explique », « exemple », « exercice » ou « termine ».");
  listenECE();
 }
@@ -486,46 +498,179 @@ function freeMode(){
 }
 // Private relay. Session-only access code. No Google or Groq keys in this page.
 const relayURL="https://wuhbalxjpcfemsxdnggp.supabase.co/functions/v1/welson-ece-live";
-let net=null;
+// The two Synapse paths share the same origin. Keep only a device id and
+// a non-exportable signing key in IndexedDB. Never persist the access code.
+let net=null,paired=null,forgetting=false,restoreSeq=0,paused=false;
+const deviceID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const toBase64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf)));
+const deviceDB="welson-ece-browser-v1";
+let notices;
+try{notices=new BroadcastChannel(deviceDB)}catch{}
+function deviceStore(mode="get",value){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(deviceDB,1);
+  request.onupgradeneeded=()=>request.result.createObjectStore("devices");
+  request.onblocked=request.onerror=()=>reject(Error("storage"));
+  request.onsuccess=()=>{
+   const db=request.result;
+   try{
+    const tx=db.transaction("devices",mode==="get"?"readonly":"readwrite");
+    const table=tx.objectStore("devices"),read=table.get("this-browser");
+    let result;
+    read.onsuccess=()=>{
+     result=read.result;
+     if(mode==="delete"&&result?.id===value)table.delete("this-browser");
+     if(mode==="put"){
+      try{table.put({id:value.id,key:value.key},"this-browser")}
+      catch{tx.abort()}
+     }
+    };
+    tx.oncomplete=()=>resolve(result);
+    tx.onabort=tx.onerror=()=>reject(Error("storage"));
+   }catch{reject(Error("storage"))}finally{db.close()}
+  };
+ });
+}
 function badge(s){for(const p of panes)p.network.textContent=s}
 function disconnectECE(){
+ restoreSeq++;
  if(net?.run)endDirect(net.run,"Direct arrêté.");
  const n=net;net=null;
- if(n){n.abort.abort();n.code="";n.pending?.fail();n.ws?.close()}
+ if(n){n.abort.abort();n.code="";n.device=null;n.pending?.fail();n.ws?.close()}
  for(const p of panes){p.pin.value="";p.cloud.textContent="Activer Gemini Live"}
  nativeUI();
  badge("Local");
+}
+async function postRelay(auth,body,signal){
+ const res=await fetch(relayURL,{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+auth},body});
+ if(!res.ok)throw Error(String(res.status));
+ return await res.json();
+}
+async function signedRelay(device,body,signal){
+ const prefix="ece1."+device.id;
+ // The server consumes each challenge once. If both tabs sign at once, retry once.
+ for(let attempt=0;attempt<2;attempt++){
+  const {challenge}=await postRelay(prefix,'{"action":"challenge"}',signal);
+  if(!deviceID.test(challenge||""))throw Error("401");
+  const data=new TextEncoder().encode("welson-ece-v1\n"+device.id+"\n"+challenge+"\n"+body);
+  const signature=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},device.key,data);
+  try{return await postRelay(prefix+"."+challenge+"."+toBase64(signature),body,signal)}
+  catch(e){if(e.message!=="409"||attempt)throw e}
+ }
 }
 async function callRelay(n,action,data={}){
  const timer=new AbortController(),handle=setTimeout(()=>timer.abort(),21000);
  const cancel=()=>timer.abort();
  n.abort.signal.addEventListener("abort",cancel,{once:true});
  try{
-  if(n!==net)throw Error();
-  const res=await fetch(relayURL,{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:timer.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+n.code},body:JSON.stringify({action,...data})});
-  if(!res.ok)throw Error(String(res.status));
-  return await res.json();
+  if(n!==net||n.abort.signal.aborted)throw Error();
+  const body=JSON.stringify({action,...data});
+  if(n.device)return await signedRelay(n.device,body,timer.signal);
+  return await postRelay(n.code,body,timer.signal);
+ }catch(e){
+  if(e.message==="401"&&n.device&&n===net)expireBrowser(n.device);
+  throw e;
  }finally{clearTimeout(handle);n.abort.signal.removeEventListener("abort",cancel)}
 }
-async function connectECE(input){
- if(net){finishTalk();return}
- const code=input.value.trim();input.value="";
- if(!/^[!-~]{24,}$/.test(code)){badge("Code personnel requis · 24 caractères ASCII sans espace minimum");return}
- if(!confirm("Connecter Welson à Gemini ? En mode texte ou dictée, Google reçoit la question et, si disponible, une image. En secours, Groq peut recevoir ces données et les trois derniers échanges s’il est configuré. Le direct demande ton accord séparément. Évite toute donnée privée."))return;
- finishTalk();
- const n=net={code,abort:new AbortController(),active:false};
- for(const p of panes)p.cloud.textContent="Déconnecter";
- badge("Vérification…");
+function expireBrowser(device){
+ paired=null;paused=true;
+ stopCamera();stopVoice();deviceStore("delete",device.id).catch(()=>{});
+ notices?.postMessage({forgot:device.id});
+ for(const p of panes)p.panel.open=true;
+ badge("Autorisation expirée ou révoquée · saisis ton code une fois.");
+}
+async function revokeDevice(device){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),6500);
+ try{return (await signedRelay(device,'{"action":"forget"}',c.signal)).forgotten===true}
+ catch(e){return e.message==="401"}finally{clearTimeout(timer)}
+}
+async function forgetBrowser(){
+ if(!paired||forgetting)return;
+ const device=paired;
+ if(!confirm("Oublier cet appareil pour les deux versions de Welson ECE ? Il faudra saisir le code à la prochaine connexion."))return;
+ forgetting=true;paused=true;
+ stopCamera();stopVoice();badge("Suppression de la connexion automatique…");
+ notices?.postMessage({forgot:device.id});
+ const remove=deviceStore("delete",device.id).then(()=>true,()=>false);
+ const [local,server]=await Promise.all([remove,revokeDevice(device)]);
+ forgetting=false;
+ if(local||server)paired=null;
+ nativeUI();
+ for(const p of panes)p.panel.open=true;
+ badge(local&&server?"Appareil oublié · connexion automatique désactivée.":local?"Appareil oublié ici · suppression sur le serveur non confirmée.":server?"Accès révoqué sur le serveur · stockage local indisponible.":"Suppression impossible. Vérifie ta connexion et réessaie.");
+}
+if(notices)notices.onmessage=e=>{
+ if(paired&&e.data?.forgot===paired.id){
+  paused=true;paired=null;stopCamera();stopVoice();badge("Appareil oublié dans un autre onglet.");
+ }
+};
+function showConnected(n,status,notice=""){
+ if(!status.google&&!status.groq)throw Error("503");
+ Object.assign(n,{active:true,google:!!status.google,groq:!!status.groq});
+ for(const p of panes)p.panel.open=false;
+ nativeUI();badge((n.google?"Gemini Live prêt":"Groq prêt")+notice);startTalk();
+}
+async function restoreBrowser(){
+ if(!active||document.hidden||paused||net||chatting||forgetting||voiceRec)return;
+ const ticket=++restoreSeq;
+ let saved;
+ try{saved=await deviceStore()}catch{return}
+ if(ticket!==restoreSeq||!active||document.hidden||paused||net||chatting||forgetting||voiceRec)return;
+ if(!saved){paired=null;nativeUI();return}
+ if(!deviceID.test(saved.id)||saved.key?.type!=="private"||saved.key.extractable!==false){
+  deviceStore("delete",saved.id).catch(()=>{});badge("Validation nécessaire sur ce navigateur.");return
+ }
+ paired=saved;
+ const n=net={device:saved,abort:new AbortController(),active:false};
+ nativeUI();badge("Reconnexion à Gemini Live…");
  try{
   const status=await callRelay(n,"status");
   if(net!==n)return;
-  if(!status.google&&!status.groq)throw Error("503");
-  Object.assign(n,{active:true,google:status.google,groq:status.groq});
-  for(const p of panes)p.panel.open=false;
-  nativeUI();badge(n.google?"Gemini Live prêt":"Groq prêt");startTalk();
+  if(!active||document.hidden){finishTalk();return}
+  showConnected(n,status);
+ }catch{
+  if(net!==n)return;
+  finishTalk();badge("Reconnexion indisponible · appareil toujours reconnu. Réessaie en ligne.");
+ }
+}
+function reconnectBrowser(){
+ if(net||forgetting)return;
+ finishTalk();paused=false;restoreBrowser();
+}
+async function connectECE(input,remember){
+ if(net||forgetting)return;
+ const code=input.value.trim();input.value="";
+ if(!/^[!-~]{24,256}$/.test(code)){badge("Code personnel requis · 24 à 256 caractères sans espace");return}
+ const note=remember?" Connexion automatique sur ce navigateur pour les deux versions. Quiconque utilise ce profil pourra accéder à Welson.":" Connexion pour cette séance uniquement.";
+ if(!confirm("Connecter Welson à Gemini ?"+note+" Les questions et images sont envoyées à Google, ou à Groq en secours si configuré avec les trois derniers échanges. Le direct demande ton accord séparément."))return;
+ finishTalk();paused=false;
+ const n=net={code,abort:new AbortController(),active:false};
+ nativeUI();badge("Vérification…");
+ try{
+  let pair,trustKey;
+  if(remember){
+   try{
+    await deviceStore();
+    pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]);
+    trustKey=toBase64(await crypto.subtle.exportKey("raw",pair.publicKey));
+   }catch{pair=null}
+  }
+  if(n!==net)return;
+  const status=await callRelay(n,"status",trustKey?{trustKey}:{});
+  if(net!==n)return;
+  if(pair&&deviceID.test(status.deviceId||"")){
+   const device={id:status.deviceId,key:pair.privateKey};
+   try{
+    await deviceStore("put",device);
+    if(net!==n)return;
+    paired=device;n.device=device;n.code="";
+   }catch{revokeDevice(device).catch(()=>{})}
+  }
+  if(net!==n)return;
+  showConnected(n,status,remember&&!n.device?" · séance seule, mémorisation indisponible":"");
  }catch(e){
   if(net!==n)return;
-  finishTalk();badge(e.message==="401"?"Local · code incorrect":e.message==="503"?"Local · secrets Supabase manquants":"Local · relais inaccessible");
+  finishTalk();badge(e.message==="401"?"Local · code incorrect":e.message==="503"?"Local · configuration ou serveur indisponible":"Local · relais inaccessible");
  }
 }
 async function openGemini(n,r=null){
@@ -632,8 +777,15 @@ function nativeUI(){
   p.box.classList.toggle("ece-online",!!net?.active);
   p.box.classList.toggle("ece-running",!!run);
   p.box.classList.toggle("ece-checking",!!run?.demo);
-  p.panel.hidden=!!net?.active;
-  p.lock.inert=!!run;p.bar.inert=!!run;p.free.disabled=!!run;
+  p.panel.hidden=!!paired||!!net?.active;
+  p.saved.hidden=!paired||!!run;
+  p.savedLabel.textContent=net?.active?"Connexion automatique activée":"Appareil reconnu";
+  p.again.hidden=!!net||forgetting;
+  p.forget.disabled=forgetting;
+  p.pin.disabled=p.cloud.disabled=p.remember.disabled=!!net||forgetting;
+  p.bar.inert=!!run||!!(net&&!net.active);
+  p.ask.disabled=!!(net&&!net.active);
+  p.lock.inert=!!run;p.free.disabled=!!run;
   p.mic.textContent=net?.google?(net.dictation?"Couper la dictée":"Dictée"):(voiceRec?"Micro actif":"Micro");
  }
  if(side)side.inert=!!run;
@@ -798,13 +950,13 @@ async function startDirect(demo){
 
 let historyPending="";
 async function askECE(q){
- if(net?.run)return;
+ if(net?.run||(net&&!net.active))return;
  if(!chatting)startTalk();
  q=q.trim().slice(0,320);if(!q||waiting)return;
  muteEar();waiting=true;const id=++turn;
  window.speechSynthesis?.cancel();
  const t=norm(q),say=s=>answerECE(q,s,id);
- if(/^(termine|arrete|stop|fin du dialogue|quitter)[ .!]*$/.test(t)){if(t.startsWith("quitter"))close();else finishTalk();return}
+ if(/^(termine|arrete|stop|fin du dialogue|quitter)[ .!]*$/.test(t)){if(t.startsWith("quitter"))close();else{paused=true;finishTalk()}return}
  if(net&&!net.active){say("Connexion en cours.");return}
  if(busy||loop){say("Une analyse est en cours. Mets le repérage en pause ou attends le résultat.");return}
  if(net?.active&&await remoteTurn(net,q,id))return;
@@ -859,7 +1011,7 @@ side.append(el("p","hint","Modèle CLIP : téléchargement initial important (pl
 const entry=button("◉ Lab ECE Vision · Observer et pratiquer",open,"vision-entry");document.querySelector(".hero > div").append(entry);
 function setStatus(s){for(const p of panes)p.status.textContent=s}
 function refreshControls(){for(const p of panes){p.cam.disabled=!!stream||busy||starting;p.stop.disabled=!stream;p.scan.disabled=!loop&&(!stream||busy);p.analyse.disabled=loop||busy||(!captured&&!stream);p.read.disabled=choice<0;p.mic.textContent=net?.google?(net.dictation?"Couper la dictée":"Dictée"):(voiceRec?"Micro actif":"Micro");p.auto.disabled=chatting;p.auto.textContent=autoSpeak?"Audio : oui":"Audio : non";p.placeholder.hidden=!!stream||!!captured;p.video.style.visibility=captured?"hidden":"visible";p.img.hidden=!captured;if(captured)p.img.src=captured;else p.img.removeAttribute("src")}upload.disabled=busy||loop;question.disabled=busy||loop;manualSelect.disabled=busy||loop;}
-function open(){if(active)return;openedBy=document.activeElement;active=true;d.hidden=false;document.querySelector("main").inert=true;document.querySelector("header").inert=true;refreshControls();headActions.querySelector("button").focus()}
+function open(){if(active)return;openedBy=document.activeElement;active=true;d.hidden=false;document.querySelector("main").inert=true;document.querySelector("header").inert=true;refreshControls();headActions.querySelector("button").focus();paused=false;restoreBrowser()}
 function close(){features=null;active=false;serial++;busy=false;stopCamera();stopVoice();window.speechSynthesis?.cancel();captured=null;choice=-1;found=[];sourceName="";setStereo(false);d.hidden=true;document.querySelector("main").inert=false;document.querySelector("header").inert=false;render();openedBy?.focus()}
 function setStereo(v){stereo=v;d.classList.toggle("vision-stereo",v);stereoBtn.textContent=v?"Mode écran":"Mode casque";if(v){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});setStatus("Tourne le téléphone à l’horizontale. Reste assis ; commandes vocales possibles.");}else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
 async function startCamera(){
@@ -903,7 +1055,14 @@ function toggleVoice(){if(net?.google){
  if(!net.dictation)muteEar();
  listenECE();return
 }if(chatting)finishTalk();if(voiceRec){stopVoice();return}const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){setStatus("Micro vocal indisponible. Utilise les boutons.");return}const r=new Rec();r.lang="fr-CA";r.continuous=true;r.interimResults=false;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!active)return;const t=e.results[i][0].transcript.toLowerCase();if(t.includes("quitter"))close();else if(t.includes("repérer")&&!loop)toggleScan();else if(t.includes("pause")&&loop)toggleScan();else if(t.includes("nouvelle vue")||t.includes("direct"))live();else if(t.includes("analyser")||t.includes("analyse"))analyseFrame();else if(t.includes("premier")&&found[0])selectTopic(found[0].i);else if(t.includes("deuxième")&&found[1])selectTopic(found[1].i);else if(t.includes("troisième")&&found[2])selectTopic(found[2].i);else if(t.includes("lire"))readAdvice();else manual(t)}};r.onend=()=>{if(voiceRec===r){voiceRec=null;refreshControls()}};r.onerror=()=>{if(voiceRec===r){voiceRec=null;refreshControls();setStatus("Reconnaissance vocale interrompue.")}};try{r.start();voiceRec=r;setStatus("Voix : analyser, premier, deuxième, troisième, lire, direct, quitter.");refreshControls()}catch{setStatus("Impossible d’activer le micro.")}}
-document.addEventListener("keydown",e=>{if(active&&e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&active){stopCamera();stopVoice()}});window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
+document.addEventListener("keydown",e=>{if(active&&e.key==="Escape"){e.preventDefault();close()}});
+document.addEventListener("visibilitychange",()=>{
+ if(!active)return;
+ if(document.hidden){stopCamera();stopVoice()}else restoreBrowser();
+});
+window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
+window.addEventListener("pageshow",e=>{if(e.persisted)restoreBrowser()});
+window.addEventListener("online",()=>{if(paired)restoreBrowser()});
 render();
 if(location.hash==="#gemini"){
  open();first.panel.open=true;first.panel.scrollIntoView({block:"center"});
