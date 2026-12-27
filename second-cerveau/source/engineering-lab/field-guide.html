@@ -41,6 +41,7 @@
 .vision-stereo .vision-summary p{margin:3px 0;line-height:1.3}
 @media(max-width:700px){.vision-grid{grid-template-columns:1fr}.vision-head h2{font-size:19px}}
 
+.trial{background:#e2efe7;border-radius:14px;padding:14px;margin:10px 0;color:#163c37}.trial small{font-weight:700}.trial input{width:76px;min-width:0;border:1px solid #72978d;border-radius:8px;padding:9px}.trial output{font-weight:750}.trial .explain{border-top:1px solid #adcabe;padding-top:10px}.trial button{background:#fff;color:#15433e}.trial p{margin:8px 0;line-height:1.45}
 </style></head><body><header><div><div class="brand">SYNAPSE / FIELD LAB</div><div class="path">Software Engineering › Instrumentation & automatisation</div></div><a class="action" href="./index.html">← Retour à Synapse</a></header><main>
 <section class="hero"><div><span class="tag">Assistant de révision technique</span><h1>De la théorie à la pratique.</h1><p>Choisis une tâche professionnelle. Retrouve le principe, la formule, les étapes de raisonnement et un exemple avant une intervention.</p></div><div class="progress"><strong id="count">0/0</strong><p>Fiches révisées</p><progress id="progress" value="0" max="1"></progress><small class="hint">Sur cet appareil</small></div></section>
 <div class="notice">Formation et préparation uniquement. N'utilise pas le casque pendant une intervention réelle, près de machines, de circuits alimentés ou en déplacement. Suis les procédures de sécurité, la documentation du matériel et l'encadrement de ton employeur.</div>
@@ -75,6 +76,23 @@ const data=[
 data[data.length-1][6]="Relever plage, étendue, précision et unités.|Vérifier état de l'étalon et conditions ambiantes.|Séparer zéro, étendue, thermique et autres erreurs ; choisir la méthode de combinaison documentée.|Rédiger résultat, unité, incertitude et limites.";
 const $=s=>document.querySelector(s);const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let stored={};try{stored=JSON.parse(localStorage.getItem("synapse-field-guide-v1")||"{}")||{}}catch{}let done=new Set(Array.isArray(stored.done)?stored.done.filter(x=>Number.isInteger(x)&&x>=0&&x<data.length):[]),selected=0,cat="Tout",revealed=false,vrStep=0,auto=null,recognition=null,vrOpen=false,priorFocus=null;
+const everyday=[
+["a photovoltaic solar panel","Panneau solaire","L’énergie produite varie avec les conditions et le point de fonctionnement.","P = U × I","18 V et 2 A donnent 36 W."],
+["a portable power bank or rechargeable battery pack","Batterie externe","La tension nominale permet de comparer des capacités différentes.","Wh ≈ V × Ah","5 Ah à 3,7 V représentent environ 18,5 Wh."],
+["a household electric desk fan","Ventilateur","Le moteur convertit de l’énergie électrique en rotation.","f = tours/min ÷ 60","1200 tours/min correspondent à 20 tours/s."],
+["a wireless internet router with antennas","Routeur Wi-Fi","Le routeur relie plusieurs réseaux. Le Wi-Fi ne garantit pas Internet.","temps idéal = bits ÷ débit","8 Mbit à 2 Mbit/s demandent au moins 4 s."],
+["a laptop computer or desktop PC","Ordinateur","Le noyau fournit les services utilisés par les programmes.","application → appel système → noyau","Sous Linux, uname -m affiche l’architecture."],
+["a digital thermometer hygrometer or wall thermostat","Thermostat ou hygromètre","Identifie la grandeur avant d’interpréter sa valeur.","écart = consigne − mesure","22 °C demandés et 20 °C mesurés donnent +2 °C."],
+["an electric car or EV charging station","Véhicule ou borne électrique","La puissance varie pendant la recharge.","énergie = puissance moyenne × durée","7 kW moyens pendant 2 h donnent 14 kWh."],
+["a wind turbine generating electricity","Éolienne","La rotation visible ne donne pas la puissance délivrée.","puissance du vent ∝ vitesse³","À densité et surface fixes, doubler la vitesse multiplie par huit la puissance du vent."],
+["a camera lens or eyeglasses","Lentille optique","La distance au sujet influence la netteté.","vergence = 1 / focale en mètres","Une lentille convergente de 0,5 m vaut +2 dioptries."],
+["a household LED light bulb or desk lamp","Lampe","La puissance consommée diffère du flux lumineux.","efficacité = lm / W","800 lm pour 10 W donnent 80 lm/W."],
+["a flat screen computer monitor or TV","Écran","La fréquence de rafraîchissement décrit le rythme d’affichage.","période = 1 / fréquence","60 Hz donnent 16,7 ms par cycle."],
+["a USB phone wall charger or laptop power adapter","Chargeur secteur","Lis un seul profil de sortie à la fois. La valeur indiquée est une limite.","P = U × I en sortie continue","5 V et 2 A donnent une limite de 10 W."]
+];
+for(const [,name,why,law,example] of everyday){
+ data.push(["Vie quotidienne",name,"Interpréter ce que tu observes","Indice visible → Documentation → Vérification",law,why,"Reste à distance et sans casque.|Vérifie la référence dans la notice.|Compare ton estimation aux données publiées.",example,"Que peux-tu déduire sans instrument ?",why+" Une photo ne confirme pas les valeurs réelles."]);
+}
 const cats=["Tout",...new Set(data.map(d=>d[0]))];
 function save(){try{localStorage.setItem("synapse-field-guide-v1",JSON.stringify({done:[...done]}))}catch{}}
 function stat(){$("#count").textContent=done.size+"/"+data.length;$("#progress").max=data.length;$("#progress").value=done.size;}
@@ -114,8 +132,14 @@ const topics=[
 ["a microcontroller development board or PSoC",4],
 ["an industrial PLC control cabinet or controller",17],
 ["an oscilloscope or digital multimeter",21],
+["an analog to digital conversion module",3],
+["a signal filter circuit board",6],
+["a resistor capacitor and inductor circuit",18],
+["a serial communications USB adapter",19],
+["a silicon wafer in a cleanroom",20],
 ["an unrelated object, person, room or empty scene",-1]
 ];
+topics.unshift(...everyday.map(([label],i)=>[label,22+i]));
 const labels=topics.map(t=>t[0]);
 let stream=null,model=null,loading=null,captured=null,starting=false,busy=false,active=false,stereo=false,found=[],choice=-1,voiceRec=null,autoSpeak=false,serial=0,openedBy=null,sourceName="";
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
@@ -131,38 +155,219 @@ function createPane(second){
  video.autoplay=true;video.muted=true;video.playsInline=true;video.setAttribute("playsinline","");img.hidden=true;img.alt="Image à analyser";camera.append(video,img,placeholder,el("div","vision-reticle"));box.append(camera);
  const controls=el("div","vision-controls");
  const cam=button("Caméra",startCamera),analyse=button("Analyser",analyseFrame,"primary"),read=button("Lire",readAdvice),mic=button("Micro",toggleVoice),auto=button("Audio : non",()=>{autoSpeak=!autoSpeak;refreshControls()}),stop=button("Arrêter",stopCamera);
- controls.append(cam,analyse,read,mic,auto,stop);box.append(controls);
+ const scan=button("Repérer en continu",toggleScan);controls.append(cam,analyse,scan,read,mic,auto,stop);box.append(controls);
  const status=el("div","vision-status","Active la caméra ou charge une photo.");status.setAttribute("role","status");box.append(status);
  const candidates=el("div","vision-candidates"),summary=el("div","vision-summary");box.append(candidates,summary);
- const p={box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
+ const p={scan,box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
 }
+const fieldWork=[[5305,"26 4 17","Sur ton PC Linux, lance uname -m puis file /bin/ls. Compare les architectures avant de choisir un compilateur.","Un binaire doit cibler le processeur et le système où il sera exécuté."],
+[5306,"26 4","Compare uname -r et cat /etc/os-release. Quel résultat identifie le noyau ?","uname décrit le noyau. La distribution fournit aussi les outils utilisateur."],
+[5307,"26 4","Décris comment un relevé devient une ligne de journal. Repère où conserver son unité et sa date.","Une trace exploitable associe valeur, origine, unité et horodatage."],
+[5315,"26 4 11","Chronomètre dix rafraîchissements d’un affichage. Estime la période moyenne.","Divise la durée entre le premier et le dernier par neuf."],
+[5316,"26 4 17","Un calcul dure 4 ms toutes les 10 ms. Quelle part du temps reste libre ?","60 % hors autres tâches. La moyenne seule ne garantit aucune échéance."],
+[5317,"26 17 12","Imagine une mesure bloquée. Quel indice doit suspendre la décision ?","Un horodatage trop ancien rend la mesure invalide même si sa valeur semble normale."],
+[5318,"26 4 11","Sur un journal de mesures, compte les intervalles supérieurs à ta limite. Compare deux essais.","Le pire retard et le nombre de dépassements complètent la moyenne."],
+[5340,"0 1 2 3 5 6 27","Cherche la plage et la précision dans la notice. Une décimale affichée garantit-elle cette précision ?","La résolution et la précision sont différentes."],
+[5341,"14 15 16 24","Observe à distance la variation de vitesse annoncée. Compare commande et vitesse réelle documentée.","La commande agit sur le moteur. La charge influence aussi la vitesse."],
+[5342,"7 8 9 11 13 27","Relève deux indications à une minute d’intervalle au même endroit. Compare l’écart à la résolution.","Un écart d’un pas peut venir de la quantification."],
+[5343,"0 1 2 20 21 27","Sur cinq relevés stables, calcule le maximum moins le minimum. Que manque-t-il pour connaître le biais ?","Une référence indépendante permet de distinguer dispersion et erreur systématique."],
+[5346,"26 17 21","Trouve la valeur principale en trois secondes. L’unité est-elle visible au même endroit ?","Une unité proche réduit le risque de mauvaise interprétation."],
+[5347,"26 17","Dessine deux écrans de contrôle et compare le nombre de gestes pour identifier une alarme.","Teste une seule différence à la fois."],
+[5348,"19 25 4 27","Lis la notice. Cherche le support physique et le protocole qui transporte les mesures.","Une liaison radio et un format de message sont deux niveaux distincts."],
+[5349,"28 23","Sur l’affichage à l’arrêt, distingue autonomie prévue et pourcentage de batterie.","La distance estimée dépend aussi de la consommation future."],
+[5350,"29 10","Sur une vidéo à distance, compte les tours sur 15 secondes. Convertis en tours par minute.","Multiplie par quatre. Distingue pales et rotations complètes."],
+[5351,"22 21","Compare la puissance affichée à deux heures et note ombres et nuages.","L’éclairement et la température influencent la production. Une image ne donne pas les watts."],
+[5360,"4 26","Imagine deux compteurs indépendants. Comment les faire avancer simultanément ?","Un FPGA peut instancier deux circuits en parallèle."],
+[5361,"4 26","Écris la table logique de activation ET mesure_valide. Quand la sortie vaut-elle un ?","Seulement quand les deux entrées valent un."],
+[5362,"4 26","Sépare calcul répétitif et navigation des menus. Lequel confierais-tu à un bloc matériel ?","Un bloc spécialisé accélère le calcul régulier. Le logiciel facilite les changements."],
+[5363,"4 26","Pour ton compteur, prévois un test à zéro, un au maximum et un après débordement.","Le résultat dépend du choix entre saturation et retour à zéro."],
+[5370,"25 26 19","Sur ton propre appareil, repère adresse locale et passerelle dans les réglages.","La passerelle relaie les paquets vers d’autres réseaux."],
+[5371,"25 26","Sous Linux, lis ip route et repère la ligne default. N’envoie pas tes adresses.","La route par défaut sert quand aucune route plus précise ne correspond."],
+[5372,"25 26","Dessine le trajet entre capteur, passerelle et serveur. Quelle fonction doit rester locale en cas de coupure ?","Un tampon local permet de conserver les événements pendant la coupure."],
+[5375,"4 26","Repère la référence du processeur dans la notice. Distingue fréquence et nombre de cœurs.","La fréquence compte des cycles, pas directement les opérations utiles."],
+[5376,"4 3","Combien de mémoire pour 1000 échantillons de 16 bits ?","2000 octets sans métadonnées."],
+[5377,"4 26","Compare transmettre 30 images et transmettre une seule catégorie calculée sur le téléphone.","Le traitement local réduit le trafic. Le DMA peut déplacer les données sans copie par le cœur."],
+[5385,"25 17 27","Identifie quelles données de l’appareil doivent rester privées et qui peut les lire.","Limiter les droits et les données réduit l’exposition."],
+[5386,"26 4 27","Entraîne Welson sur un fond puis change de pièce. Compte les erreurs sur dix vues inédites.","Tester sur des vues différentes révèle un apprentissage du décor."],
+[5387,"4 21 17","En cas de valeur incohérente, compare donnée brute, unité et affichage.","Cherche le premier étage où la valeur diverge."],
+[5900,"17 26","Dessine trois états de la caméra, arrêt, direct et pause. Nomme les transitions.","Un modèle distingue les états des événements."],
+[5901,"17 26","Formule une règle à tester après fermeture de la caméra.","Après chaque fermeture, aucune nouvelle image ne doit être acquise sans réactivation."],
+[5902,"17 26","Peut-on satisfaire simultanément caméra arrêtée et capture active ? Énumère les états permis.","La contrainte exclut cet état contradictoire."],
+[5934,"4 17","Analogie logique uniquement. Dessine un interrupteur virtuel commandé par deux conditions.","Une porte ET combine les conditions. Ce modèle ne décrit pas un organisme."],
+[5935,"4 17","Analogie de modélisation. Compare un interrupteur idéal à un affichage retardé.","Le délai change la dynamique même à état final égal."],
+[5936,"4 17","Analogie abstraite. Remplace un écran par entrée et sortie. Quelle information as-tu perdue ?","La simplification masque les états internes et les délais."],
+[5600,"26 30","Cadre un texte puis rapproche la caméra. Repère la limite de mise au point.","Une distance trop courte dépasse la plage de mise au point."],
+[5601,"26 30 31","Compare un même texte sous deux éclairages. Distingue bruit et perte de détail.","Un faible signal augmente souvent le bruit relatif. Le zoom numérique ne recrée pas les détails."],
+[5602,"26 30","Cadre une grille imprimée. Compare les lignes au centre et aux bords.","Une déformation des lignes indique une distorsion possible. La perspective intervient aussi."],
+[5605,"31 26","Observe une surface éclairée indirectement. Compare deux couleurs sur la même surface.","La longueur d’onde dépend de l’énergie des photons. La caméra modifie les couleurs."],
+[5606,"30 31 26","Compare deux surfaces mates sous le même éclairage avec la sonde image.","Le signal dépend du détecteur et de l’exposition automatique."],
+[5607,"26 32","Affiche du gris puis du blanc. Compare le rendu et recherche le type de dalle dans la notice.","Un LCD module un rétroéclairage. Un OLED émet par pixel."],
+[5610,"31 26","Compare un photon bleu de 450 nm et un rouge de 650 nm. Lequel transporte plus d’énergie ?","E = hc/λ. Le bleu transporte environ 1,44 fois plus d’énergie."],
+[5611,"31 30","Exercice de modèle. Peut-on déduire la polarisation circulaire d’une photo ordinaire ?","Non. Les états de polarisation opposés peuvent donner la même intensité."],
+[5612,"31 26","Si λ augmente de 1 %, estime la variation de hc/λ puis vérifie avec 1/1,01.","Environ −1 % au premier ordre, contre −0,99 % exactement."],
+[5630,"4 22 31","Dans une fiche de cellule, repère le matériau actif. Pourquoi la lumière peut-elle produire un courant ?","Les photons assez énergétiques peuvent créer des porteurs mobiles."],
+[5631,"22 31 4","Dans une documentation de diode, compare courant direct et inverse à faible tension.","La jonction est asymétrique. La tension directe dépend du courant."],
+[5632,"4 15 33","Repère sur un schéma la commande d’un MOSFET et celle d’un transistor bipolaire.","La grille commande le canal du MOSFET. Le bipolaire utilise une base."],
+[5700,"33 22","Lis les valeurs nominales de sortie. Calcule la puissance pour un seul profil.","P = U × I en continu. Une limite nominale ne donne pas la consommation réelle."],
+[5701,"33 22","Compare les tensions continues annoncées. Le convertisseur doit-il élever ou abaisser la tension ?","Un buck abaisse, un boost élève. Une entrée secteur nécessite un autre modèle."],
+[5702,"33 17","Sur une courbe de notice, observe la tension après un changement de charge.","Une boucle corrige l’écart à la consigne après le transitoire."],
+[5703,"33 18","Repère une inductance dans un schéma. Que devient son énergie si le courant double à L constant ?","E = LI²/2, donc énergie quadruplée."],
+[5705,"33 15","Pour un buck idéal de 12 V à 25 % de rapport cyclique, prédis la moyenne.","3 V en conduction continue idéale. Le modèle moyen masque l’ondulation."],
+[5706,"18 33","Sur une courbe de gain, localise la première chute de 3 dB.","Pour un passe-bas simple, le gain en amplitude vaut alors environ 0,707 du plateau."],
+[5707,"18 33 6","Sur le schéma d’un filtre LC, prédis l’effet de quadrupler C sur la fréquence propre.","1/(2π√LC) est divisée par deux."],
+[5708,"33 15","Compare sur un diagramme consigne de courant et limite de crête.","Une commande en courant peut agir cycle par cycle. La crête diffère de la moyenne."],
+[5709,"33 22 28","Lis les symboles AC et DC sans ouvrir l’appareil. Dans quel sens va la conversion ?","Un redresseur convertit AC vers DC, un onduleur réalise l’inverse."],
+[5715,"33 22","Compare deux alimentations documentées pour un même besoin. Liste tension, courant, rendement et inconnues.","Une puissance suffisante ne garantit pas la compatibilité."],
+[5716,"22","À partir de deux couples U et I fournis pour un panneau, compare les puissances.","Le point de tension maximale ne maximise pas forcément U × I."],
+[5717,"22 17","Sur un historique solaire, repère une variation de consigne suivie d’une hausse de puissance.","Le suivi du maximum ajuste le point de fonctionnement. La météo peut fausser la comparaison."],
+[5718,"22 23","Compare énergie solaire journalière et capacité annoncée de stockage.","Compare des Wh à des Wh et tiens compte des pertes."],
+[5721,"33 4","Dans une fiche de composant, sépare pertes de conduction et de commutation.","Les premières dépendent du courant, les secondes aussi de la fréquence."],
+[5722,"33 4","Compare deux fiches de diodes à courant et température identiques.","Une chute directe faible ne garantit pas de faibles fuites inverses."],
+[5723,"33 28","Compare deux courbes de pertes MOSFET et IGBT au même point de fonctionnement.","Le meilleur choix dépend du courant, de la tension et des commutations."],
+[5724,"4 33","Repère boîtier et technologie dans la documentation. La photo montre-t-elle la structure interne ?","Le boîtier ne suffit pas pour identifier le procédé de fabrication."],
+[5730,"23 28 26","Compare capacité en mAh et énergie en Wh. Quelle valeur manque pour convertir ?","Wh ≈ Ah × tension nominale en volts."],
+[5731,"23 28","Sur une courbe de batterie, observe la chute initiale sous charge puis la relaxation.","Une résistance série explique le saut, des éléments RC modélisent la relaxation."],
+[5732,"23 28 26","Note le pourcentage maintenant et après dix minutes d’usage normal. Calcule l’écart.","La variation en points ne mesure pas directement la capacité restante en Wh."],
+[5733,"23 28 26","Compare capacité maximale estimée et capacité d’origine dans un rapport batterie.","Le rapport estime la santé en capacité, distincte de la charge actuelle."],
+[5734,"23 28","Observe les écarts entre cellules dans un rapport existant, sans ouvrir le bloc.","Une cellule limite peut restreindre la capacité utilisable du bloc."],
+[5800,"17 27 24","Repère consigne, mesure et actionneur sur un thermostat ou son schéma.","La rétroaction utilise l’écart entre mesure et consigne."],
+[5801,"17 18 6","Compare l’amplitude de deux oscillations sur une courbe avant et après filtrage.","L’atténuation dépend de la fréquence du signal."],
+[5802,"17 24 14","Pour un ventilateur, distingue vitesse interne, commande et grandeur mesurée.","Le modèle d’état sépare variables internes, entrées et sorties."],
+[5850,"11 26 27","Avec prévision 20 et mesure 24, applique un gain de 0,25.","20 + 0,25 × (24 − 20) = 21. Le gain pondère l’innovation."],
+[5851,"11 12 26","Prédis la position d’un repère avançant de 2 cm par seconde après 3 secondes.","Ajoute 6 cm à la position initiale puis compare à l’observation."],
+[5852,"11 12 26","Compare distance et taille apparente en doublant la distance à un objet fixe.","La taille projetée varie approximativement comme 1/d. La relation est non linéaire."],
+[5853,"11 12 26","Sur un plan, place trois positions possibles. Élimine celles incompatibles avec deux repères visibles.","Un filtre particulaire pondère différentes hypothèses selon les observations."]];
+// Personal classifier: nearest neighbours in the frozen CLIP label distribution.
+// Store no camera frames. Only explicitly labelled samples, local to this browser.
+const key="synapse-ece-clip-v1-"+labels.length;
+let samples=[],features=null,loop=false,timer=0,previous=-2,step=0;
+try{
+ const saved=JSON.parse(localStorage.getItem(key)||"[]");
+ samples=saved.filter(s=>Number.isInteger(s.i)&&data[s.i]&&s.v.length===labels.length&&s.v.every(Number.isFinite)).slice(-120);
+}catch{}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(samples));return true}catch{return false}
+}
+function classify(results){
+ const dist=labels.map(l=>Math.sqrt(Math.max(0,results.find(r=>r.label===l)?.score||0)));
+ features=dist;
+ const sorted=[...results].sort((a,b)=>b.score-a.score);
+ const base=sorted.map(r=>({i:topics.find(t=>t[0]===r.label)?.[1]??-1,score:r.score}));
+ const neighbors=samples.map(s=>({i:s.i,d:Math.sqrt(s.v.reduce((a,x,j)=>a+(x-dist[j])**2,0)/2)})).sort((a,b)=>a.d-b.d);
+ const [a,b]=neighbors;
+ const other=neighbors.find(n=>n.i!==a.i);
+ if(b&&a.i===b.i&&b.d<.18&&(!other||other.d>b.d+.05)&&base[0].i!==-1){
+   return [{i:a.i,personal:true},...base.filter(r=>r.i!==a.i).slice(0,2)];
+ }
+ if(base[0].i!==-1&&(base[0].score<.22||base[0].score-base[1].score<.06))base.unshift({i:-1});
+ return base.slice(0,3);
+}
+function stopScan(){
+ loop=false;clearTimeout(timer);previous=-2;
+ for(const p of panes)p.scan.textContent="Repérer en continu";
+}
+function toggleScan(){
+ if(loop){stopScan();serial++;busy=false;live();return}
+ if(!stream||busy){setStatus("Active la caméra et attends la fin de l’analyse.");return}
+ loop=true;previous=-2;
+ for(const p of panes)p.scan.textContent="Pause";
+ scanFrame();
+}
+async function scanFrame(){
+ if(!active||!loop||!stream||busy)return;
+ captured=null;features=null;found=[];choice=-1;render();
+ await analyseFrame();
+ if(!loop||!active||!stream||busy)return;
+ if(!features){stopScan();refreshControls();return}
+ const id=found[0]?.i;
+ if(id>=0&&id===previous){
+
+   stopScan();render();setStatus("Deux observations concordent. Vérifie la suggestion ou corrige-la avec la liste.");
+   if(autoSpeak)speak("Est-ce un équipement de type "+data[id][1]+" ? Dis premier pour confirmer.");
+   return;
+ }
+ previous=id;found=[];captured=null;features=null;render();
+ setStatus("Recherche en cours · cadre un objet à la fois, à l’arrêt.");
+ timer=setTimeout(scanFrame,1500);
+}
+function remember(){
+ if(!features||choice<0||busy||loop)return;
+ samples.push({i:choice,v:features});samples=samples.slice(-120);
+ const n=samples.filter(s=>s.i===choice).length;
+ features=null;
+ const saved=persist();render();
+ setStatus(data[choice][1]+" · "+n+" exemple(s). "+(saved?"Enregistré dans ce navigateur. ":"Mémoire temporaire. ")+"Analyse une autre vue sous un autre angle. Deux exemples proches sont nécessaires.");
+}
+function practice(p){
+ const tasks=fieldWork.filter(t=>t[1].split(" ").includes(String(choice)));
+ const [id,,prompt,reason]=tasks[step%tasks.length];
+ const card=el("div","trial");
+ card.append(el("small","","ESSAI "+(step%tasks.length+1)+" / "+tasks.length+"   ·   ECEA "+id),el("p","",prompt));
+ const actions=el("div","vision-controls");
+ actions.append(button("Écouter",()=>speak(prompt)),button("Vérifier",()=>{for(const x of panes)x.summary.querySelector(".explain").hidden=false;if(autoSpeak)speak(reason)}));
+ if(tasks.length>1)actions.append(button("Autre essai",()=>{step=(step+1)%tasks.length;render()}));
+ const answer=el("p","explain",reason);answer.hidden=true;card.append(actions,answer);
+ if([22,23,28,33].includes(choice)){
+   const battery=choice===23,box=el("div","vision-controls"),out=el("output");
+   const inputs=["V",battery?"Ah":"A"].map(unit=>{
+     const input=el("input");input.placeholder=unit;input.inputMode="decimal";input.setAttribute("aria-label",unit);
+     input.oninput=()=>{
+       const [u,i]=inputs.map(x=>Number(x.value.trim().replace(",",".")));
+       out.textContent=u>0&&i>0&&Number.isFinite(u*i)?(u*i).toLocaleString("fr-CA",{maximumSignificantDigits:6})+(battery?" Wh":" W"):"Entre deux valeurs positives";
+     };
+     box.append(input);return input;
+   });
+   box.append(out);card.append(el("small","",battery?"Énergie nominale · V × Ah":"Profil continu · V × A · valeurs saisies"),box);
+ }
+ if([26,30,31,32].includes(choice)&&captured){
+   const output=el("output");
+   card.append(button("Sonde image · centre",()=>{
+     const img=p.img;
+     if(!img.naturalWidth||img.src!==captured){output.textContent="Attends le chargement de la capture.";return}
+     const c=document.createElement("canvas");c.width=c.height=16;
+     const ctx=c.getContext("2d");
+     ctx.drawImage(img,img.naturalWidth*.4,img.naturalHeight*.4,img.naturalWidth*.2,img.naturalHeight*.2,0,0,16,16);
+     const pixels=ctx.getImageData(0,0,16,16).data;
+     let sum=0;
+     for(let j=0;j<pixels.length;j+=4)sum+=.2126*pixels[j]+.7152*pixels[j+1]+.0722*pixels[j+2];
+     output.textContent=" Niveau vidéo "+Math.round(sum/256)+"/255 · exposition automatique, pas des lux.";
+   }),output);
+ }
+ p.summary.append(card);
+ if(features&&!loop)p.summary.append(button("Mémoriser cet exemple",remember));
+}
+
 const first=createPane(false);const second=createPane(true);
 const side=el("section","vision-pane vision-side");grid.append(side);
 side.append(el("h3","","Préparer une observation"),el("p","","Observe uniquement un équipement autorisé, immobile et hors intervention. La caméra ne mesure ni tension, ni pression, ni température, ni état de sécurité."));
 const upload=el("input","search");upload.type="file";upload.accept="image/*";upload.setAttribute("aria-label","Choisir une photo d’équipement");
 upload.onchange=async()=>{const f=upload.files?.[0];if(!f||busy)return;try{if(!f.type.startsWith("image/"))throw Error("Choisis une image.");const url=URL.createObjectURL(f);try{const img=new Image();img.src=url;await img.decode();setCapture(canvasImage(img,img.naturalWidth,img.naturalHeight),"Photo choisie");setStatus("Photo prête. Appuie sur Analyser.");}finally{URL.revokeObjectURL(url)}}catch(e){setStatus("Photo non lisible : "+e.message)}finally{upload.value=""}};
-side.append(upload);
+side.append(upload,el("p","hint","À l’arrêt, cadre un seul objet. Repérer en continu compare des vues successives et se met en pause après deux suggestions identiques. Pour corriger, choisis la bonne fiche après analyse puis mémorise deux angles. Seuls les scores et la catégorie sont conservés sur ce navigateur partagé, sans photo."));
 const manualLabel=el("label","vision-label","Recherche manuelle (sans reconnaissance)");const question=el("input","search");question.type="search";question.placeholder="Ex. moteur, thermistance, pression";question.setAttribute("aria-label","Question ou nom de l'équipement");const form=el("form","vision-question");form.append(question,button("Chercher",()=>manual(question.value)));form.onsubmit=e=>{e.preventDefault();manual(question.value)};side.append(manualLabel,form);
-const manualSelect=el("select","search");manualSelect.setAttribute("aria-label","Choisir directement une fiche");const opt=el("option","","Choisir une fiche");opt.value="";manualSelect.append(opt);data.forEach((row,i)=>{const o=el("option","",row[1]);o.value=String(i);manualSelect.append(o)});manualSelect.onchange=()=>{if(manualSelect.value!==""){found=[];selectTopic(Number(manualSelect.value),"Fiche choisie manuellement")}};side.append(manualSelect);
+const manualSelect=el("select","search");manualSelect.setAttribute("aria-label","Choisir directement une fiche");const opt=el("option","","Choisir une fiche");opt.value="";manualSelect.append(opt);data.forEach((row,i)=>{const o=el("option","",row[1]);o.value=String(i);manualSelect.append(o)});manualSelect.onchange=()=>{if(manualSelect.value!==""){found=[];selectTopic(Number(manualSelect.value),"Fiche choisie manuellement")}};side.append(manualSelect,button("Effacer les exemples locaux",()=>{
+ if(confirm("Effacer tous les exemples appris dans ce navigateur ?")){
+ samples=[];setStatus(persist()?"Exemples effacés.":"Effacement non confirmé par le navigateur.");
+ }
+}));
 side.append(el("p","vision-safety","Les suggestions sont des rappels pédagogiques, pas des instructions de dépannage ni une identification certaine. Confirme l’équipement via sa documentation. Ne porte jamais le casque en déplacement ou près d’une machine en marche."));
 side.append(el("p","hint","Modèle CLIP : téléchargement initial important (plus de 100 Mo selon les fichiers), calcul sur ton appareil. Aucune clé API. Le microphone facultatif utilise la reconnaissance de ton navigateur et peut transmettre l’audio à son fournisseur."));
-const entry=button("◉ Lab ECE Vision · Caméra",open,"vision-entry");document.querySelector(".hero > div").append(entry);
+const entry=button("◉ Lab ECE Vision · Observer et pratiquer",open,"vision-entry");document.querySelector(".hero > div").append(entry);
 function setStatus(s){for(const p of panes)p.status.textContent=s}
-function refreshControls(){for(const p of panes){p.cam.disabled=!!stream||busy||starting;p.stop.disabled=!stream;p.analyse.disabled=busy||(!captured&&!stream);p.read.disabled=choice<0;p.mic.textContent=voiceRec?"Micro actif":"Micro";p.auto.textContent=autoSpeak?"Audio : oui":"Audio : non";p.placeholder.hidden=!!stream||!!captured;p.video.style.visibility=captured?"hidden":"visible";p.img.hidden=!captured;if(captured)p.img.src=captured;else p.img.removeAttribute("src")}upload.disabled=busy;question.disabled=busy;manualSelect.disabled=busy;}
+function refreshControls(){for(const p of panes){p.cam.disabled=!!stream||busy||starting;p.stop.disabled=!stream;p.scan.disabled=!loop&&(!stream||busy);p.analyse.disabled=loop||busy||(!captured&&!stream);p.read.disabled=choice<0;p.mic.textContent=voiceRec?"Micro actif":"Micro";p.auto.textContent=autoSpeak?"Audio : oui":"Audio : non";p.placeholder.hidden=!!stream||!!captured;p.video.style.visibility=captured?"hidden":"visible";p.img.hidden=!captured;if(captured)p.img.src=captured;else p.img.removeAttribute("src")}upload.disabled=busy||loop;question.disabled=busy||loop;manualSelect.disabled=busy||loop;}
 function open(){if(active)return;openedBy=document.activeElement;active=true;d.hidden=false;document.querySelector("main").inert=true;document.querySelector("header").inert=true;refreshControls();headActions.querySelector("button").focus()}
-function close(){active=false;serial++;busy=false;stopCamera();stopVoice();window.speechSynthesis?.cancel();captured=null;choice=-1;found=[];sourceName="";setStereo(false);d.hidden=true;document.querySelector("main").inert=false;document.querySelector("header").inert=false;render();openedBy?.focus()}
+function close(){features=null;active=false;serial++;busy=false;stopCamera();stopVoice();window.speechSynthesis?.cancel();captured=null;choice=-1;found=[];sourceName="";setStereo(false);d.hidden=true;document.querySelector("main").inert=false;document.querySelector("header").inert=false;render();openedBy?.focus()}
 function setStereo(v){stereo=v;d.classList.toggle("vision-stereo",v);stereoBtn.textContent=v?"Mode écran":"Mode casque";if(v){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});setStatus("Tourne le téléphone à l’horizontale. Reste assis ; commandes vocales possibles.");}else if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
 async function startCamera(){
  if(!active||stream||busy||starting)return;
- captured=null;refreshControls();setStatus("Autorise la caméra arrière dans ton navigateur.");
+ captured=null;features=null;found=[];choice=-1;render();setStatus("Autorise la caméra arrière dans ton navigateur.");
  if(!navigator.mediaDevices?.getUserMedia){setStatus("Caméra indisponible : utilise HTTPS ou la sélection d’une photo.");return}
  const ticket=serial;starting=true;refreshControls();
- try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:720}}});if(!active||ticket!==serial){s.getTracks().forEach(t=>t.stop());return}stream=s;for(const p of panes){p.video.srcObject=s;p.video.play().catch(()=>{})}setStatus("Caméra active. Cadre un équipement puis dis « analyser » ou appuie sur Analyser.");refreshControls()}catch(e){if(active)setStatus("Accès caméra impossible. Autorise la caméra ou choisis une photo.")}finally{starting=false;refreshControls()}
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:720}}});if(!active||document.hidden||ticket!==serial){s.getTracks().forEach(t=>t.stop());return}stream=s;for(const p of panes){p.video.srcObject=s;p.video.play().catch(()=>{})}setStatus("Caméra active. Cadre un équipement puis dis « analyser » ou appuie sur Analyser.");refreshControls()}catch(e){if(active)setStatus("Accès caméra impossible. Autorise la caméra ou choisis une photo.")}finally{starting=false;refreshControls()}
 }
-function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;for(const p of panes)p.video.srcObject=null;refreshControls();if(active)setStatus("Caméra arrêtée. Une photo peut toujours être analysée.")}
+function stopCamera(){stopScan();serial++;busy=false;starting=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;for(const p of panes)p.video.srcObject=null;refreshControls();if(active)setStatus("Caméra arrêtée. Une photo peut toujours être analysée.")}
 function canvasImage(src,w,h){if(!w||!h)throw Error("Image non prête.");const c=document.createElement("canvas"),scale=Math.min(1,512/Math.max(w,h));c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));c.getContext("2d").drawImage(src,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.86)}
-function setCapture(img,name){captured=img;sourceName=name;choice=-1;found=[];render()}
-function live(){if(busy)return;captured=null;found=[];choice=-1;render();setStatus(stream?"Caméra active. Cadre puis analyse.":"Caméra arrêtée.")}
+function setCapture(img,name){features=null;captured=img;sourceName=name;choice=-1;found=[];render()}
+function live(){if(busy)return;stopScan();features=null;captured=null;found=[];choice=-1;render();setStatus(stream?"Caméra active. Cadre puis analyse.":"Caméra arrêtée.")}
 first.camera.onclick=()=>{if(captured&&stream)live()};second.camera.onclick=first.camera.onclick;
 async function getModel(){
  if(model)return model;if(loading)return loading;
@@ -176,17 +381,17 @@ async function analyseFrame(){
  catch{setStatus("La caméra n’est pas encore prête. Réessaie.");return}
  busy=true;found=[];choice=-1;render();const ticket=++serial;const image=captured;
  try{setStatus(model?"Analyse locale en cours…":"Premier chargement : modèle IA, téléchargement volumineux. Patiente sur Wi-Fi.");
- const m=await getModel();if(ticket!==serial||!active)return;setStatus("Analyse de l’image sur ton téléphone…");const raw=await m.RawImage.fromURL(image);const results=await m.pipe(raw,labels,{hypothesis_template:"a photograph of {}"});if(ticket!==serial||!active)return;
- found=results.slice(0,3).map(r=>({i:topics.find(t=>t[0]===r.label)?.[1]??-1,score:r.score}));choice=-1;render();setStatus(found[0]?.i===-1?"Objet non reconnu : sélectionne une fiche manuellement.":"Hypothèses visuelles : confirme le type d’équipement avant d’ouvrir les conseils.");if(autoSpeak)speak("Analyse terminée. "+(found[0]?.i>=0?"Hypothèse principale : "+data[found[0].i][1]+". Dis premier pour confirmer, ou deuxième, ou troisième.":"Je ne reconnais pas cet objet."));
+ features=null;const m=await getModel();if(ticket!==serial||!active)return;setStatus("Analyse de l’image sur ton téléphone…");const raw=await m.RawImage.fromURL(image);const results=await m.pipe(raw,labels,{hypothesis_template:"a photograph of {}"});if(ticket!==serial||!active)return;
+ found=classify(results);choice=-1;if(loop)return;render();setStatus(found[0]?.i===-1?"Objet non reconnu : sélectionne une fiche manuellement.":"Hypothèses visuelles : confirme le type d’équipement avant d’ouvrir les conseils.");if(autoSpeak)speak("Analyse terminée. "+(found[0]?.i>=0?"Hypothèse principale : "+data[found[0].i][1]+". Dis premier pour confirmer, ou deuxième, ou troisième.":"Je ne reconnais pas cet objet."));
  }catch(e){if(active&&ticket===serial)setStatus("Analyse IA indisponible sur cet appareil. Vérifie Internet, la mémoire ou utilise la recherche manuelle. Aucune identification n’a été faite.");console.warn("Lab ECE local model:",e)}
  finally{if(ticket===serial){busy=false;refreshControls()}}
 }
-function manual(q){if(busy)return;const t=q.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!t)return;const words=t.split(/\W+/).filter(w=>w.length>2&&!["quoi","quel","quelle","comment","est","une","les","pour","avec","des","dans"].includes(w));const score=row=>words.reduce((n,w)=>n+(row.slice(0,3).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(w)?3:0)+(row.slice(4,6).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(w)?1:0),0);found=data.map((row,i)=>({i,score:score(row)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);choice=-1;sourceName="Recherche manuelle";render();setStatus(found.length?"Fiches proposées par recherche de mots-clés, pas par analyse d’image.":"Aucune fiche correspondante. Essaie le nom de l’équipement.")}
-function selectTopic(i,from="Hypothèse confirmée par toi"){if(i<0){choice=-1;render();setStatus("Objet non reconnu : choisis une fiche manuellement.");return}choice=i;render();setStatus(from+" · rappel pédagogique uniquement.");if(autoSpeak)readAdvice()}
-function render(){for(const p of panes){p.candidates.replaceChildren();p.summary.replaceChildren();if(found.length){found.forEach((r,i)=>{const name=r.i<0?"Objet non identifié":data[r.i][1];const b=button((i+1)+". "+name,()=>selectTopic(r.i),"vision-candidate");if(sourceName!=="Recherche manuelle")b.append(el("small","","Hypothèse "+(i+1)+" — à confirmer"));p.candidates.append(b)})}if(choice>=0){const row=data[choice];p.summary.append(el("div","vision-label","Rappel lié à la fiche"),el("h3","",row[1]),el("p","",row[5]),el("div","formula",row[4]),el("p","vision-safety","Avant tout travail : identifier le modèle, consulter la documentation officielle et les procédures de sécurité de l’employeur. Ne pas intervenir avec le casque."));const actions=el("div","vision-controls");actions.append(button("Fiche complète",()=>{const i=choice;close();selected=i;cat="Tout";$("#search").value="";revealed=false;list();detail();$("#detail").scrollIntoView({behavior:"smooth"})}),button("Relire",readAdvice));if(captured&&stream)actions.append(button("Nouvelle vue",live));p.summary.append(actions)}else if(captured&&stream){p.summary.append(button("Revenir au direct",live))}}refreshControls()}
+function manual(q){if(busy)return;stopScan();const t=q.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");if(!t)return;const words=t.split(/\W+/).filter(w=>w.length>2&&!["quoi","quel","quelle","comment","est","une","les","pour","avec","des","dans"].includes(w));const score=row=>words.reduce((n,w)=>n+(row.slice(0,3).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(w)?3:0)+(row.slice(4,6).join(" ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(w)?1:0),0);found=data.map((row,i)=>({i,score:score(row)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);choice=-1;sourceName="Recherche manuelle";render();setStatus(found.length?"Fiches proposées par recherche de mots-clés, pas par analyse d’image.":"Aucune fiche correspondante. Essaie le nom de l’équipement.")}
+function selectTopic(i,from="Hypothèse confirmée par toi"){if(busy)return;stopScan();step=0;manualSelect.value="";if(i<0){choice=-1;render();setStatus("Objet non reconnu : choisis une fiche manuellement.");return}choice=i;render();setStatus(from+" · rappel pédagogique uniquement.");if(autoSpeak)speak(first.summary.querySelector(".trial p").textContent)}
+function render(){for(const p of panes){p.candidates.replaceChildren();p.summary.replaceChildren();if(found.length){found.forEach((r,i)=>{const name=r.i<0?"Objet non identifié":data[r.i][1];const b=button((i+1)+". "+name,()=>selectTopic(r.i),"vision-candidate");if(sourceName!=="Recherche manuelle")b.append(el("small","",r.personal?"Exemples locaux · à confirmer":"Hypothèse "+(i+1)+" — à confirmer"));p.candidates.append(b)})}if(choice>=0){const row=data[choice];practice(p);p.summary.append(el("div","vision-label","Rappel lié à la fiche"),el("h3","",row[1]),el("p","",row[5]),el("div","formula",row[4]),el("p","vision-safety","Avant tout travail : identifier le modèle, consulter la documentation officielle et les procédures de sécurité de l’employeur. Ne pas intervenir avec le casque."));const actions=el("div","vision-controls");actions.append(button("Fiche complète",()=>{const i=choice;close();selected=i;cat="Tout";$("#search").value="";revealed=false;list();detail();$("#detail").scrollIntoView({behavior:"smooth"})}),button("Relire",readAdvice));if(captured&&stream)actions.append(button("Nouvelle vue",live));p.summary.append(actions)}else if(captured&&stream){p.summary.append(button("Revenir au direct",live))}}refreshControls()}
 function readAdvice(){if(choice<0){setStatus("Confirme d’abord une fiche.");return}const r=data[choice];speak(r[1]+". "+r[5]+". "+r[4]+". Vérifie le modèle et la documentation de l’équipement. Retire le casque avant toute intervention.")}
 function stopVoice(){if(voiceRec){const r=voiceRec;voiceRec=null;try{r.stop()}catch{}}refreshControls()}
-function toggleVoice(){if(voiceRec){stopVoice();return}const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){setStatus("Micro vocal indisponible. Utilise les boutons.");return}const r=new Rec();r.lang="fr-CA";r.continuous=true;r.interimResults=false;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!active)return;const t=e.results[i][0].transcript.toLowerCase();if(t.includes("quitter"))close();else if(t.includes("nouvelle vue")||t.includes("direct"))live();else if(t.includes("analyser")||t.includes("analyse"))analyseFrame();else if(t.includes("premier")&&found[0])selectTopic(found[0].i);else if(t.includes("deuxième")&&found[1])selectTopic(found[1].i);else if(t.includes("troisième")&&found[2])selectTopic(found[2].i);else if(t.includes("lire"))readAdvice();else manual(t)}};r.onend=()=>{if(voiceRec===r){voiceRec=null;refreshControls()}};r.onerror=()=>{if(voiceRec===r){voiceRec=null;refreshControls();setStatus("Reconnaissance vocale interrompue.")}};try{r.start();voiceRec=r;setStatus("Voix : analyser, premier, deuxième, troisième, lire, direct, quitter.");refreshControls()}catch{setStatus("Impossible d’activer le micro.")}}
+function toggleVoice(){if(voiceRec){stopVoice();return}const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){setStatus("Micro vocal indisponible. Utilise les boutons.");return}const r=new Rec();r.lang="fr-CA";r.continuous=true;r.interimResults=false;r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(!active)return;const t=e.results[i][0].transcript.toLowerCase();if(t.includes("quitter"))close();else if(t.includes("repérer")&&!loop)toggleScan();else if(t.includes("pause")&&loop)toggleScan();else if(t.includes("nouvelle vue")||t.includes("direct"))live();else if(t.includes("analyser")||t.includes("analyse"))analyseFrame();else if(t.includes("premier")&&found[0])selectTopic(found[0].i);else if(t.includes("deuxième")&&found[1])selectTopic(found[1].i);else if(t.includes("troisième")&&found[2])selectTopic(found[2].i);else if(t.includes("lire"))readAdvice();else manual(t)}};r.onend=()=>{if(voiceRec===r){voiceRec=null;refreshControls()}};r.onerror=()=>{if(voiceRec===r){voiceRec=null;refreshControls();setStatus("Reconnaissance vocale interrompue.")}};try{r.start();voiceRec=r;setStatus("Voix : analyser, premier, deuxième, troisième, lire, direct, quitter.");refreshControls()}catch{setStatus("Impossible d’activer le micro.")}}
 document.addEventListener("keydown",e=>{if(active&&e.key==="Escape"){e.preventDefault();close()}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&active){stopCamera();stopVoice()}});window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
 render();
 })();
