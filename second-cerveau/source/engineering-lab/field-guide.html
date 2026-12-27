@@ -169,7 +169,13 @@ function createPane(second){
  transcript.style.whiteSpace="pre-line";transcript.style.overflowWrap="anywhere";
  ask.style.flex="1";talk.append(state,transcript,bar,free,el("small","","À l’arrêt · dis « regarde » puis confirme. Le navigateur peut envoyer la voix à son fournisseur. IA locale facultative, réponses à vérifier."));
  box.insertBefore(talk,candidates);
- const p={chat,state,transcript,free,ask,scan,box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
+ const network=el("small","","Local"),pin=el("input"),cloud=button("Activer Gemini + Groq",()=>connectECE(pin));
+ pin.type="password";pin.autocomplete="off";pin.placeholder="Code privé Welson";pin.setAttribute("aria-label","Code privé Welson");
+ const panel=el("details"),line=el("div","vision-controls");
+ line.append(pin,cloud);
+ panel.append(el("summary","","Gemini Live → Groq → local"),el("small","","Code d’accès personnel uniquement, jamais tes clés API. Fin du dialogue efface le code. Quotas gratuits journaliers."),line);
+ talk.prepend(network,panel);
+ const p={network,pin,cloud,chat,state,transcript,free,ask,scan,box,camera,video,img,placeholder,cam,analyse,read,mic,auto,stop,status,candidates,summary};panes.push(p);grid.append(box);return p;
 }
 const fieldWork=[[5305,"26 4 17","Sur ton PC Linux, lance uname -m puis file /bin/ls. Compare les architectures avant de choisir un compilateur.","Un binaire doit cibler le processeur et le système où il sera exécuté."],
 [5306,"26 4","Compare uname -r et cat /etc/os-release. Quel résultat identifie le noyau ?","uname décrit le noyau. La distribution fournit aussi les outils utilisateur."],
@@ -368,6 +374,7 @@ function releaseBrain(){
  clearTimeout(deadline);brain?.terminate();brain=null;ready=false;
 }
 function finishTalk(){
+ disconnectECE();
  chatting=false;historyPending="";turn++;waiting=false;muteEar();releaseBrain();
  historyECE=[];last="";window.speechSynthesis?.cancel();
  showTalk("");displayState("Dialogue arrêté");
@@ -404,6 +411,7 @@ function answerECE(question,text,id){
 }
 window.welsonSpeechHook=t=>{if(!chatting)return false;if(!waiting){muteEar();waiting=true;answerECE("",t,++turn)}return true};
 function startTalk(){
+ if(net&&!net.active)return;
  if(chatting){finishTalk();return}
  stopVoice();autoSpeak=false;refreshControls();chatting=true;
  displayState("Dialogue guidé");showTalk("Dis « regarde », « explique », « exemple », « exercice » ou « termine ».");
@@ -428,6 +436,7 @@ function localWorker(){
  };
 }
 function freeMode(){
+ if(net){badge("Déconnecte le mode en ligne avant de charger le modèle local.");return}
  if(brain){finishTalk();startTalk();return}
  if(!confirm("Télécharger un modèle IA local de plusieurs centaines de Mo ? Wi-Fi conseillé. La mémoire disponible peut limiter la vitesse. Les réponses peuvent être fausses. Aucune API payante."))return;
  if(!chatting)startTalk();
@@ -454,6 +463,121 @@ function freeMode(){
  }catch{releaseBrain();displayState("Mode guidé uniquement")}
  finally{if(url)URL.revokeObjectURL(url)}
 }
+// Private relay. Session-only access code. No Google or Groq keys in this page.
+const relayURL="https://wuhbalxjpcfemsxdnggp.supabase.co/functions/v1/welson-ece-live";
+let net=null;
+function badge(s){for(const p of panes)p.network.textContent=s}
+function disconnectECE(){
+ const n=net;net=null;
+ if(n){n.abort.abort();n.code="";n.pending?.fail();n.ws?.close()}
+ for(const p of panes){p.pin.value="";p.cloud.textContent="Activer Gemini + Groq"}
+ badge("Local");
+}
+async function callRelay(n,action,data={}){
+ const timer=new AbortController(),handle=setTimeout(()=>timer.abort(),21000);
+ const cancel=()=>timer.abort();
+ n.abort.signal.addEventListener("abort",cancel,{once:true});
+ try{
+  if(n!==net)throw Error();
+  const res=await fetch(relayURL,{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:timer.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+n.code},body:JSON.stringify({action,...data})});
+  if(!res.ok)throw Error(String(res.status));
+  return await res.json();
+ }finally{clearTimeout(handle);n.abort.signal.removeEventListener("abort",cancel)}
+}
+async function connectECE(input){
+ if(net){finishTalk();return}
+ const code=input.value.trim();input.value="";
+ if(!/^[!-~]{24,}$/.test(code)){badge("Code personnel requis · 24 caractères ASCII sans espace minimum");return}
+ if(!confirm("Autoriser Google puis Groq en secours à recevoir tes questions transcrites et une image par question si la caméra ou une photo est active ? Groq reçoit aussi les trois derniers échanges. Utilise uniquement des comptes gratuits sans facturation. Évite toute donnée privée."))return;
+ finishTalk();
+ const n=net={code,abort:new AbortController(),active:false};
+ for(const p of panes)p.cloud.textContent="Déconnecter";
+ badge("Vérification…");
+ try{
+  const status=await callRelay(n,"status");
+  if(net!==n)return;
+  if(!status.google&&!status.groq)throw Error("503");
+  Object.assign(n,{active:true,google:status.google,groq:status.groq});
+  badge(n.google?"Gemini Live prêt":"Groq prêt");startTalk();
+ }catch(e){
+  if(net!==n)return;
+  finishTalk();badge(e.message==="401"?"Local · code incorrect":e.message==="503"?"Local · secrets Supabase manquants":"Local · relais inaccessible");
+ }
+}
+async function geminiTurn(n,q,image,subject){
+ let fresh=false;
+ if(!n.ws||n.ws.readyState!==1){
+  const {token,setup}=await callRelay(n,"live");
+  if(net!==n||!token)throw Error();
+  fresh=true;
+  const ws=n.ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(token));
+  ws.binaryType="arraybuffer";
+  await new Promise((resolve,reject)=>{
+   const fail=()=>{clearTimeout(timeout);reject(Error());if(n.ws===ws){n.pending?.fail();n.ws=null}ws.close()};
+   const timeout=setTimeout(fail,12000);
+   ws.onopen=()=>ws.send(JSON.stringify({setup}));
+   ws.onerror=ws.onclose=()=>{ws.onclose=ws.onerror=null;fail()};
+   ws.onmessage=e=>{
+    if(n.ws!==ws||n!==net)return;
+    try{
+     const msg=JSON.parse(typeof e.data==="string"?e.data:new TextDecoder().decode(e.data));
+     if(msg.error){fail();return}
+     if(msg.setupComplete){clearTimeout(timeout);resolve();return}
+     const sc=msg.serverContent,p=n.pending;
+     if(!p||!sc)return;
+     if(sc.interrupted){p.fail();return}
+     p.text+=sc.outputTranscription?.text||"";
+     if(sc.turnComplete)p.text.trim()?p.done():p.fail();
+    }catch{fail()}
+   };
+  });
+ }
+ if(n!==net||!n.ws)throw Error();
+ return new Promise((resolve,reject)=>{
+  const end=ok=>{if(n.pending!==p)return;clearTimeout(timer);n.pending=null;ok?resolve(p.text.trim()):reject(Error())};
+  const p=n.pending={text:"",done:()=>end(true),fail:()=>end(false)};
+  const timer=setTimeout(p.fail,30000);
+  try{
+   if(image)n.ws.send(JSON.stringify({realtimeInput:{video:{mimeType:"image/jpeg",data:image.split(",")[1]}}}));
+   const prior=fresh?historyECE.map(x=>x.role+" · "+x.content).join("\n"):"";
+   n.ws.send(JSON.stringify({realtimeInput:{text:prior+"\n"+subject+"\n"+q}}));
+  }catch{p.fail()}
+ });
+}
+async function remoteTurn(n,q,id){
+ const ok=()=>net===n&&id===turn&&chatting;
+ let image=captured||"";
+ if(stream){
+  const v=first.video;
+  if(!v.videoWidth||!v.videoHeight){answerECE(q,"La caméra démarre. Réessaie dans un instant.",id);return true}
+  try{image=canvasImage(v,v.videoWidth,v.videoHeight)}catch{answerECE(q,"Capture indisponible.",id);return true}
+ }
+ const subject=(choice>=0?"Fiche sélectionnée : "+data[choice][1]+". ":"")+(image?"Vue actuelle jointe.":"Pas d’image pour ce tour.");
+ if(n.google){
+  badge("Gemini Live · analyse");
+  try{
+   const text=await geminiTurn(n,q,image,subject);
+   if(ok()){badge("Gemini Live");answerECE(q,text,id)}
+   return true;
+  }catch{
+   if(!ok())return true;
+   n.google=false;n.ws?.close();n.ws=null;
+  }
+ }
+ if(n.groq&&ok()){
+  badge("Groq · secours");
+  try{
+   const {answer}=await callRelay(n,"groq",{question:q,subject,image,history:historyECE});
+   if(!answer)throw Error();
+   if(ok()){badge("Groq Vision");answerECE(q,answer,id)}
+   return true;
+  }catch{if(!ok())return true}
+ }
+ if(!ok())return true;
+ disconnectECE();badge("Local · services indisponibles ou quotas atteints. Réactive plus tard.");
+ return false;
+}
+
 let historyPending="";
 async function askECE(q){
  if(!chatting)startTalk();
@@ -462,7 +586,10 @@ async function askECE(q){
  window.speechSynthesis?.cancel();
  const t=norm(q),say=s=>answerECE(q,s,id);
  if(/^(termine|arrete|stop|fin du dialogue|quitter)[ .!]*$/.test(t)){if(t.startsWith("quitter"))close();else finishTalk();return}
+ if(net&&!net.active){say("Connexion en cours.");return}
  if(busy||loop){say("Une analyse est en cours. Mets le repérage en pause ou attends le résultat.");return}
+ if(net?.active&&await remoteTurn(net,q,id))return;
+ if(id!==turn||!chatting)return;
  if(/^(?:welson[, ]+)?(?:regarde|analyse|que vois|tu vois|c.est quoi ca|nouvelle vue)/.test(t)){
    if(stream)live();
    if(!stream&&!captured){say("Active Caméra ou choisis une photo, puis dis regarde.");return}
