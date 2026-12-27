@@ -61,6 +61,29 @@ assert.equal(kz.achievements([e,{...e,date:'2026-12-17'},{...e,date:'2026-12-18'
 assert.equal(kz.completed({...e,result:''}),false);
 assert.throws(()=>kz.journal(undefined));
 function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a);return s.replace(a,()=>b)}
+const privateArtworkRuntime="function academyRenderPrivateArtwork(item,reward){\n const art=reward?.artwork_base64;\n // Only a bounded WebP data URI returned from the authenticated rewards endpoint.\n if(typeof art!=='string'||art.length<20||art.length>600000||!art.startsWith('UklGR')||!/^[A-Za-z0-9+/]+={0,2}$/.test(art))return false;\n const image=document.createElement('img');\n image.alt=reward.title||'Trophée privé';image.src='data:image/webp;base64,'+art;\n image.loading='lazy';image.decoding='async';\n image.style.cssText='display:block;width:100%;max-width:340px;height:auto;margin:12px auto;border-radius:12px;object-fit:contain';\n item.append(image);item.dataset.artwork='private';return true;\n}";
+function addPrivateArtwork(s){
+ s=once(s,'async function academyReadPrivateRewards(raw,current,signal){','async function academyReadPrivateRewards(raw,current,signal,withArtwork=false){');
+ s=once(s,"select:'reward_key,title,detail,verse,quality,earned_on'","select:'reward_key,title,detail,verse,quality,earned_on'+(withArtwork?',artwork_base64':'')");
+ s=once(s,'  const rows=await academyReadPrivateRewards(raw,current);','  const rows=await academyReadPrivateRewards(raw,current,undefined,true);');
+ s=once(s,'async function academyRefreshRewards(section){',privateArtworkRuntime+'\nasync function academyRefreshRewards(section){');
+ s=once(s,"item.append(title);\n   const add=","item.append(title);\n   academyRenderPrivateArtwork(item,reward);\n   const add=");
+ s=once(s,"if(!raw){status.textContent='Sign in to Synapse Cloud to view your private rewards.'","if(!raw||!current()){status.textContent='Sign in to Synapse Cloud to view your private rewards.'");
+ s=once(s,'academyRewardSession()===raw;','academyRewardSession()===raw&&!window.SecondBrainCloudV52?.hasOtherAccountData?.()&&!window.SecondBrainCloudV52?.isRestorePending?.();');
+ return s;
+}
+{
+ const document={createElement:tag=>({tag,style:{}})},ctx={document};
+ vm.createContext(ctx);vm.runInContext(privateArtworkRuntime,ctx);
+ const card=()=>({dataset:{},children:[],append(node){this.children.push(node)}});
+ const image='UklGRgAAAAAAV0VCUA=='; // synthetic fixture, never a user's image
+ const good=card();assert.equal(ctx.academyRenderPrivateArtwork(good,{title:'Fixture',artwork_base64:image}),true);
+ assert.equal(good.children[0].src,'data:image/webp;base64,'+image);
+ assert.equal(good.dataset.artwork,'private');
+ for(const value of [undefined,null,'https://example.invalid/image','javascript:alert(1)','UklGR+<svg>','UklGR'+'A'.repeat(600000)]){
+  const empty=card();assert.equal(ctx.academyRenderPrivateArtwork(empty,{artwork_base64:value}),false);assert.equal(empty.children.length,0);
+ }
+}
 const bridge="window.SynapseKaizenAcademy={desk:()=>{const d=ProjectCore.summary();return {...d,...analystReward(d)}},progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'field-guide.html'),fieldHTML);
@@ -101,6 +124,7 @@ async function musicRead(scope){`);
  const fn='async function academyRefreshRewards(section){';
  s=once(s,fn,'async function academyReadPrivateRewards(raw,current,signal){\n'+
   read.replaceAll("{headers,cache:'no-store'","{headers,signal,cache:'no-store'")+'  return rows;\n}\n'+fn);
+ s=addPrivateArtwork(s);
  s=once(s,'function academyCheckRewardSession(){','function academyCheckRewardSession(){\n synVr?.checkRewards();');
  s=once(s,' academyRenderRewards(section);',' if(!synVr)academyRenderRewards(section);');
  s=once(s,'function draw(){',bridge+'function draw(){');
