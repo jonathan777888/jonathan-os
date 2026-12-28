@@ -1107,7 +1107,7 @@ function cameraOnly(){
   if(stream)stream.getVideoTracks()[0]?.addEventListener("ended",()=>{if(!net?.run)releaseCamera()},{once:true});
  });
  launch.id="launch";
- const preview=button("Caméra seule",()=>stream?stopCamera():startCamera());
+ const preview=button("Caméra seule",()=>stream?releaseCamera():startCamera());
  rail.append(button("← Retour",leave),el("strong","","WELSON"),stereoBtn);
  const notice=el("small");notice.setAttribute("role","status");
  dock.append(first.panel,first.saved,notice,launch,preview);
