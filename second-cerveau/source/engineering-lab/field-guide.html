@@ -928,7 +928,7 @@ async function startDirect(demo){
  if(!n?.google)return;
  if(n.run){endDirect(n.run,"Direct arrêté.");return}
  if(waiting||busy||starting){displayState("Attends la fin de l’opération en cours.");return}
- if(!demo&&!confirm("Autoriser Gemini à recevoir ta voix et jusqu’à une image par seconde ? "+(d.classList.contains("eye")?"La transcription permet de dire « Coupe le direct ». ":"")+"Utilise ton quota Gemini. Reste immobile, à distance des machines et circuits alimentés. Évite les données privées. Touche l’image pour retrouver le bouton d’arrêt."))return;
+ if(!demo&&!confirm("Autoriser Gemini à recevoir ta voix et jusqu’à une image par seconde ? "+(d.classList.contains("eye")?"La voix est transcrite. Pour couper, marque une pause et dis « Welson, arrête le direct ». ":"")+"Utilise ton quota Gemini. Reste immobile, à distance des machines et circuits alimentés. Évite les données privées. Touche l’image pour retrouver le bouton d’arrêt."))return;
  n.dictation=false;muteEar();stopVoice();stopScan();if(demo&&stream)releaseCamera();window.speechSynthesis?.cancel();n.ws?.close();n.ws=null;
  const r=n.run={demo,queue:new Set(),text:"",end:0,abort:new AbortController()};
  nativeUI();first.camera.scrollIntoView({block:"start"});showTalk(demo?"Question audio de test · Quelle est la couleur de cette forme ?":"");
@@ -1166,7 +1166,7 @@ function cameraOnly(){
   if(ready!==wasLive){wasLive=ready;toggle(false)}
   const state=first.state.textContent,network=first.network.textContent;
   const failure=/inaccess|indisponible|interromp|dépassé|déconnect|trop lente|impossible|refus/i;
-  notice.textContent=running?(ready?(net.run.voiceStop?"Micro actif · « Guide-moi » ou « Coupe le direct »":"Micro actif · touche l’image pour les commandes"):state):
+  notice.textContent=running?(ready?(net.run.voiceStop?"Micro actif · « Guide-moi » ou « Welson, arrête le direct »":"Micro actif · touche l’image pour les commandes"):state):
    state==="Direct arrêté à la voix."?"Micro et caméra coupés":
    failure.test(state)?state:failure.test(first.status.textContent)?first.status.textContent:
    net?.google?"Cadre un objet et dis « Welson, guide-moi »":
