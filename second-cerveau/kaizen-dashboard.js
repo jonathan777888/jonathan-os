@@ -115,7 +115,9 @@ function render(force=false){
  {
  let records={};try{records=JSON.parse(localStorage.getItem('syn.pro.v1:'+new URL('.',location.href).pathname))||{}}catch{}
  const all=Object.entries(records),proofs=all.filter(([id,r])=>/^d\d+$/.test(id)&&r?.level===5).length,ready=all.filter(([id,r])=>/^j\d+$/.test(id)&&r?.ready).length;
- const pro=card(metrics,'Professional Academy · Smart Farm',proofs+'/17 projets',ready+'/84 candidatures préparées · suivi local');
+ const exams=all.filter(([id,r])=>/^d\d+$/.test(id)&&r?.passed).length;
+ const pro=card(metrics,'Professional Academy',exams+'/17 examens réussis',proofs+'/17 projets consignés · '+(records.reviewed===2?ready:0)+'/84 candidatures préparées · suivi local');
+ link(pro,'Détail des 17 parcours','./pro-ece.html#parcours');
  link(pro,'Suivre les 84 métiers','./pro-ece.html#metiers');
  link(pro,'Smart Farm','./pro-ece.html#farm');
  }

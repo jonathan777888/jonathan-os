@@ -747,8 +747,8 @@ function synMinimalBubble(n,mode){
  if(!mode&&/\b(travail|work)\b/i.test(n.label))queueMicrotask(()=>{
   if(!panel.contains(title)||panel.querySelector('[data-pro-ece]'))return;
   const row=document.createElement('div');row.dataset.proEce='1';
-  for(const [label,hash] of [['Synapse VR ECE Professional Academy','cours'],['Synapse Smart Farm','farm'],['Kaizen · 84 métiers','metiers']]){
-   const a=document.createElement('a');a.href='./pro-ece.html#'+hash;a.target='_top';a.textContent=label;
+  for(const [label,hash] of [['🌍 Open World · Exploration libre avec Welson','open'],['🎓 Professional Academy · 17 entraînements','parcours'],['Synapse Smart Farm','farm'],['Kaizen · 84 métiers','metiers']]){
+   const a=document.createElement('a');a.href=hash==='open'?'./field-guide.html#open':'./pro-ece.html#'+hash;a.target='_top';a.textContent=label;
    a.style.cssText='display:block;margin:6px 0;padding:10px;background:#123641;color:#9df1cc;border-radius:12px';row.append(a)
   }title.after(row)
  });
