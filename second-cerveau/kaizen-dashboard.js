@@ -112,6 +112,13 @@ function render(force=false){
  metrics.replaceChildren();
  const a=d.academy;
  const archiveCard=card(metrics,'Objectifs archivés',String(items.filter(x=>x.archived).length),'Conservés dans ton historique, hors des objectifs actifs.');button(archiveCard,'Consulter les archives',()=>window.SynapseArchive?.open());
+ {
+ let records={};try{records=JSON.parse(localStorage.getItem('syn.pro.v1:'+new URL('.',location.href).pathname))||{}}catch{}
+ const all=Object.entries(records),proofs=all.filter(([id,r])=>/^d\d+$/.test(id)&&r?.level===5).length,ready=all.filter(([id,r])=>/^j\d+$/.test(id)&&r?.ready).length;
+ const pro=card(metrics,'Professional Academy · Smart Farm',proofs+'/17 projets',ready+'/84 candidatures préparées · suivi local');
+ link(pro,'Suivre les 84 métiers','./pro-ece.html#metiers');
+ link(pro,'Smart Farm','./pro-ece.html#farm');
+ }
  const ac=card(metrics,'Engineer Academy',a?a.rank:'Non évalué',a?a.passed+'/30 missions · '+a.independent+' indépendantes · '+a.labs+'/'+a.labTotal+' travaux pratiques':'Ouvre l’académie pour retrouver tes acquis.');
  if(a){bar(ac,a.passed,30);el('p',a.guided+' étapes guidées · '+a.guided*10+' XP guidés (distincts des missions)',ac)}
  link(ac,'Ouvrir Engineer Academy','./synapse-engineer-academy.html');

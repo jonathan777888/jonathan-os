@@ -972,6 +972,10 @@ async function startDirect(demo){
   sendFrame(r);if(!isLive(r))return;
   error="Capture audio indisponible dans ce navigateur.";
   await pumpInput(r);if(!isLive(r))return;
+  if(proModule()!==null){
+   const lesson=["Génie électrique — Tracer le circuit simulé et comparer la puissance à deux régimes.","Gestion énergétique — Produire un bilan horaire et expliquer un pic.","Énergies renouvelables — Comparer une courbe de production et la demande des pompes.","Microélectronique — Simuler la quantification et repérer la saturation.","Systèmes embarqués — Écrire et tester un tampon circulaire, y compris son débordement.","IA embarquée — Établir une matrice de confusion et expliquer deux erreurs.","Conception numérique (FPGA) — Simuler en Verilog un compteur et vérifier son retour à zéro.","Informatique temps réel — Mesurer les retards dans une simulation et provoquer une échéance manquée.","Vérification formelle — Énumérer les états et fournir un contre-exemple à une règle de commande.","Automatisation — Programmer une séquence simulée avec arrêt sur défaut.","Instrumentation — Étalonner sur trois points et analyser les résidus.","Réseaux industriels — Simuler un abonné et détecter les messages manquants ou dupliqués.","Réseaux informatiques — Documenter une panne réseau simulée et la séquence de diagnostic.","Traitement des signaux — Tracer les mesures brutes et filtrées et expliquer le retard.","Génie optique — Comparer deux mires et documenter le confort sans données privées.","Physique quantique — Simuler un circuit simple et comparer fréquences et probabilités.","Bio-ingénierie — Tracer un signal fictif bruité et documenter les pics manqués."][+proModule()];
+   sendLive(r,{text:"Atelier Synapse Smart Farm simulé. "+lesson+" Accompagne-moi en français, pose une question à la fois, attends mon raisonnement et donne un indice sans la réponse. Pas de manipulation physique."})
+  }
   if(demo){displayState("Test · question audio et image envoyées à Gemini");r.input.start()}
   else{
    clearTimeout(r.limit);
@@ -1098,6 +1102,7 @@ window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
 window.addEventListener("pageshow",e=>{if(e.persisted)restoreBrowser()});
 window.addEventListener("online",()=>{if(paired)restoreBrowser()});
 render();
+function proModule(){const i=location.hash.match(/^#pro-(\d{1,2})$/)?.[1];return i!=null&&+i<17?i:null}
 function cameraOnly(){
  document.title="Welson · Caméra ECE";
  document.documentElement.style.overflow="hidden";
@@ -1133,7 +1138,7 @@ function cameraOnly(){
  lens.id="lens";rail.id="rail";dock.id="dock";
  lens.append(first.video,second.video);
  first.panel.addEventListener("toggle",()=>{first.panel.querySelector("summary").textContent=first.panel.open?"Connexion privée  ⌄":"Connecter Welson  ›"});
- const leave=()=>{stopCamera();location.assign("./index.html")};
+ const leave=()=>{stopCamera();location.assign(proModule()===null?"./index.html":"./pro-ece.html#cours-"+proModule())};
  const launch=button("Ouvrir la caméra",async()=>{
   if(net?.google){startDirect(false);return}
   if(stream){releaseCamera();return}

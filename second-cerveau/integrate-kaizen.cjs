@@ -93,6 +93,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.writeFileSync(path.join(base,'synapse-vr-2d.html'),map);
  // Preserve old bookmarks.
  fs.writeFileSync(path.join(base,'synapse-vr-lab.html'),labPage);
+ fs.copyFileSync(path.join(__dirname,'source','pro-ece.html'),path.join(base,'pro-ece.html'));
  fs.copyFileSync(src,path.join(base,'kaizen-dashboard.js'));
  fs.copyFileSync(archiveSrc,path.join(base,'synapse-archives.js'));
  const syn=path.join(base,'synapse-entry.js');let s=fs.readFileSync(syn,'utf8');
@@ -204,6 +205,7 @@ async function musicRead(scope){`);
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./mes-projets.html" style="padding:10px 13px;border:1px solid #407d74;border-radius:10px;color:#9ceacb;font-weight:700">Mes projets</a>');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./field-guide.html" style="padding:10px 13px;color:#9ceacb;font-weight:700">Lab ECE · Guide terrain</a>');
+ h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./pro-ece.html" style="color:#9ceacb;padding:10px">Professional Academy · Smart Farm</a>');
  fs.writeFileSync(academy,h);
  require('./source/welson-agri/integrate.cjs')(base);
  require('./source/trophies/install.cjs')(base);

@@ -744,6 +744,14 @@ Dans cette simulation, adopte le style d’un dialogue entre un père aimant et 
 function synMinimalBubble(n,mode){
  const title=$('h3',panel),close=$('.syn-panel-close',panel),tabs=$('.syn-skill-tabs',panel);
  if(!title)return;
+ if(!mode&&/\b(travail|work)\b/i.test(n.label))queueMicrotask(()=>{
+  if(!panel.contains(title)||panel.querySelector('[data-pro-ece]'))return;
+  const row=document.createElement('div');row.dataset.proEce='1';
+  for(const [label,hash] of [['Synapse VR ECE Professional Academy','cours'],['Synapse Smart Farm','farm'],['Kaizen · 84 métiers','metiers']]){
+   const a=document.createElement('a');a.href='./pro-ece.html#'+hash;a.target='_top';a.textContent=label;
+   a.style.cssText='display:block;margin:6px 0;padding:10px;background:#123641;color:#9df1cc;border-radius:12px';row.append(a)
+  }title.after(row)
+ });
  const original=Array.from(panel.children);
  const primary=new Set([title,close,tabs]);
  const activeSection=mode==='skills'?$('[data-skills]',panel):mode?$('[data-missions]',panel):null;
