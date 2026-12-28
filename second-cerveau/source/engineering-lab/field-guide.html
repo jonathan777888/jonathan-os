@@ -684,7 +684,7 @@ async function openGemini(n,r=null){
    clearTimeout(timeout);ws.onerror=ws.onclose=ws.onmessage=null;
    if(owner.ws===ws){
     owner.ws=null;
-    if(r)endDirect(r,"Connexion Gemini interrompue. Relance le direct ou écris ta question.");
+    if(r)endDirect(r,"Connexion Gemini interrompue. Relance le direct.");
     else n.pending?.fail();
    }
    ws.close();reject(Error());
@@ -894,7 +894,7 @@ async function startDirect(demo){
  if(!n?.google)return;
  if(n.run){endDirect(n.run,"Direct arrêté.");return}
  if(waiting||busy||starting){displayState("Attends la fin de l’opération en cours.");return}
- if(!demo&&!confirm("Envoyer le son du micro et jusqu’à une image par seconde à Google Gemini pendant le direct ? Reste à l’arrêt et évite les données privées. Arrêter le direct coupe les deux capteurs."))return;
+ if(!demo&&!confirm("Envoyer le son du micro et jusqu’à une image par seconde à Google Gemini pendant le direct ? Quota Gemini existant. Reste à l’arrêt, loin des circuits alimentés et des machines. Évite les données privées. Arrêter le direct coupe les deux capteurs."))return;
  n.dictation=false;muteEar();stopVoice();stopScan();if(demo&&stream)releaseCamera();window.speechSynthesis?.cancel();n.ws?.close();n.ws=null;
  const r=n.run={demo,queue:new Set(),text:"",end:0,abort:new AbortController()};
  nativeUI();first.camera.scrollIntoView({block:"start"});showTalk(demo?"Question audio de test · Quelle est la couleur de cette forme ?":"");
@@ -1064,7 +1064,94 @@ window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
 window.addEventListener("pageshow",e=>{if(e.persisted)restoreBrowser()});
 window.addEventListener("online",()=>{if(paired)restoreBrowser()});
 render();
-if(location.hash==="#gemini"){
+function cameraOnly(){
+ document.title="Welson · Caméra ECE";
+ document.documentElement.style.overflow="hidden";
+ const css=el("style","","");
+ css.textContent=`
+ body{background:#050b10}body>header,body>main,#visionDialog.eye>.vision-head,#visionDialog.eye>.vision-grid{display:none!important}
+ #visionDialog.eye{padding:0;background:#050b10;color:white;overflow:hidden}
+ .eye [hidden]{display:none!important}
+ #lens{position:absolute;inset:0;display:flex;background:radial-gradient(ellipse at center,#123336,#050b10 68%);align-items:center;justify-content:center}
+ #lens video{width:100%;height:100%;min-width:0;object-fit:cover}
+ .vision-stereo #lens video{width:50%;height:min(49vw,97dvh);border-radius:50%;object-fit:cover}
+ .eye:not(.vision-stereo) #lens video+video{display:none}
+ #lens:not(.feed):after{content:"";position:absolute;width:min(44vw,32vh);aspect-ratio:1;border:1px solid #61e8cc66;border-radius:50%;box-shadow:0 0 0 12px #59fbd207,inset 0 0 50px #49f7cf12;background:radial-gradient(circle,#6fefda 2%,transparent 3%,transparent 35%,#80e9d424 36%,transparent 37%);pointer-events:none}
+ .eye #rail,.eye #dock{position:absolute;display:flex;gap:10px;align-items:center;left:0;right:0;padding:16px;justify-content:space-between}
+ .eye #rail{top:0;padding-top:max(14px,env(safe-area-inset-top));background:linear-gradient(#03090ee0,transparent)}
+ .eye #dock{bottom:0;flex-direction:column;background:linear-gradient(transparent,#03090ef5 58%);padding-bottom:max(18px,env(safe-area-inset-bottom));max-height:75dvh;overflow:auto;text-align:center}
+ .eye #dock button,.eye #rail button{border:1px solid #ffffff36;background:#0e1b22df;color:white;border-radius:30px;font-size:14px;min-height:44px;font-weight:600;padding:10px 16px}
+ .eye #dock #launch,.eye #dock .ece-entry button{background:#91f5d9;color:#072922;font-weight:750}
+ .eye #dock #launch.live{background:#a52732;color:#fff}
+ .eye #dock small{font:14px/1.4 system-ui;color:white;text-shadow:0 1px 4px black}
+ .eye #dock details{padding:14px;background:#10202af7;text-align:left;border-radius:18px;max-width:min(430px,93vw);color:white}
+ .eye #dock details>*{margin-block:6px;display:block}
+ .eye #dock details a{color:#91f5d9}
+ .eye #dock input[type=password]{width:100%;padding:10px;border-radius:10px;font-size:16px;margin-bottom:8px}
+ .eye #dock .ece-saved{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
+ .eye #dock .ece-entry{display:block}
+ .eye #rail strong{letter-spacing:.15em;font-size:12px}
+ .eye.quiet #rail,.eye.quiet #dock{display:none}
+ `;
+ document.head.append(css);
+ d.classList.add("eye");
+ const lens=el("div"),rail=el("div"),dock=el("div");
+ lens.id="lens";rail.id="rail";dock.id="dock";
+ lens.append(first.video,second.video);
+ first.panel.addEventListener("toggle",()=>{first.panel.querySelector("summary").textContent=first.panel.open?"Connexion privée  ⌄":"Connecter Welson  ›"});
+ const leave=()=>{stopCamera();location.assign("./index.html")};
+ const launch=button("Ouvrir la caméra",async()=>{
+  if(net?.google){startDirect(false);return}
+  if(stream){releaseCamera();return}
+  await startCamera();
+  if(stream)stream.getVideoTracks()[0]?.addEventListener("ended",()=>{if(!net?.run)releaseCamera()},{once:true});
+ });
+ launch.id="launch";
+ const preview=button("Caméra seule",()=>stream?stopCamera():startCamera());
+ rail.append(button("← Retour",leave),el("strong","","WELSON"),stereoBtn);
+ const notice=el("small");notice.setAttribute("role","status");
+ dock.append(first.panel,first.saved,notice,launch,preview);
+ d.append(lens,rail,dock);
+ let timer,wasLive=false;
+ function toggle(hide){
+  clearTimeout(timer);d.classList.toggle("quiet",hide);
+  if(!hide&&net?.run?.videoTimer)timer=setTimeout(()=>toggle(true),3500);
+ }
+ function sync(){
+  const running=!!net?.run,ready=!!net?.run?.videoTimer;
+  lens.classList.toggle("feed",!!stream);
+  if(!first.panel.open&&first.panel.querySelector("summary").textContent!=="Connecter Welson  ›")first.panel.querySelector("summary").textContent="Connecter Welson  ›";
+  first.panel.hidden=!!paired||!!net?.active||running;
+  first.saved.hidden=!paired||running;
+  launch.disabled=starting&&!running;
+  launch.hidden=!!stream&&!net?.google;
+  preview.hidden=running||(!stream&&!net?.google);
+  preview.textContent=stream?"Couper la caméra":"Caméra seule";
+  launch.textContent=running?"Arrêter le direct":net?.google?"Parler à Welson":"Ouvrir la caméra";
+  launch.classList.toggle("live",running);
+  if(ready!==wasLive){wasLive=ready;toggle(false)}
+  const state=first.state.textContent,network=first.network.textContent;
+  const failure=/inaccess|indisponible|interromp|dépassé|déconnect|trop lente|impossible|refus/i;
+  notice.textContent=running?(ready?"Micro actif · touche l’image pour les commandes":state):
+   failure.test(state)?state:failure.test(first.status.textContent)?first.status.textContent:
+   net?.google?"Direct Gemini · micro et caméra · touche l’image pour les commandes":
+   network!=="Local"?network:"Caméra seule · sans envoi à Gemini";
+ }
+ const observer=new MutationObserver(sync);
+ for(const n of [first.state,first.network,first.status,first.direct,first.video,first.box])
+  observer.observe(n,{childList:true,attributes:true,attributeFilter:["class","style","hidden"]});
+ lens.onclick=()=>{if(net?.run?.videoTimer)toggle(!d.classList.contains("quiet"))};
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){e.stopImmediatePropagation();e.preventDefault();if(stream||net?.run)stopCamera();else leave()}
+  if(e.key==="Tab")toggle(false);
+ },true);
+ document.addEventListener("visibilitychange",()=>{toggle(false);sync()});
+ window.addEventListener("offline",()=>{if(net?.run)endDirect(net.run,"Connexion interrompue. Réessaie en ligne.")});
+ open();sync();
+}
+
+if(!["#guide","#gemini"].includes(location.hash))cameraOnly();
+else if(location.hash==="#gemini"){
  open();first.panel.open=true;first.panel.scrollIntoView({block:"center"});
 }
 })();
