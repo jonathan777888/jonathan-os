@@ -747,9 +747,19 @@ function synMinimalBubble(n,mode){
  if(!mode&&/\b(travail|work)\b/i.test(n.label))queueMicrotask(()=>{
   if(!panel.contains(title)||panel.querySelector('[data-pro-ece]'))return;
   const row=document.createElement('div');row.dataset.proEce='1';
-  for(const [label,hash] of [['🌍 Open World · Exploration libre avec Welson','open'],['🎓 Professional Academy · 17 entraînements','parcours'],['Synapse Smart Farm','farm'],['Kaizen · 84 métiers','metiers']]){
-   const a=document.createElement('a');a.href=hash==='open'?'./field-guide.html#open':'./pro-ece.html#'+hash;a.target='_top';a.textContent=label;
-   a.style.cssText='display:block;margin:6px 0;padding:10px;background:#123641;color:#9df1cc;border-radius:12px';row.append(a)
+  for(const [label,hash,help] of [
+    ['Open World','open','Explorer avec Welson · carnet libre'],
+    ['Professional Academy','parcours','17 domaines · 7 étapes par parcours'],
+    ['Smart Farm','farm','Simuler l’irrigation'],
+    ['Kaizen','suivi','Mes acquis et mes essais'],
+    ['84 métiers','metiers','Préparer mes candidatures']
+  ]){
+   const a=document.createElement('a');
+   a.href=hash==='open'?'./field-guide.html#open':'./pro-ece.html#'+hash;
+   a.target='_top';a.textContent=label;
+   a.style.cssText='display:block;margin:6px 0;padding:10px 14px;background:'+(hash==='open'?'#174d43':'#123641')+';color:#f2fffa;font-weight:700;border-radius:12px;text-decoration:none';
+   const line=document.createElement('span');line.textContent=help;
+   line.style.cssText='display:block;font-size:13px;color:#b8e4de;font-weight:450';a.append(line);row.append(a);
   }title.after(row)
  });
  const original=Array.from(panel.children);

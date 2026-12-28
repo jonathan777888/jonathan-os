@@ -29,6 +29,19 @@ const liveMap=labSource('voice-navigation.js')+'\n'+labSource('mission-core.js')
 new vm.Script(liveMap);
 const minimal=fs.readFileSync(minimalSrc,'utf8');new vm.Script(minimal);
 require('node:child_process').execFileSync(process.execPath,[path.join(labDir,'windows-vr.test.cjs'),minimalSrc],{stdio:'inherit'});
+const programPath=path.join(__dirname,'source','ece-program.js');
+const courses={};vm.runInNewContext(fs.readFileSync(programPath,'utf8'),courses);
+assert.equal(courses.SynapseECE.domains.length,17);
+assert.equal(courses.SynapseECE.steps.length,7);
+for(const lesson of courses.SynapseECE.domains){
+ const [a,b]=lesson.controls.map(row=>row.slice(1));
+ const runs=a.flatMap(x=>b.map(y=>lesson.run(x,y)));
+ assert.ok(runs.every(items=>items.every(item=>Number.isFinite(item[1]))),lesson.name);
+ assert.ok(runs.some(items=>items.every(item=>item[2]!==false)),lesson.name);
+ assert.ok(runs.some(items=>items.some(item=>item[2]===false)),lesson.name);
+}
+const academySource=fs.readFileSync(path.join(__dirname,'source','pro-ece.html'),'utf8');
+for(const [,body] of academySource.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
 const fieldBridge=labSource('field-guide-bridge.js');new vm.Script(fieldBridge);
 const fieldHTML=labSource('field-guide.html');for(const [,body] of fieldHTML.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
 assert.ok(minimal.includes('group.append(element)')&&minimal.includes('menu.hidden=true'));
@@ -86,6 +99,7 @@ function addPrivateArtwork(s){
 }
 const bridge="window.SynapseKaizenAcademy={desk:()=>{const d=ProjectCore.summary();return {...d,...analystReward(d)}},progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
+ fs.copyFileSync(programPath,path.join(base,'ece-program.js'));
  fs.writeFileSync(path.join(base,'field-guide.html'),fieldHTML);
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);
  // The distributed map links back to the workspace. The editable project stays byte-for-byte original.

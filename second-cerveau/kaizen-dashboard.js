@@ -116,7 +116,15 @@ function render(force=false){
  let records={};try{records=JSON.parse(localStorage.getItem('syn.pro.v1:'+new URL('.',location.href).pathname))||{}}catch{}
  const all=Object.entries(records),proofs=all.filter(([id,r])=>/^d\d+$/.test(id)&&r?.level===5).length,ready=all.filter(([id,r])=>/^j\d+$/.test(id)&&r?.ready).length;
  const exams=all.filter(([id,r])=>/^d\d+$/.test(id)&&r?.passed).length;
- const pro=card(metrics,'Professional Academy',exams+'/17 examens réussis',proofs+'/17 projets consignés · '+(records.reviewed===2?ready:0)+'/84 candidatures préparées · suivi local');
+ const modules=all.filter(([id,r])=>/^d(?:[0-9]|1[0-6])$/.test(id)&&r?.guided?.ok===true).length;
+ const results=Array.isArray(records.progress)?records.progress.slice(0,17):[];
+ const complete=results.filter(n=>n===7).length;
+ const pro=card(metrics,'Professional Academy',complete+'/17 parcours terminés',modules+' réglages réussis · '+exams+' examens réussis · '+proofs+' projets consignés');
+ bar(pro,complete,17);
+ if(records.reviewed===3)el('p',ready+'/84 candidatures préparées selon tes critères · suivi local',pro);
+ else if(records.reviewed===2)el('p','Historique conservé. Vérifie la nouvelle pratique guidée dans tes parcours.',pro);
+ if(Number.isInteger(records.last)&&records.last>=0&&records.last<17&&results[records.last]!==7)link(pro,'Reprendre mon atelier','./pro-ece.html#cours-'+records.last);
+ link(pro,'Mes acquis et mes essais','./pro-ece.html#suivi');
  link(pro,'Détail des 17 parcours','./pro-ece.html#parcours');
  link(pro,'Suivre les 84 métiers','./pro-ece.html#metiers');
  link(pro,'Smart Farm','./pro-ece.html#farm');

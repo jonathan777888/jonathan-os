@@ -1,109 +1,439 @@
-<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Synapse VR ECE Professional Academy</title>
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synapse VR ECE · Professional Academy</title>
+<meta name="theme-color" content="#0d2731">
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1040px;background:#081822;color:#eaf7fc;font:17px/1.52 system-ui;padding:16px}nav,.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}nav{padding:12px 0}a,button,select,input,textarea{font:inherit;color:inherit;background:#163446;border:1px solid #416277;border-radius:12px;padding:10px 14px;max-width:100%;text-decoration:none}button,a{cursor:pointer}button:hover,a:hover,:focus-visible{outline:2px solid #9deaca}b,small,summary{color:#8bebc8}summary{cursor:pointer}h1,h2,h3{line-height:1.16;margin:12px 0}h1{font-size:clamp(25px,5vw,44px)}input[type=radio]{width:20px;height:20px}input[type=range]{width:100%}main{overflow-wrap:anywhere}article,details{background:#102633;padding:18px;margin:14px 0;border:1px solid #284857;border-radius:18px}textarea,progress{width:100%;accent-color:#70e9bc}.go{background:#8deac4;color:#092919;font-weight:700}p{color:#c4d9e5}#msg{color:#ffdb8c}input[type=checkbox]{width:20px;height:20px}label{display:block;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}.grid article{margin:0}strong{font-size:24px}#warn{color:#ffd68a}small{letter-spacing:.04em}
+:root{--ink:#132e38;--muted:#50666e;--brand:#006959;--line:#d6e1df;--mint:#aff1cd;--b:#0d2731;--paper:#f3f6f3;color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:var(--ink);background:var(--paper);accent-color:var(--brand)}
+*{box-sizing:border-box;min-width:0}
+body,h1,h2,h3,p,figure{margin:0}
+main,footer,.wrap{width:min(1100px,92%);margin:auto}
+header{background:var(--b);color:white}
+header .wrap,nav,.row,.split,.filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header .wrap{justify-content:space-between;padding:12px 0}
+.logo{font-size:18px;font-weight:800;color:white;display:flex;align-items:center;gap:10px;letter-spacing:-.4px}
+.logo b{color:var(--mint);font-size:12px;letter-spacing:.12em}
+nav{gap:3px}
+nav a{font-size:14px;font-weight:600;padding:11px 12px;color:#c9dfdf;border-radius:10px}
+nav [aria-current],nav a:hover{background:#24454e;color:white}
+a{text-decoration:none;color:var(--brand);font-weight:650}
+main:focus{outline:none}
+main{padding:30px 0 8px;overflow-wrap:anywhere}
+small,.muted,footer{color:var(--muted);font-size:14px}
+.kicker{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:750;color:var(--brand)}
+h1,h2,h3{line-height:1.17;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}
+h2{font-size:clamp(21px,2.5vw,28px)}
+h3{font-size:19px}
+p{max-width:67ch}
+.wraptext{white-space:pre-wrap;overflow-wrap:anywhere}
+section,article,details,.shell{background:white;border:1px solid var(--line);border-radius:18px;padding:clamp(17px,2.3vw,28px)}
+.stack{display:flex;flex-direction:column;align-items:stretch;gap:16px}
+.stack>*{margin:0}
+.split{justify-content:space-between}
+.hero{position:relative;background:var(--b);color:white;display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:center;border:none;padding:clamp(23px,4vw,42px);border-radius:22px}
+.hero .kicker,.hero small{color:var(--mint)}
+.hero p{color:#c6dadd}
+.hero .go{background:var(--mint);color:var(--b)}
+.meter{height:100%;display:grid;align-content:center;gap:10px;padding-left:24px;border-left:1px solid #ffffff33}
+.meter strong{font-size:30px;line-height:1.1;letter-spacing:-1px}
+.meter a{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+.markers{display:flex;gap:4px}
+.markers span{flex:1;border-radius:3px;background:#34515b;height:24px}
+.markers .full{background:#9be9c5}
+.markers .part{background:#ffcf85}
+.filter{flex:1 1 210px}
+.filters>*{flex:1 1 168px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.course{display:flex;flex-direction:column;gap:10px;transition:border-color .2s}
+.course:hover{border-color:#62988d}
+.course a{margin-top:auto}
+.course h3{font-size:21px}
+.course .kicker{letter-spacing:.045em}
+.course small{display:block}
+.dots{display:flex;gap:5px;margin-top:6px}
+.dots i{height:5px;background:#dfe9e6;border-radius:4px;flex:1}
+.dots .done{background:var(--brand)}
+.dots .now{background:#e7a74b}
+button,textarea,input,select,.btn{color:inherit;font:inherit;background:#fff;border:1px solid #a9bdbc;border-radius:11px;max-width:100%;padding:11px 14px;min-height:46px}
+button,.btn,summary{cursor:pointer;font-weight:650}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.3;text-align:center}
+button:hover,.btn:hover{border-color:var(--brand);background:#f1faf6}
+button:disabled{opacity:.55;cursor:default}
+.go{color:white;background:var(--brand);border-color:transparent}
+.go:hover{background:#064d45;color:white}
+label{display:grid;gap:7px;font-weight:580}
+input:not([type=checkbox],[type=radio]),textarea,select{width:100%;font-weight:450}
+.field{display:grid;gap:7px}.entry{display:flex;gap:6px}.sign{font-size:20px}
+textarea{resize:vertical;min-height:94px}
+input[type=range]{padding:0;margin:0;min-height:33px}
+input:is([type=radio],[type=checkbox]){height:20px;width:20px;min-height:20px;margin:2px 0;flex-shrink:0}
+.option{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:11px;border:1px solid var(--line);font-weight:500;cursor:pointer}
+.option:has(:checked){background:#e6f6ef;border-color:var(--brand)}
+:focus-visible{outline:3px solid #cc7c13;outline-offset:3px}
+fieldset{padding:0;min-width:0;border:0;margin:0;display:grid;gap:10px}
+legend{margin-bottom:12px;font-weight:650}
+.layout{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2.45fr);gap:20px;align-items:start}
+.path{list-style:none;display:grid;gap:6px;padding:0;margin:0}
+.path li{display:flex;gap:12px;align-items:center;padding:7px 10px;color:#526a71;border-radius:12px;font-size:15px}
+.path .here{background:var(--b);color:white;font-weight:650}
+.path i{display:grid;place-items:center;width:24px;height:24px;border:1px solid #a4bcba;border-radius:50%;font:600 13px system-ui}
+.path .past i{background:#d3f0e6;color:#065c4f;border-color:transparent}
+.note,.feedback:not(:empty),.read,.result{padding:16px;background:#eaf4f2;border-radius:12px}
+.feedback{font-weight:600}
+.feedback:not(:empty){background:#fff0d4;color:#764305}
+.feedback.good:not(:empty){background:#e0f4ec;color:#135643}
+.feedback:empty{display:none}
+.read{display:flex;flex-direction:column;gap:5px;justify-content:center}
+.read strong,.result strong{font-size:clamp(20px,2.8vw,29px);font-variant-numeric:tabular-nums;line-height:1.2;letter-spacing:-.03em}
+.warn{background:#fff3dc;color:#7d4504}
+label b{color:var(--brand)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+details{padding:15px 18px}
+details>div,details>p{margin-top:12px}
+summary{color:var(--brand);text-wrap:pretty}
+#list{display:grid;gap:9px}
+#list summary{color:var(--ink)}
+.lab{background:#102e38;border-radius:16px;color:#e4f9f6;padding:16px}
+.lab small,.lab b{color:var(--mint)}
+canvas{width:100%;height:186px;display:block}
+.lab input{accent-color:var(--mint)}
+.log{display:flex;gap:6px;flex-wrap:wrap}
+.log span{font-variant-numeric:tabular-nums;background:#eaf1ef;border-radius:8px;padding:6px 10px;font-size:14px}
+#msg{scroll-margin:24px}
+footer{padding:14px 0 32px}
+footer p{margin:0 auto;text-align:center}
+#safe{position:sticky;top:0;z-index:5;background:#ffeac9;color:#562e08;font-weight:650;padding:15px;text-align:center}
+[hidden]{display:none!important}
+@media(max-width:870px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .layout,.hero{grid-template-columns:1fr}
+ .meter{border-left:0;border-top:1px solid #ffffff33;padding:16px 0 0;gap:8px}
+ .meter strong{font-size:23px}
+ .markers span{height:10px}
+ .path{display:flex;justify-content:space-between;gap:5px}
+ .path li{padding:0}
+ .path li:not(.here) span{display:none}
+ .path .here{padding:5px 8px;font-size:14px;gap:5px}
+ .path i{height:20px;width:20px;font-size:12px}
+ .layout aside{gap:9px}
+}
+@media(max-width:570px){
+ body{font-size:16px}
+ main{padding-top:18px}.hero{gap:18px}
+ .grid,.cols{grid-template-columns:1fr}
+ .filters{display:grid;grid-template-columns:1fr 1fr}
+ .filters input{grid-column:span 2}
+ .filters select{font-size:15px;padding:9px}
+ header .wrap{gap:7px;padding:10px 0}
+ nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+ nav a{padding:10px 1px;font-size:13px;text-align:center}
+ .layout{gap:10px}.path li:not(.here) i{width:15px;height:15px;font-size:10px}
+ .path .here{font-size:13px}.path .here i{display:none}
+ .layout aside{padding:10px 14px}
+ .layout aside>small{display:none}
+ .layout #scene{gap:12px}
+ main>.split #domain{flex:1 1 125px;padding:8px 6px}
+ #measures{grid-template-columns:1fr 1fr;gap:8px}
+ #measures .read{padding:10px}
+ .row>*{flex:auto}
+ .course{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<nav><a href="./index.html">← Synapse</a><a href="./field-guide.html#open">Open World</a><a href="#parcours">Academy</a><a href="#farm">Smart Farm</a><a href="#metiers">84 métiers</a><a href="./index.html#kaizen">Kaizen</a></nav>
-<small>TRAVAIL / SYNAPSE VR ECE</small><h1>Professional Academy</h1>
-<div id="warn">Progression locale à ce navigateur et à cette version. Utilise un profil personnel.</div><main></main>
+<script src="./ece-program.js"></script></head>
+<body>
+<header><div class="wrap">
+<a class="logo" href="./index.html">‹ Synapse <b>VR ECE</b></a>
+<nav aria-label="Travail">
+<a href="#parcours">Academy</a><a href="./field-guide.html#open" id="world">Open World</a><a href="#suivi">Mes acquis</a>
+<a href="#metiers">84 métiers</a><a href="#farm">Smart Farm</a><a href="./index.html#kaizen">Kaizen</a>
+</nav></div></header>
+<div id="safe" role="alert" hidden></div>
+<main class="stack" tabindex="-1"><h1>Professional Academy</h1><p>Chargement des parcours…</p></main>
+<footer><p id="warn">Tes résultats et tes preuves restent dans ce navigateur, séparés pour chaque version de Synapse. Utilise un profil personnel.</p></footer>
 <script>
+'use strict';
 const lessons=[["Génie électrique","Pompe basse tension simulée","Une pompe de 12 V consomme @ A. Quelle puissance en W ?","P = tension × intensité","Tracer le circuit simulé et comparer la puissance à deux régimes."],["Gestion énergétique","Bilan de la serre","Un ventilateur de 250 W tourne @ heures. Combien de Wh ?","Énergie = puissance × durée","Produire un bilan horaire et expliquer un pic."],["Énergies renouvelables","Toit solaire","@ panneaux de 400 W délivrent 75 % de leur puissance nominale. Total en W ?","Multiplier la puissance installée par 0,75","Comparer une courbe de production et la demande des pompes."],["Microélectronique","Carte de mesure","Un convertisseur idéal sur @ bits possède combien de codes distincts ?","Chaque bit double le nombre de codes","Simuler la quantification et repérer la saturation."],["Systèmes embarqués","Journal du contrôleur","@ mesures de 16 bits sans en-tête occupent combien d’octets ?","8 bits par octet","Écrire et tester un tampon circulaire, y compris son débordement."],["IA embarquée","Détection du stress","Sur @ alertes, deux sont fausses. Combien de vrais positifs ?","Retirer les fausses alertes","Établir une matrice de confusion et expliquer deux erreurs."],["Conception numérique (FPGA)","Compteur de cycles","Un compteur non signé de @ bits démarre à zéro. Valeur maximale ?","Le zéro occupe un code","Simuler en Verilog un compteur et vérifier son retour à zéro."],["Informatique temps réel","Échéance de la vanne","La tâche dure @ ms sur un délai de 20 ms. Marge en ms ?","Échéance moins durée","Mesurer les retards dans une simulation et provoquer une échéance manquée."],["Vérification formelle","Interverrouillage","Parmi @ vannes binaires indépendantes, combien de configurations ouvrent les deux premières ensemble ?","Deux états sont imposés, les autres sont libres","Énumérer les états et fournir un contre-exemple à une règle de commande."],["Automatisation","Cycle d’arrosage","@ impulsions de 3 secondes à 2 L/s. Volume total en L ?","Durée totale × débit","Programmer une séquence simulée avec arrêt sur défaut."],["Instrumentation","Sonde d’humidité","Une sonde indique @ % sur un étalon à 4 %. Quel décalage positif en points faut-il soustraire ?","Lecture moins référence","Étalonner sur trois points et analyser les résidus."],["Réseaux industriels","Messages MQTT","@ capteurs publient chacun toutes les 10 s. Messages produits en une minute complète ?","Six publications par capteur","Simuler un abonné et détecter les messages manquants ou dupliqués."],["Réseaux informatiques","Liaison de serre","@ paquets de 125 octets par seconde. Débit utile en bits/s ?","Multiplier les octets par 8","Documenter une panne réseau simulée et la séquence de diagnostic."],["Traitement des signaux","Bruit de mesure","Moyenne mobile des trois dernières mesures 3, @ et 6, arrondie à deux décimales ?","Additionner puis diviser par trois","Tracer les mesures brutes et filtrées et expliquer le retard."],["Génie optique","Affichage du casque","Sur un écran virtuel à @ pixels par degré, combien de pixels couvrent 4 degrés ?","Densité angulaire × angle","Comparer deux mires et documenter le confort sans données privées."],["Physique quantique","Simulateur éducatif","Pour @ qubits, combien de résultats binaires distincts sont possibles en base de calcul ?","Deux valeurs possibles par qubit","Simuler un circuit simple et comparer fréquences et probabilités."],["Bio-ingénierie","Signal synthétique","Un signal artificiel présente @ pics en 10 secondes. Combien par minute à rythme constant ?","Une minute contient six intervalles","Tracer un signal fictif bruité et documenter les pics manqués."]];
 const calc=[x=>12*x,x=>250*x,x=>300*x,x=>2**x,x=>2*x,x=>x-2,x=>2**x-1,x=>20-x,x=>2**(x-2),x=>6*x,x=>x-4,x=>6*x,x=>1000*x,x=>Math.round((9+x)*100/3)/100,x=>4*x,x=>2**x,x=>6*x];
 const roles=[["Electrical Software Support Specialist","Electrical CAD Technician","Electrical Technical Documentation Specialist"],["Energy Data Analyst","Energy Management Software Support","Energy Monitoring Analyst"],["Solar Monitoring Specialist","EV Charging Network Support Specialist","Renewable Energy Data Analyst","Solar Software Customer Support"],["Semiconductor Technical Support Specialist","Electronic Design Automation Support","PCB Design Technician"],["Embedded Software Developer","Embedded Linux Developer","Firmware QA Tester","Embedded Systems Support Specialist"],["Edge AI Application Developer","Computer Vision Data Annotator","AI Model Evaluation Specialist","IoT AI Integration Developer"],["FPGA Verification Developer","RTL Simulation Specialist","FPGA Technical Support Specialist"],["Real-Time Application Tester","RTOS Software Developer","Real-Time Data Monitoring Specialist"],["Software Verification Analyst","Formal Verification Specialist","Software Validation Tester"],["Industrial Automation Software Support","SCADA Application Support Analyst","Process Automation Developer","Digital Twin Application Developer"],["Sensor Data Analyst","Remote Monitoring Technician","Instrumentation Software Support"],["Industrial IoT Support Specialist","IoT Platform Support Analyst","Industrial Connectivity Specialist","IoT Device Management Specialist"],["Network Support Technician","NOC Analyst Tier 1","Cloud Support Associate","IT Help Desk Technician"],["Signal Data Analyst","Audio AI Evaluator","Sensor Data Quality Analyst"],["VR Application Tester","XR Technical Support Specialist","Optical Simulation Specialist","Computer Vision QA Tester"],["Quantum Software Developer","Quantum Computing Research Analyst","Quantum Cloud Platform Support"],["Medical Software Support Specialist","Healthcare Data Quality Analyst","Medical Device Software QA Tester"],["Junior Software Developer","Junior Web Developer","Front-End Developer","Junior Full-Stack Developer","API Integration Developer","Application Support Analyst","Junior DevOps Specialist","CI/CD Support Specialist","Software QA Tester","Software Implementation Specialist"],["AI Data Specialist","AI Agent Tester","AI Integration Developer","AI Automation Specialist","Conversational AI Evaluator","AI Coding Assistant Evaluator","WebXR Developer","Immersive Learning Developer","Educational Technology Support Specialist"],["Agricultural Software Support Specialist","AgriTech Customer Success Associate","Digital Agriculture Specialist","Agricultural Business Analyst","Farm Management Software Specialist","Agricultural Data Analyst","Precision Agriculture Software Support"]].flatMap((line,d)=>line.map((name,j)=>({name,d:d<17?[d]:[[[4,12],[12],[14],[12,4],[11,12],[12],[12,7],[12,8],[8],[9,12]],[[5],[5,8],[5,11],[5,9],[5],[5,8],[14,7],[14],[14,12]],[[10,9],[10],[9,11],[1,9],[9],[10,13],[10,11]]][d-17][j]})));
-const el=id=>document.getElementById(id),main=document.querySelector('main'),key='syn.pro.v1:'+new URL('.',location.href).pathname;
-let state={};try{state=JSON.parse(localStorage.getItem(key))||{}}catch{}
-function save(){state.reviewed=2;roles.forEach(({d},i)=>{if(state['j'+i]&&!d.every(complete))state['j'+i].ready=false});try{localStorage.setItem(key,JSON.stringify(state))}catch{el('warn').textContent='Stockage indisponible. Cette session ne sera pas conservée.'}}
-const record=i=>state['d'+i]??={level:0},job=i=>state['j'+i]??={},pick=()=>Math.floor(Math.random()*8)+5;
-function lesson(i){
- const [name,title,q,hint,proof]=lessons[i],r=record(i),n=r.level;let x=r.x||5;
- const ask=v=>q.replace('@',v),live='./field-guide.html#pro-'+i;
- main.innerHTML='<article><small>WELSON · FONDAMENTAUX '+(i+1)+' / 17</small><h2>'+title+'</h2><select aria-label="Domaine" id="domain">'+lessons.map(([s],k)=>'<option '+(i===k?'selected':'')+' value="'+k+'">'+s+' · '+record(k).level+'/5</option>').join('')+'</select><progress max="5" value="'+n+'"></progress><h3>'+['1 · Comprendre','2 · Observer','3 · Pratiquer','4 · Résoudre seul','5 · Prouver','Exercice terminé'][n]+'</h3><div id="task"></div><p role="status" id="msg"></p><div class="row" id="actions"></div></article><p>Projet pratique · '+proof+'</p><a href="#metiers-'+i+'">Voir les métiers liés</a>';
- el('domain').onchange=e=>location.hash='cours-'+e.target.value;
- const next=()=>{r.level++;r.x=x===12?5:x+1;if(n===1)r.x=pick();save();academy(i)};
- function act(label,fn){let b=document.createElement('button');b.className='go';b.textContent=label;b.onclick=fn;el('actions').append(b)}
- let t=el('task');
- if(n<2){t.textContent=n?ask(4)+' → '+hint+' → '+calc[i](4)+'. Explique à voix haute pourquoi.':hint+'. Avant de calculer, repère les grandeurs et leurs unités.';act(n?'À moi de jouer':'Voir un exemple',next)}
- if(n===2||n===3){
- t.innerHTML='<p>'+ask(x)+'</p><input aria-label="Réponse numérique" id="ans" inputmode="decimal" placeholder="Ta réponse">'+(n===2?'<details><summary>Indice de Welson</summary>'+hint+'</details>':'<p>Nouvelle donnée, sans indice. Explique ton calcul à voix haute.</p>');
- const check=()=>{const v=el('ans').value.trim().replace(',','.');if(!v||Number(v)!==calc[i](x)){el('msg').textContent='À reprendre. '+(n===2?hint:'Relis les unités et vérifie chaque étape.');return}next();el('msg').textContent='Calcul juste · '+calc[i](x)};
- act('Vérifier',check);el('ans').onkeydown=e=>{if(e.key==='Enter')check()}}
- if(n>=4){t.innerHTML='<p>'+proof+'</p><label>Lien ou référence de ton livrable<input id="ref"></label><label>Test effectué, résultat attendu et résultat observé<textarea id="note" rows="4"></textarea></label><small>Déclaration personnelle · aucune validation externe automatique.</small>';el('ref').value=r.ref||'';el('note').value=r.note||'';
- for(let k of ['ref','note'])el(k).oninput=()=>{r[k]=el(k).value;if(n===5){r.level=4;for(let a of Object.keys(state))if(/^j\d+$/.test(a)&&roles[+a].d.includes(i))state[a].ready=false};save()};
- act('Enregistrer la preuve',()=>{if(!r.ref?.trim()||!(r.note?.trim().length>=30)){el('msg').textContent='Ajoute une référence et un compte rendu de 30 caractères minimum.';return}r.level=5;save();academy(i);el('msg').textContent='🏆 Projet consigné · preuve à faire relire.'});
- if(n===5)act('Refaire les calculs',()=>{for(let a of Object.keys(state))if(/^j\d+$/.test(a)&&roles[+a].d.includes(i))state[a].ready=false;r.level=2;r.x=pick();save();academy(i)})}
- if(n!==3)el('actions').insertAdjacentHTML('beforeend','<a href="'+live+'">Welson · caméra et voix</a>');
-}
-function farm(){
- main.innerHTML='<h2>Synapse Smart Farm</h2><p>Serre simulée · ajuste les paramètres pour irriguer cinq tunnels de 300 plants sans dépasser la réserve ni les 6 heures disponibles. Hypothèses pédagogiques, débit constant.</p><article id="sim"></article><h3>17 projets associés</h3><div class="grid">'+lessons.map(([s,t],i)=>'<article><small>'+s+'</small><h3>'+t+'</h3><a href="#cours-'+i+'">'+record(i).level+' / 5 · Ouvrir</a></article>').join('')+'</div>';
- const sim=el('sim'),inputs=[['Débit (L/min)',5,15,10],['Litres par plant',1,5,3],['Réserve (L)',1000,8000,4000]];
- sim.innerHTML=inputs.map(([s,min,max,v],i)=>'<label>'+s+' · <b id="v'+i+'"></b><br><input type="range" min="'+min+'" max="'+max+'" step="'+(i===2?100:1)+'" id="p'+i+'" value="'+(state.p?.[i]??v)+'"></label>').join('')+'<div aria-live="polite" id="result"></div><a href="#cours-9">Travailler les cycles</a>';
- sim.oninput=()=>{state.p=inputs.map((_,i)=>+ (el('v'+i).textContent=el('p'+i).value));let [f,l,b]=state.p,w=1500*l,m=w/f;el('result').innerHTML='<strong>'+w+' L · '+Math.ceil(m)+' min</strong><p>'+(w>b?'Réserve insuffisante. ':'Réserve suffisante. ')+(m>360?'Durée dépassée.':'Durée respectée.')+(m<=360&&w<=b?' ✓ Objectif atteint. Explique ton compromis.':'')+'</p>';save()};sim.oninput()
-}
-function jobs(d){
- main.innerHTML='<h2>Kaizen · Métiers</h2><p>Le vert indique que tu te déclares prêt à candidater pour une offre précise. Il exige les projets associés et les trois vérifications ci-dessous. Les diplômes requis restent à vérifier.</p><input id="filter" placeholder="Rechercher un métier"><select aria-label="Filtre métier" id="group"><option value="">Tous les domaines</option>'+lessons.map(([s],i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select><p id="count"></p><div id="list"></div>';
- el('group').value=d??'';
- function show(){let count=0;el('list').replaceChildren();roles.forEach(({name,d},i)=>{
- if(!name.toLowerCase().includes(el('filter').value.toLowerCase())||(el('group').value!==''&&!d.includes(+el('group').value)))return;
- count++;let r=job(i),box=document.createElement('details'),done=d.filter(k=>complete(k)).length;
- box.innerHTML='<summary></summary>'+d.map(k=>'<p><a href="#cours-'+k+'">'+lessons[k][0]+' · '+(complete(k)?'Terminé':record(k).passed?'Projet à rendre':'Examen à réussir')+'</a></p>').join('')+'<label>Offre visée et preuve liée au poste<input></label>'+['Je peux refaire la tâche sans assistance','J’ai comparé mon livrable aux critères de l’offre','J’ai vérifié les qualifications, la province et le télétravail'].map((s,k)=>'<label><input type="checkbox"> '+s+'</label>').join('');
- const update=()=>{r.ready=done===d.length&&!!r.offer?.trim()&&!!(r[0]&&r[1]&&r[2]);box.firstChild.textContent=(i+1)+' · '+name+' · '+done+'/'+d.length+(r.ready?' 🟢 Candidature préparée':done===d.length?' · Critères à vérifier':' · En formation')};
- box.querySelectorAll('input').forEach((a,k)=>{if(k)a.checked=!!r[k-1];else a.value=r.offer||'';a.oninput=()=>{if(k)r[k-1]=a.checked;else r.offer=a.value;update();save()}});update();el('list').append(box)
- });el('count').textContent=count+' sur 84 métiers';save()}
- el('filter').oninput=el('group').onchange=show;show()
-}
 const labs=[["Alimentation d’un robot", "Une charge résistive suit U = R × I. À tension constante, doubler la résistance divise le courant par deux. Pour une charge de 6 Ω sous 12 V, on attend 2 A.", "Tension simulée (V)", "Courant dans 4 Ω (A)", "Le courant simulé double alors que la tension reste fixe. Quelle hypothèse tester ?", "Résistance divisée par deux", "Résistance doublée", "Tension divisée par deux", "Sous @ V, une charge absorbe 3 A. Résistance en Ω ?", "Garder la tension fixe et comparer deux résistances", "Modifier toutes les variables ensemble"], ["Bilan d’un atelier", "La puissance est instantanée. L’énergie s’accumule. Un équipement de 2 kW utilisé trois heures consomme 6 kWh. Le tarif s’applique aux kWh.", "Durée (h)", "Coût pour 2 kW à 0,15 $/kWh ($)", "Le compteur journalier est 1 000 fois trop élevé après import. Quelle piste vérifier ?", "Wh lus comme kWh", "Heure de pointe", "Variation de 5 % du tarif", "@ kWh sur 3 h. Puissance moyenne en kW ?", "Comparer des périodes de même durée", "Comparer les seules puissances de pointe"], ["Parc photovoltaïque", "Le rendement de conversion est la fraction de la puissance reçue qui devient utile. Un onduleur à 90 % restitue 900 W pour 1 000 W reçus.", "Puissance en entrée (kW)", "Puissance utile à 80 % (kW)", "La sortie plafonne à la limite nominale malgré une entrée croissante. Que vérifier ?", "Écrêtage par l’onduleur", "Capacité de stockage illimitée", "Disparition du rayonnement", "Entrée de @ kW et rendement de 75 %. Pertes en kW ?", "Comparer entrée et sortie simultanées", "Comparer deux journées sans tenir compte du soleil"], ["Conversion analogique", "Un convertisseur idéal partage sa plage en intervalles. Sur 8 bits, une plage de 2 560 mV donne un pas de 10 mV. Le code maximal est 255.", "Plage (V)", "Pas sur 4 bits (mV)", "Le code reste maximal quand la tension simulée dépasse la référence. Pourquoi ?", "Saturation", "Résolution infinie", "Inversion des octets obligatoire", "Une plage de @ V est découpée en 8 intervalles. Pas en V ?", "Tester juste sous et au-dessus d’un seuil", "Tester uniquement zéro"], ["Enregistreur embarqué", "Un tampon circulaire réutilise ses emplacements. Avec 8 cases, l’indice 7 est suivi de 0. Le prochain indice vaut le reste de la division du nombre d’écritures par la capacité si on part de 0.", "Écritures", "Prochain indice sur 5 cases", "Après cinq messages le sixième écrase le premier non lu. Quel défaut traiter ?", "Absence de gestion du tampon plein", "Affichage trop lumineux", "Erreur de conversion des volts", "@ écritures à partir de 0 sur 7 cases. Prochain indice ?", "Tester le passage de la dernière case à zéro", "Tester seulement la première insertion"], ["Caméra de tri", "Le rappel mesure les vrais positifs parmi les cas réellement positifs. La précision les mesure parmi les alertes. Retrouver 8 objets sur 10 donne 80 % de rappel.", "Objets détectés sur 40 présents", "Rappel (%)", "Le taux global est excellent mais le modèle manque presque tous les défauts rares. Quelle mesure examiner ?", "Rappel de la classe défaut", "Taille du fichier uniquement", "Nombre de pixels seuls", "@ vrais positifs parmi 50 alertes. Précision en % ?", "Tester sur des images absentes de l’entraînement", "Évaluer uniquement les images déjà apprises"], ["Horloge numérique", "Un compteur modulo N revient à zéro tous les N fronts. Une impulsion par retour donne une fréquence de sortie égale à celle de l’horloge divisée par N.", "Horloge (MHz)", "Fréquence des impulsions modulo 4 (MHz)", "Le compteur parcourt 0,1,2,3,4 au lieu de 0,1,2,3. Quel défaut rechercher ?", "Seuil de remise à zéro décalé", "Mauvaise couleur des traces", "Horloge simplement plus lente", "Pour @ MHz et une impulsion tous les 6 fronts, fréquence en MHz ?", "Vérifier le chronogramme à la frontière du modulo", "Observer seulement le démarrage"], ["Ordonnanceur", "La latence totale inclut attente et exécution. Une attente de 3 ms et un calcul de 6 ms donnent 9 ms. Si le délai vaut 8 ms, le retard est de 1 ms.", "Attente (ms)", "Marge signée sur 25 ms avec calcul de 8 ms (ms)", "La moyenne est correcte mais certaines tâches arrivent trop tard. Que mesurer ?", "Temps de réponse maximal", "Moyenne seule", "Nombre de lignes de code", "Attente de @ ms et calcul de 7 ms. Temps total en ms ?", "Tester sous charge maximale simulée", "Retirer les valeurs extrêmes"], ["Contrôle de portes", "Un invariant doit être vrai dans chaque état accessible. Un seul contre-exemple suffit à le réfuter. Pour deux portes A et B, la règle non(A et B) exclut uniquement 11.", "États inspectés", "États conformes si 3 sont interdits", "La trace 00 → 10 → 11 viole non(A et B). Quel est le premier état fautif ?", "11", "10", "00", "Sur @ états accessibles, 4 violent la règle. Combien la respectent ?", "Conserver la trace menant à la violation", "Effacer l’état fautif du rapport"], ["Convoyeur simulé", "La cadence est le nombre de pièces par unité de temps. Un cycle de 5 s donne 12 pièces par minute sans pause. Une temporisation ajoute du temps à chaque cycle.", "Durée du cycle (s)", "Pièces par heure sans pause", "La cellule redémarre tant que le bouton reste pressé. Quel signal utiliser pour un seul départ ?", "Front montant", "Niveau haut permanent", "Ajout de cycles", "@ pièces par minute pendant 15 minutes. Total ?", "Simuler un arrêt puis vérifier l’absence de reprise spontanée", "Tester seulement en régime normal"], ["Étalonnage industriel", "Une entrée 4–20 mA couvre une étendue de 16 mA. Pour une échelle 0–100, 12 mA représente la moitié. On soustrait le zéro avant de diviser par l’étendue.", "Mesure (% de plage)", "Signal attendu (mA)", "Chaque mesure dépasse la référence de 2 unités sur toute la plage. Quel défaut est probable ?", "Décalage constant", "Gain nul", "Bruit aléatoire seul", "Pour @ % sur une plage de 0 à 200 kPa, pression en kPa ?", "Contrôler zéro, milieu et pleine échelle", "Corriger sans comparer à un étalon"], ["Supervision MQTT", "Avec QoS 1 un message peut être livré plusieurs fois. Un identifiant stable par événement permet de repérer les doublons. Sur 12 réceptions dont 2 répétitions, il reste 10 événements.", "Messages reçus", "Événements uniques si 4 répétitions", "Un actionneur simulé compte deux fois le même identifiant après reconnexion. Que corriger ?", "Dédupliquer avant traitement", "Doubler la fréquence", "Retirer les identifiants", "@ appareils envoient 3 messages uniques et un doublon chacun. Total unique ?", "Rejouer un identifiant et vérifier un seul effet", "Contrôler seulement les compteurs bruts"], ["Assistance réseau", "La perte est le rapport entre paquets manquants et envoyés. Trois pertes sur 100 donnent 3 %. Une panne de résolution de nom peut survenir alors que la liaison IP fonctionne.", "Paquets perdus sur 200", "Perte (%)", "Le service répond par adresse IP mais le nom ne se résout pas. Quel service vérifier ?", "DNS", "Pilote graphique", "Fuseau horaire", "@ pertes sur 50 envois. Taux de perte en % ?", "Comparer résolution du nom et accès au service", "Réinstaller immédiatement le poste"], ["Analyse vibratoire", "Pour un signal limité en bande, la fréquence d’échantillonnage doit dépasser deux fois la fréquence maximale. À 200 Hz la limite de Nyquist est 100 Hz. Un filtre en amont réduit le repliement.", "Échantillonnage (kHz)", "Limite de Nyquist (kHz)", "Une composante à 70 Hz apparaît à 30 Hz avec un échantillonnage à 100 Hz. Quelle cause ?", "Repliement spectral", "Décalage constant", "Gain insuffisant uniquement", "Signal de @ Hz. Fréquence d’échantillonnage à quatre fois cette fréquence en Hz ?", "Comparer les spectres avec une fréquence plus élevée", "Augmenter seulement le volume"], ["Mire de réalité virtuelle", "La densité angulaire dépend du champ couvert. Une image de 1 200 pixels sur 60 degrés donne 20 pixels par degré. À résolution fixe, agrandir le champ réduit la densité.", "Champ (degrés)", "Pixels par degré pour 720 pixels", "Chaque image est nette seule, mais la mire centrale est dédoublée avec les deux vues. Que contrôler en simulation ?", "Alignement des centres des vues", "Volume audio", "Couleur du fond", "@ pixels par degré sur 30 degrés. Largeur en pixels ?", "Comparer les centres sur mire fixe, une variable à la fois", "Modifier simultanément tous les réglages"], ["Mesure quantique simulée", "La règle de Born associe une probabilité au carré du module d’une amplitude. Une amplitude de 0,5 donne 25 %. La fréquence observée fluctue autour de cette valeur.", "Nombre de mesures", "Nombre attendu de résultats 1 si amplitude 0,5", "Sur 100 mesures équiprobables, on observe 47 fois 1. Première interprétation ?", "Fluctuation statistique possible", "Panne certaine", "Résultat impossible", "@ mesures avec probabilité de 0,5. Nombre attendu de résultats 1 ?", "Répéter par lots et comparer les fréquences", "Exiger exactement la moyenne à chaque série"], ["Acquisition biomédicale fictive", "Une durée est un nombre d’échantillons divisé par la fréquence d’acquisition. À 100 Hz, 300 échantillons couvrent 3 secondes. On travaille exclusivement sur des signaux synthétiques.", "Durée (s)", "Échantillons à 50 Hz", "Deux pics voisins sont comptés pour une impulsion synthétique unique. Quel paramètre tester ?", "Distance minimale entre pics", "Nom du fichier", "Couleur du graphe", "@ secondes à 25 Hz. Nombre de points ?", "Comparer aux instants connus du générateur", "Interpréter le résultat comme diagnostic médical"]];
 const model=[x=>x/4,x=>x*0.3,x=>x*.8,x=>1000*x/16,x=>x%5,x=>x*2.5,x=>x/4,x=>17-x,x=>x-3,x=>3600/x,x=>4+.16*x,x=>x-4,x=>x/2,x=>x/2,x=>720/x,x=>x*.25,x=>50*x];
 const transfer=[x=>x/3,x=>x/3,x=>x*.25,x=>x/8,x=>x%7,x=>x*2,x=>x/6,x=>x+7,x=>x-4,x=>x*15,x=>2*x,x=>x*3,x=>2*x,x=>4*x,x=>30*x,x=>x/2,x=>25*x];
-const complete=i=>record(i).level===5&&record(i).passed===true;
+function farm(){
+ main.innerHTML='<h2>Synapse Smart Farm</h2><p>Serre simulée · ajuste les paramètres pour irriguer cinq tunnels de 300 plants sans dépasser la réserve ni les 6 heures disponibles. Hypothèses pédagogiques, débit constant.</p><article class="stack" id="sim"></article><h3>17 projets associés</h3><div class="grid">'+lessons.map(([s,t],i)=>'<article><small>'+s+'</small><h3>'+t+'</h3><a href="#cours-'+i+'">'+doneCount(i)+' / 7 · Ouvrir</a></article>').join('')+'</div>';
+ const sim=el('sim'),inputs=[['Débit (L/min)',5,15,10],['Litres par plant',1,5,3],['Réserve (L)',1000,8000,4000]];
+ sim.innerHTML=inputs.map(([s,min,max,v],i)=>'<label>'+s+' · <b id="v'+i+'"></b><br><input type="range" min="'+min+'" max="'+max+'" step="'+(i===2?100:1)+'" id="p'+i+'" value="'+(Number.isFinite(state.p?.[i])?Math.min(max,Math.max(min,state.p[i])):v)+'"></label>').join('')+'<div aria-live="polite" id="result"></div><a href="#cours-9">Travailler les cycles</a>';
+ sim.oninput=()=>{state.p=inputs.map((_,i)=>+ (el('v'+i).textContent=el('p'+i).value));let [f,l,b]=state.p,w=1500*l,m=w/f;el('result').innerHTML='<strong>'+w+' L · '+Math.ceil(m)+' min</strong><p>'+(w>b?'Réserve insuffisante. ':'Réserve suffisante. ')+(m>360?'Durée dépassée.':'Durée respectée.')+(m<=360&&w<=b?' ✓ Objectif atteint. Explique ton compromis.':'')+'</p>';save()};sim.oninput()
+}
+const {domains,stage,steps,milestones,progressKey,exploreKey}=SynapseECE;
+const el=id=>document.getElementById(id),main=document.querySelector('main'),key=progressKey();
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+let state={},raw=null,persistent=true;
+function alertStorage(message){
+ persistent=false;el('safe').hidden=false;el('safe').textContent=message
+}
+function restore(){
+ try{raw=localStorage.getItem(key);let value=raw===null?{}:JSON.parse(raw)
+ if(!object(value)||Object.entries(value).some(([k,v])=>/^[dj]\d+$/.test(k)&&!object(v)))throw Error();
+ state=value
+ }catch{alertStorage('Données locales illisibles ou stockage bloqué. Aucune écriture sur les données existantes.')}
+}
+restore();
+const record=i=>state['d'+i]??={level:0},job=i=>state['j'+i]??={};
+const complete=i=>stage(record(i))===7;
+const ready=i=>{let v=state['j'+i];return !!(v&&typeof v.offer==='string'&&v.offer.trim()&&v[0]&&v[1]&&v[2]&&roles[i].d.every(complete))};
+function save(){
+ state.reviewed=3;
+ roles.forEach((_,i)=>{if(state['j'+i])state['j'+i].ready=ready(i)});
+ state.progress=domains.map((_,i)=>stage(record(i)));
+ if(!persistent)return;
+ try{
+ if(localStorage.getItem(key)!==raw){alertStorage('Une autre fenêtre a modifié tes résultats. Recharge cette page avant de poursuivre pour conserver cette autre version.');return}
+ const next=JSON.stringify(state);if(raw!==next)localStorage.setItem(key,next);raw=next
+ }catch{alertStorage('Impossible d’enregistrer. Les changements de cette session restent en mémoire seulement.')}
+}
+const pick=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
+const fmt=n=>Number(n.toFixed(2)).toLocaleString('fr-CA',{maximumFractionDigits:2});
+const numeric=id=>{const v=el(id).value.trim().replace(/[\u202f\u00a0 ]/g,'').replace(',','.').replace(/[−]/g,'-');return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)?Number(v):NaN};
+const equal=(id,v)=>Math.abs(numeric(id)-v)<=0.005001;
+const field=(id,label)=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label><div class="entry"><input type="text" autocomplete="off" id="'+id+'" inputmode="decimal" placeholder="Ton résultat">'+(/marge/i.test(label)?'<button class="sign" type="button" aria-label="Changer de signe" data-for="'+id+'">±</button>':'')+'</div></div>';
+main.addEventListener('click',event=>{
+ if(!event.target.matches('.sign'))return;
+ const input=el(event.target.dataset.for);input.value=input.value.startsWith('-')?input.value.slice(1):'-'+input.value;input.focus()
+});
+const feedback='<div id="msg" class="feedback" role="status"></div>';
+function tell(text,success=false){
+ const m=el('msg');if(!m)return;m.classList.toggle('good',success);m.textContent=text;
+ if(text&&(m.getBoundingClientRect().bottom>innerHeight||m.getBoundingClientRect().top<0))m.scrollIntoView({block:'nearest'})
+}
+function choices(name,list){
+ const shuffled=list.map((label,id)=>({label,id}));
+ for(let j=shuffled.length-1;j>0;j--){let k=pick(0,j);[shuffled[j],shuffled[k]]=[shuffled[k],shuffled[j]]}
+ return shuffled.map(({label,id})=>'<label class="option"><input type="radio" name="'+name+'" value="'+id+'"><span>'+esc(label)+'</span></label>').join('')
+}
+const checked=name=>main.querySelector('input[name="'+name+'"]:checked')?.value;
+const action=(title,id='submit')=>'<button type="button" class="go" id="'+id+'">'+title+'</button>';
+const doneCount=i=>milestones(record(i)).filter(Boolean).length;
+const stepName=i=>steps[stage(record(i))]||'Parcours terminé';
+const dotbar=i=>'<div class="dots" aria-label="'+doneCount(i)+' étapes sur 7">'+milestones(record(i)).map((ok,k)=>'<i class="'+(ok?'done':stage(record(i))===k?'now':'')+'"></i>').join('')+'</div>';
+const domainsSelect=(current,all=false)=> (all?'<option value="">17 domaines</option>':'')+domains.map(({name},i)=>'<option value="'+i+'" '+(current===i?'selected':'')+'>'+name+'</option>').join('');
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const projectsCount=()=>domains.filter((_,i)=>record(i).level===5).length;
+const family=['Énergie','Énergie','Énergie','Électronique','Électronique','Électronique','Électronique','Informatique','Informatique','Industrie','Industrie','Industrie','Informatique','Sciences','Sciences','Sciences'];
 function overview(){
- main.innerHTML='<h2>Mes 17 parcours</h2><p>Choisis un domaine. Les calculs et examens sont corrigés automatiquement. Le projet reste à faire relire.</p><div class="grid">'+labs.map(([title],i)=>{
- let r=record(i);return '<article><small>'+lessons[i][0]+'</small><h3>'+title+'</h3><p>Fondamentaux '+Math.min(r.level,4)+'/4 · TP '+(r.lab?'✓':'à faire')+' · Diagnostic '+(r.fix?'✓':'à faire')+'</p><p>Examen '+(r.passed?'réussi':r.score!=null?r.score+'/3':'à faire')+' · Projet '+(r.level===5?'consigné':'à rendre')+'</p><a href="#cours-'+i+'">Reprendre</a></article>'}).join('')+'</div>'
+ let last=Number.isInteger(state.last)&&domains[state.last]?state.last:0;
+ if(complete(last))last=Math.max(0,domains.findIndex((_,i)=>!complete(i)));
+ const all=domains.filter((_,i)=>complete(i)).length,started=domains.filter((_,i)=>doneCount(i)>0).length;
+ main.innerHTML='<section class="hero"><div class="stack"><span class="kicker">Professional Academy</span><h1>'+(all===17?'Mes projets':started?'Reprendre mon parcours':'Choisir mon premier atelier')+'</h1><p>'+domains[last].name+' · '+labs[last][0]+'</p><div class="row"><a class="btn go" href="#cours-'+last+'">'+(all===17?'Revoir':stepName(last))+' →</a></div></div><div class="meter"><strong>'+all+' / 17 parcours terminés</strong><div class="markers" aria-hidden="true">'+domains.map((_,i)=>'<span class="'+(complete(i)?'full':doneCount(i)?'part':'')+'"></span>').join('')+'</div><small>'+domains.filter((_,i)=>record(i).passed).length+' examens réussis · '+projectsCount()+' projets consignés</small><a href="#suivi">Consulter mes acquis</a></div></section><div class="split"><h2>Les domaines ECE</h2><span id="count" class="muted" role="status"></span></div><div class="filters"><input id="find" aria-label="Chercher un domaine, un métier ou une notion" type="search" placeholder="Capteur, réseau, IA…"><select aria-label="Thème" id="theme"><option value="">Tous les thèmes</option>'+Array.from(new Set(family)).map(f=>'<option>'+f+'</option>').join('')+'</select><select id="phase" aria-label="État"><option value="">Tous les états</option><option>À découvrir</option><option>En cours</option><option>Terminés</option></select></div><div class="grid" id="catalog"></div>';
+ function show(){
+ let n=0;el('catalog').innerHTML=domains.map((d,i)=>{
+ const s=stage(record(i)),related=roles.filter(r=>r.d.includes(i)),status=s===7?'Terminés':doneCount(i)?'En cours':'À découvrir';
+ if(el('theme').value&&el('theme').value!==family[i]||el('phase').value&&el('phase').value!==status||!normalize([d.name,d.target,labs[i][0],lessons[i][1],...related.map(r=>r.name)].join(' ')).includes(normalize(el('find').value)))return '';
+ n++;return '<article class="course"><span class="kicker">'+family[i]+'</span><h3>'+d.name+'</h3><p>'+labs[i][0]+'</p>'+dotbar(i)+'<small>'+doneCount(i)+'/7 · '+stepName(i)+'</small><a class="btn" href="#cours-'+i+'" aria-label="'+(s===7?'Revoir ':s?'Reprendre ':'Découvrir ')+d.name+'">'+(s===7?'Revoir':s?'Reprendre':'Découvrir')+' →</a></article>'
+ }).join('')||'<p>Aucun parcours avec ces filtres.</p>';el('count').textContent=n+' sur 17'
+ }
+ el('find').oninput=el('theme').onchange=el('phase').onchange=show;show()
 }
-function academy(i){
- let r=record(i),[title,theory,param,result,problem,correct,b,c,exam,verify,wrong]=labs[i];
- function panel(body,live=true){
- main.innerHTML=(r.level===5?'<details><summary>Projet conservé · consulter ma preuve</summary><p id="legacy"></p></details>':'')+'<article><small>ACADEMY · '+lessons[i][0]+'</small><h2>'+title+'</h2>'+body+'<p id="msg" role="status"></p><div class="row"><a href="#parcours">17 parcours</a>'+(live?'<a href="./field-guide.html#pro-'+i+'">Welson · entraînement</a>':'')+'</div></article>'
- if(el('legacy'))el('legacy').textContent=[r.ref,r.note].join(' · ')
+function evidence(i){
+ let r=record(i);
+ return '<details><summary>Consulter ma preuve enregistrée</summary><div class="stack wraptext"><strong>'+esc(r.ref)+'</strong><p>'+esc(r.note)+'</p><p>'+esc(r.limit)+'</p><small>Déclaration personnelle. Une relecture reste nécessaire.</small></div></details>'
+}
+function coach(i,s){
+ return '<div class="row">'+(s!==7?'<button id="hint" type="button">Demander un indice</button>':'')+'<a class="btn" href="./field-guide.html#pro-'+i+'">Welson · voix et caméra</a></div><p class="note" id="coach" hidden></p>'
+}
+function academy(i,message=''){
+ chartObserver?.disconnect();chartObserver=null;
+ const r=record(i),s=stage(r),d=domains[i],lab=labs[i],ls=lessons[i],exam=s===5;
+ state.last=i;
+ el('world').hidden=exam;
+ const heading=['Observer le système','Appliquer la relation','Mesurer puis prédire','Régler le simulateur','Isoler la cause','Examen autonome','Documenter ton projet','Parcours terminé'][s];
+ main.innerHTML='<div class="split"><a href="#parcours">‹ Mes parcours</a><select id="domain" aria-label="Changer de domaine">'+domainsSelect(i)+'</select></div><div class="layout"><aside class="shell stack"><small>'+doneCount(i)+' étapes sur 7</small><ol class="path">'+steps.map((step,j)=>'<li '+(s===j?'aria-current="step"':'')+' class="'+(s===j?'here':milestones(r)[j]?'past':'')+'" aria-label="'+step+'"><i>'+(milestones(r)[j]?'✓':j+1)+'</i><span>'+step+'</span></li>').join('')+'</ol></aside><article class="stack" id="scene"><span class="kicker">'+d.name+' · '+(steps[s]||'Bilan')+'</span><h1>'+heading+'</h1>'+(r.level===5&&s!==7&&!exam?evidence(i):'')+'<div id="task" class="stack"></div>'+feedback+(exam?'':coach(i,s))+'</article></div><a href="#metiers-'+i+'">Consulter les métiers liés à ce domaine →</a>';
+ el('domain').onchange=()=>location.hash='cours-'+el('domain').value;
+ const t=el('task');
+ function next(text){r.date=new Date().toISOString();academy(i,text);scrollTo(0,0)}
+ if(el('hint')){
+  let n=0;
+  const hints=[[d.look,d.start[3]],[ls[3],lab[1]],['Compare les deux relevés avant de prédire.',lab[1]],d.hints,['Quelle hypothèse explique les symptômes ? Recherche une cause vérifiable.',lab[1]],[],['Décris ton protocole puis son résultat.',d.edge]][s];
+  el('hint').onclick=()=>{r.tips??={};r.tips[s]=(Number(r.tips[s])||0)+1;save();el('coach').hidden=false;el('coach').textContent='Welson · '+hints[n++];el('hint').textContent=n<hints.length?'Indice suivant':'Indices consultés';el('hint').disabled=n>=hints.length;el('coach').scrollIntoView({block:'nearest'})}
  }
- function shuffle(items){for(let j=items.length-1;j>0;j--){let k=Math.floor(Math.random()*(j+1));[items[j],items[k]]=[items[k],items[j]]}return items}
- function choices(name,list){return shuffle(list.slice()).map(v=>'<label><input type="radio" name="'+name+'"> <span>'+v+'</span></label>').join('')}
- const answer=name=>main.querySelector('input[name="'+name+'"]:checked')?.nextElementSibling.textContent;
- const number=id=>{let v=el(id).value.trim().replace(',','.');return v?Number(v):NaN}
- const rerender=()=>{save();academy(i);scrollTo(0,0)}
- const data=()=>6+Math.floor(Math.random()*31)
-
- if(r.level<4){
- lesson(i);if(r.level!==3)el('task').insertAdjacentHTML('afterbegin','<h3>'+title+'</h3><p>'+theory+'</p>');
- main.insertAdjacentHTML('afterbegin','<a href="#parcours">Tous les parcours</a><p>1 / 5 · Fondamentaux → TP → Diagnostic → Examen → Projet</p>')
- return
+ if(s===0){
+  t.innerHTML='<h2>'+lab[0]+'</h2><p>'+d.target+'</p><p class="note">'+d.look+'</p><fieldset><legend>'+d.start[0]+'</legend>'+choices('intro',d.start.slice(1,3))+'</fieldset>'+action('Vérifier mon idée');
+  el('submit').onclick=()=>{if(checked('intro')!=='0'){tell(checked('intro')?'Essaie encore. '+d.start[3]:'Choisis une réponse.');return}r.level=1;next(d.start[3])}
+ }else if(s===1){
+  let n=r.level,x=r.x||5;const ask=v=>ls[2].replace('@',v);
+  t.innerHTML='<h2>'+ls[1]+'</h2><p>'+ls[3]+'.</p>'+(n===1?'<p class="note">'+ask(4)+'<br>Résultat attendu · <strong>'+fmt(calc[i](4))+'</strong></p>'+action('Essayer avec de nouvelles données'):field('ans',ask(x))+'<small>'+(n===2?'Premier calcul':'Deuxième calcul · explique ton raisonnement à voix haute')+'</small>'+action('Vérifier mon calcul'));
+  el('submit').onclick=()=>{if(n!==1&&!equal('ans',calc[i](x))){tell('Vérifie la relation, les unités et ton arrondi.');return}r.level++;r.x=n===1?pick(5,12):x===12?5:x+1;next(n===1?'':'Calcul juste · '+fmt(calc[i](x)))}
+  if(el('ans'))el('ans').onkeydown=e=>{if(e.key==='Enter')el('submit').click()}
+ }else if(s===2)simulation(i,t,next);
+ else if(s===3)guided(i,t,next);
+ else if(s===4){
+  t.innerHTML='<h2>'+lab[0]+'</h2><fieldset><legend>'+lab[4]+'</legend>'+choices('fault',lab.slice(5,8))+'</fieldset>'+action('Tester mon hypothèse');
+  el('submit').onclick=()=>{if(checked('fault')!=='0'){tell(checked('fault')?'Cette hypothèse ne suffit pas. '+lab[1]:'Choisis une cause possible.');return}
+   if(el('test'))return;
+   t.insertAdjacentHTML('beforeend','<fieldset id="test"><legend>Quelle observation permet de vérifier cette piste ?</legend>'+choices('test',lab.slice(9,11))+'</fieldset>'+action('Valider le diagnostic','diagnose'));
+   el('submit').hidden=true;document.querySelectorAll('[name=fault]').forEach(x=>x.disabled=true);tell('Hypothèse cohérente. Vérifie-la.',true);
+   el('diagnose').onclick=()=>{if(checked('test')!=='0'){tell('Choisis un contrôle qui permettrait de reproduire le problème.');return}r.fix=true;next('Diagnostic validé.')}
+  }
+ }else if(exam)autonomy(i,t,next);
+ else project(i,t,next);
+ save();if(message)tell(message,true)
+}
+// The graph only shows collected points. No hidden prediction is drawn.
+function plot(points){
+ const c=el('chart');if(!c||!c.clientWidth)return;
+ const scale=Math.min(devicePixelRatio||1,3),w=c.clientWidth,h=c.clientHeight;
+ c.width=w*scale;c.height=h*scale;const g=c.getContext('2d');g.scale(scale,scale);
+ g.font='12px system-ui';const top=16,right=w-18,base=h-24;
+ const low=Math.min(0,...points.map(x=>x[1])),high=Math.max(1,...points.map(x=>x[1]));
+ const start=Math.ceil(Math.max(...[low,high].map(v=>g.measureText(fmt(v)).width)))+16;
+ const x=n=>start+(right-start)*(n-5)/35,y=n=>base-(base-top)*(n-low)/(high-low);
+ g.strokeStyle='#48636a';g.fillStyle='#cde6e3';g.textAlign='right';
+ for(let n of [low,(high+low)/2,high]){g.fillText(fmt(n),start-7,y(n)+4);g.beginPath();g.moveTo(start,y(n));g.lineTo(right,y(n));g.stroke()}
+ g.textAlign='center';for(let n of [5,15,25,35,40])g.fillText(n,x(n),h-4);
+ for(const [a,b,active] of points){g.beginPath();g.arc(x(a),y(b),active?6:4,0,Math.PI*2);g.fillStyle=active?'#ffcf85':'#97efd1';g.fill()}
+}
+function simulation(i,t,next){
+ const r=record(i),lab=labs[i];r.readings??=[];r.challenge??=pick(6,36);
+ const x=r.challenge;
+ t.innerHTML='<p>'+lab[1]+'</p><div class="lab stack"><label>'+lab[2]+' · <b id="value"></b><input id="slider" type="range" min="5" max="40"></label><div>'+lab[3]+' · <b id="out"></b></div><canvas id="chart" aria-label="Relevés simulés. Les mêmes valeurs figurent sous le graphique." role="img"></canvas><small>Horizontal · '+lab[2]+'<br>Vertical · '+lab[3]+'</small></div><div class="row"><button id="log">Relever cette mesure</button><span id="readings"></span></div><div id="logbook" class="log"></div><p>Relève deux valeurs différentes. Prédis ensuite le résultat masqué. Arrondis à deux décimales si nécessaire.</p>'+field('pred',lab[2]+' = '+x+' · '+lab[3])+action('Vérifier la prédiction');
+ const slider=el('slider');slider.value=r.slider??(x===10?15:10);
+ function update(){
+ const v=Number(slider.value);
+ el('value').textContent=v;el('out').textContent=v===x?'À prédire':fmt(model[i](v));
+ el('readings').textContent=r.readings.length+' relevé(s)';
+ el('logbook').innerHTML=r.readings.map(n=>'<span>'+fmt(n)+' → '+fmt(model[i](n))+'</span>').join('');
+ let points=r.readings.map(n=>[n,model[i](n),false]);if(v!==x)points.push([v,model[i](v),true]);plot(points)
  }
- if(!r.lab){
- r.challenge??=data();let x=r.challenge;save()
- panel('<h3>2 / 5 · Laboratoire virtuel</h3><p>'+theory+'</p><label>'+param+' · <strong id="value"></strong><br><input id="slider" type="range" min="5" max="40" value="10"></label><p>'+result+' → <b id="out"></b></p><button id="log">Relever cette mesure</button><ol id="logbook"></ol><p>Relève deux valeurs différentes puis prédis un troisième résultat sans l’afficher. Arrondis à deux décimales si nécessaire.</p><label>'+param+' = '+x+' · '+result+'<input id="pred" inputmode="decimal"></label><button class="go" id="submit">Vérifier ma prédiction</button>')
- r.readings??=[]
- function lab(){let v=+el('slider').value;el('value').textContent=v;el('out').textContent=v===x?'À prédire':model[i](v).toFixed(2);el('logbook').textContent=r.readings.map(y=>y+' → '+model[i](y).toFixed(2)).join('   /   ')}
- el('slider').oninput=lab;lab()
- el('log').onclick=()=>{let v=+el('slider').value;if(v!==x&&!r.readings.includes(v)){r.readings.push(v);save();lab()}else el('msg').textContent='Choisis une autre valeur.'}
- el('submit').onclick=()=>{if(r.readings.length<2||!(Math.abs(number('pred')-model[i](x))<=.005001)){el('msg').textContent='Vérifie tes deux relevés, la relation et les unités.';return}r.lab=true;rerender()};return
+ slider.oninput=()=>{update();tell('')};slider.onchange=()=>{r.slider=+slider.value;save()};update();
+ if(window.ResizeObserver){chartObserver=new ResizeObserver(()=>{if(slider.isConnected)update()});chartObserver.observe(el('chart'))}
+ el('log').onclick=()=>{let v=+slider.value;if(v===x||r.readings.includes(v)){tell('Choisis une autre valeur sur le curseur.');return}
+ r.readings.push(v);r.slider=v;save();update();tell('Mesure conservée.',true)};
+ el('submit').onclick=()=>{if(r.readings.length<2)return tell('Il faut deux mesures différentes.');if(!equal('pred',model[i](x)))return tell('Reprends les unités et vérifie la relation entre les deux colonnes.');
+ r.lab=true;next('Prédiction juste · '+fmt(model[i](x)))}
+}
+function controlLabel(c,idx){return esc(c[0])+' = '+esc(c[idx+1])}
+function guided(i,t,next){
+ const d=domains[i],r=record(i),a=r.guided??={values:[0,0],trials:0,log:[]};
+ t.innerHTML='<h2>'+labs[i][0]+'</h2><p>'+d.task+'</p><div class="cols">'+d.controls.map(([label,...values],j)=>'<label>'+label+'<select id="set'+j+'">'+values.map((v,k)=>'<option value="'+k+'" '+(a.values[j]===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>').join('')+'</div><div class="cols" id="measures" aria-live="polite"></div><div class="row"><button id="trial">Consigner cet essai</button><span class="muted" id="ntrial"></span></div><div class="stack" id="journal"></div><p class="muted">Compare deux essais dont un seul paramètre change. Termine avec un réglage qui respecte tous les critères.</p>'+action('Valider mon réglage');
+ const run=()=>d.run(...d.controls.map((c,j)=>c[a.values[j]+1]));
+ function update(){
+ const out=run();
+ el('measures').innerHTML=out.map(([key,v,ok])=>'<div class="read '+(ok===false?'warn':'')+'"><small>'+esc(key)+'</small><strong>'+fmt(v)+'</strong>'+(ok===undefined?'':ok?'✓ Respecté':'À corriger')+'</div>').join('');
+ el('ntrial').textContent=a.trials+' essai(s)';
+ el('journal').innerHTML=a.log.slice(-3).reverse().map(p=>'<div class="note"><b>'+p.good+'/'+p.total+' critères</b><br>'+p.values.map((v,k)=>controlLabel(d.controls[k],v)).join(' · ')+'</div>').join('')
  }
- if(!r.fix){
- panel('<h3>3 / 5 · Diagnostic</h3><p>'+problem+'</p>'+choices('fault',[correct,b,c])+'<button id="submit" class="go">Tester mon hypothèse</button>')
- el('submit').onclick=()=>{if(answer('fault')!==correct){el('msg').textContent='Hypothèse à revoir. '+theory;return}r.fix=true;rerender()};return
+ function add(){
+ const values=a.values.slice(),out=run().filter(p=>p[2]!==undefined);
+ const last=a.log.at(-1);
+ if(last&&last.values.every((v,j)=>v===values[j]))return false;
+ if(last&&last.values.filter((v,j)=>v!==values[j]).length===1)a.compared=true;
+ a.log.push({values,good:out.filter(x=>x[2]).length,total:out.length});
+ a.log=a.log.slice(-8);a.trials++;save();update();return true
  }
- if(!r.passed){
- r.exam??=[r.challenge===36?37:r.challenge+1,data()];let [x,y]=r.exam;save()
- panel('<h3>4 / 5 · Examen autonome</h3><p>Trois réponses justes requises. Deux décimales si nécessaire. Welson est désactivé pendant cette épreuve.</p><label>1. '+param+' = '+x+' · '+result+'<input id="one" inputmode="decimal"></label><label>2. '+exam.replace('@',y)+'<input id="two" inputmode="decimal"></label><h3>3. Comment vérifier ton diagnostic ?</h3>'+choices('method',[verify,wrong])+'<button class="go" id="submit">Rendre ma copie</button><button id="review">Revenir au TP</button>',false)
- el('review').onclick=()=>{r.lab=r.fix=false;delete r.exam;delete r.challenge;r.readings=[];rerender()}
+ for(const k of [0,1])el('set'+k).onchange=e=>{a.values[k]=+e.target.value;save();update();tell('')};
+ el('trial').onclick=()=>tell(add()?'Essai consigné.':'Fais varier un réglage avant de consigner à nouveau.',true);
  el('submit').onclick=()=>{
- if(!Number.isFinite(number('one'))||!Number.isFinite(number('two'))||!answer('method')){el('msg').textContent='Réponds aux trois questions.';return}
- let checks=[Math.abs(number('one')-model[i](x))<=.005001,Math.abs(number('two')-transfer[i](y))<=.005001,answer('method')===verify];
- r.score=checks.filter(Boolean).length;r.attempts=(r.attempts||0)+1;r.passed=r.score===3;delete r.exam;if(!r.passed)r.exam=[x===36?6:x+1,y===36?6:y+1];rerender()
- el('msg').textContent=r.passed?'3/3 · Examen réussi. Prépare ton projet.':r.score+'/3 · À revoir : '+['modèle','application','méthode'].filter((_,j)=>!checks[j]).join(', ')+'. Nouvel essai ou retour au TP pour réviser.'};return
- }
- lesson(i);
- const retry=document.createElement('button');retry.textContent='Refaire le TP et l’examen';retry.onclick=()=>{if(!confirm('Recommencer le TP et l’examen ? Ton projet reste sauvegardé.'))return;r.lab=r.fix=r.passed=false;r.readings=[];delete r.challenge;delete r.score;rerender()};main.append(retry);
- main.insertAdjacentHTML('afterbegin','<a href="#parcours">Mes parcours</a><p>Examen 3/3 · '+r.attempts+' tentative(s) · 5 / 5 Projet</p><details><summary>Revoir le cours et le protocole</summary><p>'+theory+'</p><p>'+problem+' → '+correct+'. '+verify+'.</p></details>')
+ add();const failures=run().filter(x=>x[2]===false);
+ if(failures.length)return tell('À revoir · '+failures.map(x=>x[0]).join(', ')+'. Modifie un paramètre et regarde les effets.');
+ if(!a.compared)return tell('Cible atteinte. Change un seul paramètre, consigne le contre-exemple, puis reviens à ce réglage.');
+ a.ok=true;a.result=run().map(([name,v])=>name+' = '+fmt(v));next('Réglage conforme. Les mesures ont été conservées.')
+ };update()
 }
-
-function draw(){let [page,v]=location.hash.slice(1).split('-');let i=/^(?:[0-9]|1[0-6])$/.test(v)?+v:undefined;if(page==='farm')farm();else if(page==='metiers')jobs(i);else if(page==="cours")academy(i??0);else overview();scrollTo(0,0)}
-window.onhashchange=draw;draw()
-</script></html>
+function autonomy(i,t,next){
+ const r=record(i),d=domains[i],lab=labs[i];
+ const last=r.history?.at(-1)?.inputs;
+ if(!Array.isArray(r.exam)||r.exam.length!==5){
+  const vary=(k,max)=>{let n=pick(0,max-1);return last?.[k]===n?(n+1)%max:n};
+  const x=6+pick(0,30),y=6+pick(0,30);
+  r.exam=[last?.[0]===x?x+1:x,last?.[1]===y?y+1:y,vary(2,d.controls[0].length-1),vary(3,d.controls[1].length-1),vary(4,2)]
+ }
+ const [x,y,u,v,q]=r.exam,output=d.run(d.controls[0][1+u],d.controls[1][1+v])[q];
+ const keys=[model[i](x),transfer[i](y),output[1]],ids=['one','two','three'];
+ t.innerHTML='<p>Trois calculs, sans indice. Il faut 3/3. Arrondis à deux décimales si nécessaire.</p>'+
+ field('one','1. '+lab[2]+' = '+x+' · '+lab[3])+field('two','2. '+lab[8].replace('@',y))+
+ '<div class="note stack"><b>3. Nouvelle configuration · '+lab[0]+'</b><p>'+d.task+'</p><strong>Utilise les réglages ci-dessous, même si la cible est manquée.</strong><p>'+controlLabel(d.controls[0],u)+'<br>'+controlLabel(d.controls[1],v)+'</p><p id="examData"></p>'+field('three','Calcule la valeur obtenue · '+output[0])+'</div>'+action('Rendre ma copie')+'<button id="review">Réviser avant de réessayer</button>';
+ el('examData').textContent=i===5?'Mesures du modèle · '+d.run(d.controls[0][1+u],d.controls[1][1+v]).slice(3).map(p=>p[0]+' = '+p[1]).join(' · '):examFacts[i];
+ el('review').onclick=()=>{tell('');t.innerHTML='<h2>Révision</h2><p>'+lab[1]+'</p><div class="note">'+d.hints.join(' ')+'</div>'+action('Reprendre avec de nouvelles données','again');el('again').onclick=()=>{delete r.exam;next('')}}
+ el('submit').onclick=()=>{
+ if(ids.some(id=>!Number.isFinite(numeric(id))))return tell('Renseigne trois valeurs numériques.');
+ const checks=ids.map((id,k)=>equal(id,keys[k]));
+ r.score=checks.filter(Boolean).length;r.attempts=(r.attempts||0)+1;r.passed=r.score===3;
+ r.history=[...(r.history||[]),{at:new Date().toISOString(),inputs:r.exam,score:r.score,checks}].slice(-12);delete r.exam;save();
+ if(r.passed)return next('3/3 · Ton examen est réussi.'); 
+ t.innerHTML='<h2>'+r.score+' / 3 · Reprise ciblée</h2>'+checks.map((ok,j)=>'<div class="read '+(ok?'':'warn')+'">'+(ok?'✓':'À revoir')+' · '+['Modèle','Transfert','Configuration'][j]+(ok?'':'<br>Ta réponse · '+fmt(numeric(ids[j]))+'<br>Valeur attendue · '+fmt(keys[j])+'<p>'+[lab[1],transferHelp[i],d.hints[1]][j]+'</p>')+'</div>').join('')+action('Recommencer avec un autre cas','again');el('again').onclick=()=>next('');tell('')
+ }
+}
+// All data needed to solve the third task are given, including any fictitious assumptions.
+const examFacts=['Charge purement résistive.','Aucun coût fixe.','Les points sont fictifs.','Utilise un convertisseur idéal.','Une case contient une mesure.','', 'Une impulsion par cycle. Le calcul de fréquence théorique ignore la capacité du registre.','Inclus les 3 ms de surcoût.','Les demandes sont successives. Les portes peuvent toujours se refermer.','Aucune pause entre deux cycles.','Le signal est linéaire.','Le cache conserve une clé déjà vue sans modifier son ordre.','1 kbit = 1 000 bits. Ignore les en-têtes.','Filtre idéal.','Une seule vue.','Amplitude réelle.','Données artificielles uniquement.'];
+const transferHelp=['Isole la résistance dans U = R × I.','Divise les kWh par les heures.','Calcule la fraction de puissance perdue.','Divise la plage par le nombre d’intervalles.','Calcule le reste de la division par la capacité.','Divise les vrais positifs par les alertes et multiplie par 100.','Compte une impulsion tous les six fronts.','Additionne attente et durée de calcul.','Retire les contre-exemples du total.','Multiplie la cadence par la durée.','Multiplie la fraction de plage par 200.','Compte trois événements distincts par appareil.','Divise les pertes par le nombre envoyé, puis multiplie par 100.','Le facteur demandé est quatre.','Multiplie la densité par l’angle.','Multiplie les essais par la probabilité.','Multiplie la durée par les points par seconde.'];
+function receipt(i){
+ const r=record(i),d=domains[i],g=r.guided;
+ return [d.name,d.target,'','Simulation',...(r.readings||[]).map(n=>labs[i][2]+' = '+n+' • '+labs[i][3]+' = '+fmt(model[i](n))),'','Réglage',...d.controls.map((c,j)=>controlLabel(c,g.values[j])),...g.result,'','Examen · '+r.score+'/3 · '+r.attempts+' tentative(s)','Limite à vérifier · '+d.edge,'Projet · '+r.ref,r.note,r.limit||'','Autoévaluation, sans validation externe.'].join('\n')
+}
+function project(i,t,next){
+ const r=record(i),d=domains[i],a=r.guided;
+ if(complete(i)){
+ t.innerHTML='<h2>'+d.name+'</h2><p>'+d.target+'</p>'+evidence(i)+'<details><summary>Revoir le protocole et les résultats</summary><div class="wraptext" id="report"></div></details><div class="row">'+action('Exporter mon bilan','export')+'<button id="edit">Modifier ma preuve</button></div><button id="retry">Refaire la pratique et l’examen</button>';
+ el('report').textContent=receipt(i);
+ el('export').onclick=()=>{
+ const url=URL.createObjectURL(new Blob([receipt(i)],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='synapse-ece-'+(i+1)+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+ };
+ el('edit').onclick=()=>{r.draft={ref:r.ref,note:r.note,limit:r.limit};r.level=4;next('Ancienne preuve conservée pendant la modification.')};
+ el('retry').onclick=()=>{if(!confirm('Reprendre à la simulation ? Ton livrable et ton historique restent conservés. Le parcours sera en cours jusqu’à la nouvelle réussite.'))return;
+ r.lab=r.fix=r.passed=false;for(const k of ['challenge','exam','guided','score','slider'])delete r[k];r.readings=[];next('Reprise à la simulation.')};return
+ }
+ const draft=r.draft??={ref:r.ref||'',note:r.note||'',limit:r.limit||''};
+ t.innerHTML='<h2>'+lessons[i][4]+'</h2><p>'+d.target+'</p><details><summary>Retrouver mon essai réussi</summary><div id="facts" class="wraptext"></div></details>'+
+ '<label>Référence de ton projet ou de ta démonstration<input id="ref" maxlength="400"></label><label>Décris le test, la valeur attendue et le résultat observé<textarea id="note" maxlength="5000"></textarea></label><label>'+d.edge+'<textarea id="limit" maxlength="3000"></textarea></label>'+
+ '<small>Brouillon local. Tu déclares ton travail toi-même. Fais relire le livrable pour obtenir un avis indépendant.</small>'+action('Consigner ma preuve')+(r.level===4&&r.ref&&r.note?'<button id="cancel">Garder la preuve précédente</button>':'');
+ el('facts').textContent=[...d.controls.map((c,j)=>controlLabel(c,a.values[j])),...a.result].join('\n');
+ for(const k of ['ref','note','limit']){el(k).value=draft[k]||'';el(k).oninput=()=>{draft[k]=el(k).value;save()}}
+ if(el('cancel'))el('cancel').onclick=()=>{delete r.draft;r.level=5;next('Preuve précédente conservée.')};
+ el('submit').onclick=()=>{if(!draft.ref.trim()||draft.note.trim().length<30||!draft.limit?.trim())return tell('Ajoute une référence, un compte rendu de 30 caractères minimum et ta réponse sur le cas limite.');
+ Object.assign(r,draft,{level:5});delete r.draft;next('Projet consigné. Ton bilan est prêt à relire.')}
+}
+function progress(){
+ const rows=domains.map((d,i)=>{
+ let r=record(i),assist=Object.values(r.tips||{}).reduce((a,b)=>a+Number(b),0);
+ return '<details><summary>'+d.name+' · '+doneCount(i)+'/7</summary><div class="stack">'+
+ '<p>'+d.target+'</p>'+steps.map((step,j)=>'<div class="split"><b>'+step+'</b><span>'+ (milestones(r)[j]?['Notion repérée','Deux calculs réussis','Prédiction juste','Réglage testé','Cause identifiée','3/3','Preuve déclarée'][j]:'À faire')+'</span></div>').join('')+
+ '<div class="note">'+(r.guided?.trials||0)+' essais de réglage · '+assist+' indices dans l’atelier<br>Examen · '+(r.attempts||0)+' tentative(s)'+(r.history?.length?'<br>Derniers scores · '+r.history.map(h=>Number(h.score)+'/3').join(' → '):'')+'</div>'+
+ (r.level===5?evidence(i):'')+'<a class="btn" href="#cours-'+i+'">'+(complete(i)?'Revoir mon bilan':'Continuer · '+stepName(i))+'</a></div></details>'
+ }).join('');
+ main.innerHTML='<span class="kicker">Kaizen · Professional Academy</span><h1>Mes acquis</h1><p>Retrouve les résultats corrigés et les preuves que tu as déclarées. Les observations libres restent séparées.</p><div class="grid">'+
+ [['Réglages réussis',domains.filter((_,i)=>record(i).guided?.ok).length],['Examens réussis',domains.filter((_,i)=>record(i).passed).length],['Projets consignés',projectsCount()]].map(([s,n])=>'<div class="read"><strong>'+n+' / 17</strong>'+s+'</div>').join('')+'</div>'+rows+'<a href="#metiers">Mes 84 métiers →</a>'
+}
+function jobs(d){
+ main.innerHTML='<span class="kicker">Kaizen</span><h1>Préparer mes candidatures</h1><p>Le vert indique que tu as terminé les parcours liés et vérifié toi-même les critères d’une offre précise. L’employeur reste juge des qualifications.</p><div class="filters"><input type="search" aria-label="Chercher un métier" id="filter" placeholder="Ex. Support, IoT, QA"><select aria-label="Domaine du métier" id="group">'+domainsSelect(d,true)+'</select><select id="status" aria-label="État de préparation"><option value="">Tous les états</option><option value="1">Préparées</option><option value="2">À préparer</option></select></div><span id="count" role="status"></span><div id="list"></div>';
+ function show(){
+ let count=0;el('list').replaceChildren();
+ roles.forEach(({name,d},i)=>{
+ if(!normalize(name).includes(normalize(el('filter').value))||el('group').value!==''&&!d.includes(+el('group').value)||el('status').value&&ready(i)!==(el('status').value==='1'))return;
+ count++;const box=document.createElement('details'),done=d.filter(complete).length,r=state['j'+i]||{};
+ box.innerHTML='<summary></summary><div class="stack">'+d.map(k=>'<a href="#cours-'+k+'">'+domains[k].name+' · '+stepName(k)+' →</a>').join('')+'<label>Offre visée et projet à présenter<input type="text" maxlength="600"></label>'+['Je sais refaire la tâche sans assistance','Mon projet répond aux critères de cette offre','J’ai vérifié les qualifications, la province et le télétravail'].map(s=>'<label class="option"><input type="checkbox"><span>'+s+'</span></label>').join('')+'</div>';
+ function update(){
+ box.firstChild.textContent=(i+1)+' · '+name+' · '+done+'/'+d.length+(ready(i)?' 🟢 Candidature préparée':done===d.length?' · Critères à vérifier':' · En formation')
+ }
+ box.querySelectorAll('input').forEach((a,k)=>{if(k)a.checked=!!r[k-1];else a.value=r.offer||'';a.oninput=()=>{if(k)job(i)[k-1]=a.checked;else job(i).offer=a.value;save();update()}});
+ update();el('list').append(box)
+ });el('count').textContent=count+' sur 84 métiers'
+ }
+ el('filter').oninput=el('group').onchange=el('status').onchange=show;show()
+}
+let chartObserver;
+function draw(){
+ chartObserver?.disconnect();chartObserver=null;
+ const [page,v]=location.hash.slice(1).split('-'),i=/^(?:[0-9]|1[0-6])$/.test(v)?+v:undefined;
+ el('world').hidden=false;
+ const anchor=['suivi','metiers','farm'].includes(page)?page:'parcours';
+ for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+anchor)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ if(page==='farm')farm();else if(page==='metiers')jobs(i);else if(page==='suivi')progress();else if(page==='cours')academy(i??0);else overview();
+ document.title=(page==='cours'?domains[i??0].name:'Professional Academy')+' · Synapse VR ECE';
+ main.focus({preventScroll:true});scrollTo(0,0)
+}
+window.addEventListener('hashchange',draw);
+window.addEventListener('pageshow',e=>{if(e.persisted&&persistent){restore();draw()}});
+draw();
+</script></body></html>

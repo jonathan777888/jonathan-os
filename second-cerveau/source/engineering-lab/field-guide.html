@@ -62,6 +62,7 @@
 <div class="notice">Formation et préparation uniquement. N'utilise pas le casque pendant une intervention réelle, près de machines, de circuits alimentés ou en déplacement. Suis les procédures de sécurité, la documentation du matériel et l'encadrement de ton employeur.</div>
 <div class="workspace"><aside class="library"><h2>Que dois-je faire ?</h2><input id="search" class="search" type="search" placeholder="Ex. thermocouple, ADC, PID…" aria-label="Rechercher une fiche"><div id="tabs" class="tabs"></div><div id="cards" class="cards"></div></aside><section class="detail" id="detail" aria-live="polite"></section></div></main>
 <div class="vr" id="vr" role="dialog" aria-modal="true" aria-label="Mode casque"><div class="eye" id="left"></div><div class="eye" id="right"></div></div>
+<script src="./ece-program.js"></script>
 <script>
 const data=[
 ["Température","Thermistance NTC","Mesurer une température avec un diviseur résistif","Source → Résistance connue → NTC → ADC","R_NTC = R_ref × V_NTC / V_ref ; 1/T = 1/T₀ + ln(R/R₀)/β","T en kelvins, puis °C = T − 273,15. La résistance NTC baisse quand T monte.","Identifier R₀, β et T₀ dans la fiche technique.|Mesurer les tensions aux bornes des deux résistances en série.|Calculer R puis T ; comparer à une référence indépendante.|Contrôler l'auto-échauffement et la stabilité des mesures.","R₀=2252 Ω à 25 °C, β=3940 K, R=672,5 Ω : T≈55,0 °C.","Quand la température monte, que devient R ?","Elle diminue : coefficient de température négatif."],
@@ -972,10 +973,13 @@ async function startDirect(demo){
   sendFrame(r);if(!isLive(r))return;
   error="Capture audio indisponible dans ce navigateur.";
   await pumpInput(r);if(!isLive(r))return;
-  if(location.hash==="#open")sendLive(r,{text:"Open World. Explore avec moi ce que je choisis de regarder. Demande ce que je veux comprendre. Distingue les observations des hypothèses. Explique en français simple, sans examen ni notation. Ne guide aucune manipulation dangereuse."});
-  if(proModule()!==null){
-   const lesson=["Alimentation d’un robot. Une charge résistive suit U = R × I. À tension constante, doubler la résistance divise le courant par deux. Pour une charge de 6 Ω sous 12 V, on attend 2 A. Exercice : Le courant simulé double alors que la tension reste fixe. Quelle hypothèse tester ?", "Bilan d’un atelier. La puissance est instantanée. L’énergie s’accumule. Un équipement de 2 kW utilisé trois heures consomme 6 kWh. Le tarif s’applique aux kWh. Exercice : Le compteur journalier est 1 000 fois trop élevé après import. Quelle piste vérifier ?", "Parc photovoltaïque. Le rendement de conversion est la fraction de la puissance reçue qui devient utile. Un onduleur à 90 % restitue 900 W pour 1 000 W reçus. Exercice : La sortie plafonne à la limite nominale malgré une entrée croissante. Que vérifier ?", "Conversion analogique. Un convertisseur idéal partage sa plage en intervalles. Sur 8 bits, une plage de 2 560 mV donne un pas de 10 mV. Le code maximal est 255. Exercice : Le code reste maximal quand la tension simulée dépasse la référence. Pourquoi ?", "Enregistreur embarqué. Un tampon circulaire réutilise ses emplacements. Avec 8 cases, l’indice 7 est suivi de 0. Le prochain indice vaut le reste de la division du nombre d’écritures par la capacité si on part de 0. Exercice : Après cinq messages le sixième écrase le premier non lu. Quel défaut traiter ?", "Caméra de tri. Le rappel mesure les vrais positifs parmi les cas réellement positifs. La précision les mesure parmi les alertes. Retrouver 8 objets sur 10 donne 80 % de rappel. Exercice : Le taux global est excellent mais le modèle manque presque tous les défauts rares. Quelle mesure examiner ?", "Horloge numérique. Un compteur modulo N revient à zéro tous les N fronts. Une impulsion par retour donne une fréquence de sortie égale à celle de l’horloge divisée par N. Exercice : Le compteur parcourt 0,1,2,3,4 au lieu de 0,1,2,3. Quel défaut rechercher ?", "Ordonnanceur. La latence totale inclut attente et exécution. Une attente de 3 ms et un calcul de 6 ms donnent 9 ms. Si le délai vaut 8 ms, le retard est de 1 ms. Exercice : La moyenne est correcte mais certaines tâches arrivent trop tard. Que mesurer ?", "Contrôle de portes. Un invariant doit être vrai dans chaque état accessible. Un seul contre-exemple suffit à le réfuter. Pour deux portes A et B, la règle non(A et B) exclut uniquement 11. Exercice : La trace 00 → 10 → 11 viole non(A et B). Quel est le premier état fautif ?", "Convoyeur simulé. La cadence est le nombre de pièces par unité de temps. Un cycle de 5 s donne 12 pièces par minute sans pause. Une temporisation ajoute du temps à chaque cycle. Exercice : La cellule redémarre tant que le bouton reste pressé. Quel signal utiliser pour un seul départ ?", "Étalonnage industriel. Une entrée 4–20 mA couvre une étendue de 16 mA. Pour une échelle 0–100, 12 mA représente la moitié. On soustrait le zéro avant de diviser par l’étendue. Exercice : Chaque mesure dépasse la référence de 2 unités sur toute la plage. Quel défaut est probable ?", "Supervision MQTT. Avec QoS 1 un message peut être livré plusieurs fois. Un identifiant stable par événement permet de repérer les doublons. Sur 12 réceptions dont 2 répétitions, il reste 10 événements. Exercice : Un actionneur simulé compte deux fois le même identifiant après reconnexion. Que corriger ?", "Assistance réseau. La perte est le rapport entre paquets manquants et envoyés. Trois pertes sur 100 donnent 3 %. Une panne de résolution de nom peut survenir alors que la liaison IP fonctionne. Exercice : Le service répond par adresse IP mais le nom ne se résout pas. Quel service vérifier ?", "Analyse vibratoire. Pour un signal limité en bande, la fréquence d’échantillonnage doit dépasser deux fois la fréquence maximale. À 200 Hz la limite de Nyquist est 100 Hz. Un filtre en amont réduit le repliement. Exercice : Une composante à 70 Hz apparaît à 30 Hz avec un échantillonnage à 100 Hz. Quelle cause ?", "Mire de réalité virtuelle. La densité angulaire dépend du champ couvert. Une image de 1 200 pixels sur 60 degrés donne 20 pixels par degré. À résolution fixe, agrandir le champ réduit la densité. Exercice : Chaque image est nette seule, mais la mire centrale est dédoublée avec les deux vues. Que contrôler en simulation ?", "Mesure quantique simulée. La règle de Born associe une probabilité au carré du module d’une amplitude. Une amplitude de 0,5 donne 25 %. La fréquence observée fluctue autour de cette valeur. Exercice : Sur 100 mesures équiprobables, on observe 47 fois 1. Première interprétation ?", "Acquisition biomédicale fictive. Une durée est un nombre d’échantillons divisé par la fréquence d’acquisition. À 100 Hz, 300 échantillons couvrent 3 secondes. On travaille exclusivement sur des signaux synthétiques. Exercice : Deux pics voisins sont comptés pour une impulsion synthétique unique. Quel paramètre tester ?"][+proModule()];
-   sendLive(r,{text:"Professional Academy. Situation simulée. "+lesson+" Accompagne-moi en français, pose une question à la fois, attends mon raisonnement et donne un indice sans la réponse. Pas de manipulation physique."})
+  if(!demo&&location.hash==="#open")sendLive(r,{text:explorationPrompt()});
+  const session=courseState();
+  if(!demo&&session){
+   if(session.phase===5){endDirect(r,"Examen autonome.");return}
+   const method=session.phase<3?"Guide-moi sur les notions de base.":session.phase===3?"Demande ma prédiction avant tout indice.":"Laisse-moi justifier ma méthode et questionne une limite.";
+   sendLive(r,{text:"Professional Academy. Simulation. "+session.unit.name+". "+session.step+". "+session.cue+" "+method+
+     " Une seule question en français simple, puis attends ma réponse. Ne donne pas le réglage final. Aucune manipulation physique."})
   }
   if(demo){displayState("Test · question audio et image envoyées à Gemini");r.input.start()}
   else{
@@ -1103,6 +1107,94 @@ window.addEventListener("pagehide",()=>{stopCamera();stopVoice()});
 window.addEventListener("pageshow",e=>{if(e.persisted)restoreBrowser()});
 window.addEventListener("online",()=>{if(paired)restoreBrowser()});
 render();
+// Only publish preset prompts to the connected coach. Free text stays on this device.
+let discoveryDomain='',discoveryIntent=0;
+const intents=[
+ ['Observer','Décris seulement les indices visibles. Demande ce que je voudrais comprendre.'],
+ ['Comprendre','Explique le rôle possible de cet objet avec un exemple. Signale ce qui reste hypothétique.'],
+ ['Vérifier','Propose une source documentaire pour vérifier l’hypothèse, sans manipulation.']
+];
+function courseState(){
+ const catalog=window.SynapseECE,i=proModule();if(!catalog||i===null)return null;
+ const unit=catalog.domains[i];let record={};
+ try{record=JSON.parse(localStorage.getItem(catalog.progressKey())||'{}')?.['d'+i]||{}}catch{}
+ const phase=catalog.stage(record);
+ const cues=[unit.look,unit.target,'Aide-moi à comparer deux relevés et à faire une prédiction.',unit.task,'Fais-moi expliquer une hypothèse et le moyen de la vérifier.','Épreuve autonome en cours.',unit.edge,'Fais-moi défendre mon projet et expliquer ses limites.'];
+ return {unit,phase,step:catalog.steps[phase]||'Bilan',cue:cues[phase]}
+}
+function explorationPrompt(){
+ const cue=discoveryDomain===''?null:window.SynapseECE?.domains[discoveryDomain];
+ return 'Open World. Exploration libre sans note ni examen. '+intents[discoveryIntent][1]+(cue?' Domaine choisi : '+cue.name+'. Piste facultative si pertinente : '+cue.look:'')+
+ ' Réponds en français simple à propos de ce que je choisis. Sépare ce qui est visible des hypothèses. Ne déduis ni mesure ni sécurité de l’image. Une question à la fois, sans manipulation.'
+}
+function addCompanion(dock){
+ const catalog=window.SynapseECE;if(!catalog)return;
+ const openWorld=location.hash==='#open',session=courseState();
+ if(!openWorld&&!session)return;
+ const panel=el('details','ece-coach');panel.id='ece-coach';
+ const title=el('summary','',openWorld?'Explorer avec Welson':session.unit.name+' · '+session.step);
+ const info=el('p','',openWorld?'Reste à l’arrêt. Observe sans toucher. Choisis une piste ou explore librement.':session.cue);
+ panel.append(title,info);dock.prepend(panel);
+ window.addEventListener('hashchange',()=>{stopCamera();location.reload()},{once:true});
+ panel.addEventListener('toggle',()=>{if(panel.open){d.classList.remove("quiet");if(first.panel.open)first.panel.open=false;dock.scrollTop=0}});
+ first.panel.addEventListener("toggle",()=>{if(first.panel.open)panel.open=false});
+ if(!openWorld){
+  const localHint=el('p','',session.phase===5?'Aucune aide pendant l’examen.':'Tu peux réfléchir à cette question sans connexion. En direct, Welson te laisse répondre avant de donner un indice.');
+  panel.append(localHint);
+  if(session.phase===3){
+   const hint=button('Indice local',()=>{localHint.textContent=session.unit.hints[0];hint.hidden=true});panel.append(hint)
+  }
+  return
+ }
+ const select=el('select');select.setAttribute('aria-label','Domaine à explorer');select.id='explore-domain';
+ select.add(new Option('Exploration libre',''));catalog.domains.forEach((v,i)=>select.add(new Option(v.name,''+i)));
+ const tabs=el('div','intent'),prompt=el('p','focus-line'),more=el('details'),a=el('a','','Poursuivre dans l’Academy');
+ const options=intents.map(([label],i)=>button(label,()=>{discoveryIntent=i;refresh(true)}));tabs.append(...options);
+ function refresh(talk=false){
+  discoveryDomain=select.value;
+  const u=discoveryDomain===''?null:catalog.domains[discoveryDomain];
+  const general=['Quels détails sont réellement visibles ?','Quel rôle cet objet pourrait-il jouer dans un système ?','Quelle documentation pourrait confirmer cette hypothèse ?'];
+  prompt.textContent=u?[u.look,'Quelle fonction relie cette observation à ce domaine ?','Quelle source pourrais-tu consulter pour vérifier ton interprétation ?'][discoveryIntent]:general[discoveryIntent];
+  options.forEach((b,k)=>b.setAttribute('aria-pressed',String(discoveryIntent===k)));
+  a.href='./pro-ece.html#'+(u?'cours-'+discoveryDomain:'parcours');
+  if(talk&&net?.run?.videoTimer)sendLive(net.run,{text:explorationPrompt()})
+ }
+ a.addEventListener('click',()=>stopCamera());select.onchange=()=>refresh(true);
+ const input=el('textarea');input.id='field-note';input.rows=3;input.maxLength=500;input.placeholder='Ce que je vois, ce que je suppose, ce que je veux vérifier…';input.setAttribute('aria-label','Observation personnelle');
+ const result=el('small'),list=el('div','memo-list'),count=el('summary');result.setAttribute('role','status');
+ const memoKey=catalog.exploreKey();
+ function notes(){
+  const value=JSON.parse(localStorage.getItem(memoKey)||'[]');
+  if(!Array.isArray(value))throw Error();
+  return value
+ }
+ function paint(){
+  list.replaceChildren();count.textContent='Carnet local';
+  try{
+   const values=notes();count.textContent='Carnet local · '+values.length;
+   for(const item of values){
+    if(typeof item?.text!=='string')continue;
+    const box=el('div','memo'),label=catalog.domains[item.domain]?.name||'Libre';
+    const remove=button('Retirer',()=>{
+     if(!confirm('Retirer cette observation de ton carnet local ?'))return;
+     try{localStorage.setItem(memoKey,JSON.stringify(notes().filter(x=>x?.id!==item.id)));paint()}catch{result.textContent='Impossible de retirer la note.'}
+    });
+    box.append(el('b','',label+' · '+item.date),el('p','',item.text),remove);list.append(box)
+   }
+  }catch{result.textContent='Carnet local indisponible. Tes données existantes sont préservées.'}
+ }
+ const storeNote=button('Garder cette observation',()=>{
+  const text=input.value.trim();if(!text){result.textContent='Écris ton observation avant de la conserver.';return}
+  try{
+   const values=notes();values.unshift({id:Date.now()+'-'+Math.random(),date:new Date().toLocaleDateString('fr-CA'),domain:select.value,text});
+   localStorage.setItem(memoKey,JSON.stringify(values));input.value='';paint();result.textContent='Observation locale conservée. Aucun point attribué.'
+  }catch{result.textContent='Impossible de sauvegarder. Le texte reste ici.'}
+ });
+ more.ontoggle=()=>{if(more.open)more.scrollIntoView({block:'nearest'})};
+ more.append(count,el('small','','Texte seul dans ce navigateur. Aucun envoi du carnet à Welson. Évite les informations confidentielles.'),input,storeNote,result,list);
+ panel.append(select,tabs,prompt,a,more);refresh();paint()
+}
+
 function proModule(){const i=location.hash.match(/^#pro-(\d{1,2})$/)?.[1];return i!=null&&+i<17?i:null}
 function cameraOnly(){
  document.title="Welson · Caméra ECE";
@@ -1131,6 +1223,21 @@ function cameraOnly(){
  .eye #dock .ece-saved{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
  .eye #dock .ece-entry{display:block}
  .eye #rail strong{letter-spacing:.15em;font-size:12px}
+ .eye #dock .ece-coach{width:min(430px,94vw);padding:10px 15px;border:1px solid #59837e;box-sizing:border-box}
+ .eye #dock .ece-coach summary{cursor:pointer;font:650 15px/1.45 system-ui;color:#a9f4d8;margin:0}
+ .eye #dock .ece-coach p,.eye #dock .ece-coach a{color:#eaf9f7;font:15px/1.45 system-ui;max-width:none;text-align:left;margin:10px 0}
+ .eye #dock .ece-coach select,.eye #dock .ece-coach textarea{width:100%;padding:9px;font-size:16px;background:#fff;color:#0a252b;border:none;border-radius:10px}
+ .eye #dock .ece-coach .intent{display:flex;gap:4px}
+ .eye #dock .ece-coach .intent button{font-size:13px;flex:1;min-width:0;padding:6px 2px;border-radius:8px;overflow-wrap:anywhere}
+ .eye #dock .ece-coach button[aria-pressed=true]{background:#9fe7cc;color:#09251f}
+ .eye #dock .ece-coach .focus-line{padding:12px;border-radius:8px;background:#234648}
+ .eye #dock .ece-coach a{color:#a9f4d8;text-decoration:underline;font-weight:650;padding:6px 0}
+ .eye #dock .ece-coach details{border-top:1px solid #527074;border-radius:0;padding:12px 0 0}
+ .eye #dock .ece-coach .memo{border-top:1px solid #6aa69a;padding:10px 0;overflow-wrap:anywhere}
+ .eye #dock .ece-coach .memo p{white-space:pre-wrap}
+ .eye #dock:has(.ece-coach[open]){background:#06171ef7}
+ .eye.vision-stereo #dock .ece-coach{display:none}
+ @media(max-width:470px){.eye #rail{padding-inline:10px;gap:4px}.eye #rail strong{font-size:11px;letter-spacing:0;text-align:center}.eye #rail button{padding:6px 11px;white-space:nowrap}.eye #dock{padding-inline:8px}}
  .eye.quiet #rail,.eye.quiet #dock{display:none}
  `;
  document.head.append(css);
@@ -1141,6 +1248,7 @@ function cameraOnly(){
  first.panel.addEventListener("toggle",()=>{first.panel.querySelector("summary").textContent=first.panel.open?"Connexion privée  ⌄":"Connecter Welson  ›"});
  const leave=()=>{stopCamera();location.assign(proModule()===null?"./index.html":"./pro-ece.html#cours-"+proModule())};
  const launch=button("Ouvrir la caméra",async()=>{
+  if(courseState()?.phase===5&&!net?.run)return;
   if(net?.google){startDirect(false);return}
   if(stream){releaseCamera();return}
   await startCamera();
@@ -1151,10 +1259,11 @@ function cameraOnly(){
  rail.append(button("← Retour",leave),el("strong","",location.hash==="#open"?"Open World · Welson":proModule()!==null?"Academy · Welson":"WELSON"),stereoBtn);
  const notice=el("small");notice.setAttribute("role","status");
  dock.append(first.panel,first.saved,notice,launch,preview);
+ addCompanion(dock);
  d.append(lens,rail,dock);
  let timer,wasLive=false;
  function toggle(hide){
-  clearTimeout(timer);d.classList.toggle("quiet",hide);
+  clearTimeout(timer);d.classList.toggle("quiet",hide&&!dock.querySelector(".ece-coach[open]"));
   if(!hide&&net?.run?.videoTimer)timer=setTimeout(()=>toggle(true),3500);
  }
  function sync(){
@@ -1163,7 +1272,8 @@ function cameraOnly(){
   if(!first.panel.open&&first.panel.querySelector("summary").textContent!=="Connecter Welson  ›")first.panel.querySelector("summary").textContent="Connecter Welson  ›";
   first.panel.hidden=!!paired||!!net?.active||running;
   first.saved.hidden=!paired||running;
-  launch.disabled=starting&&!running;
+  const testing=courseState()?.phase===5;
+  launch.disabled=(starting||testing)&&!running;
   launch.hidden=!!stream&&!net?.google;
   preview.hidden=running||(!stream&&!net?.google);
   preview.textContent=stream?"Couper la caméra":"Caméra seule";
@@ -1172,7 +1282,7 @@ function cameraOnly(){
   if(ready!==wasLive){wasLive=ready;toggle(false)}
   const state=first.state.textContent,network=first.network.textContent;
   const failure=/inaccess|indisponible|interromp|dépassé|déconnect|trop lente|impossible|refus/i;
-  notice.textContent=running?(ready?(net.run.voiceStop?"Micro actif · « Guide-moi » ou « Welson, arrête le direct »":"Micro actif · touche l’image pour les commandes"):state):
+  notice.textContent=testing?"Examen autonome · reviens à ton épreuve.":running?(ready?(net.run.voiceStop?"Micro actif · « Guide-moi » ou « Welson, arrête le direct »":"Micro actif · touche l’image pour les commandes"):state):
    state==="Direct arrêté à la voix."?"Micro et caméra coupés":
    failure.test(state)?state:failure.test(first.status.textContent)?first.status.textContent:
    net?.google?"Cadre un objet et dis « Welson, guide-moi »":
