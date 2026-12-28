@@ -674,8 +674,10 @@ async function connectECE(input,remember){
  }
 }
 async function openGemini(n,r=null){
- const {token,setup}=await callRelay(n,"live");
+ const coaching=r&&!r.demo&&d.classList.contains("eye");
+ const {token,setup}=await callRelay(n,"live",coaching?{coach:"ece-camera-v1"}:{});
  if(net!==n||!token||(r&&!isLive(r)))throw Error();
+ if(r)r.voiceStop=!!(coaching&&setup?.inputAudioTranscription);
  const owner=r||n;
  const ws=owner.ws=new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token="+encodeURIComponent(token));
  ws.binaryType="arraybuffer";
@@ -797,6 +799,7 @@ function silence(r){
 }
 function endDirect(r,reason){
  if(!r||!isLive(r))return;
+ r.command="";
  net.run=null;clearTimeout(r.limit);clearInterval(r.videoTimer);clearTimeout(r.readyTimer);
  r.abort.abort();r.ws?.close();r.input?.disconnect();
  if(r.pump){if(r.pump.port)r.pump.port.close();else r.pump.onaudioprocess=null;r.pump.disconnect()}
@@ -813,13 +816,29 @@ function sendLive(r,part){
  try{r.ws.send(JSON.stringify({realtimeInput:part}))}
  catch{endDirect(r,"Envoi interrompu. Relance le direct.")}
 }
+// Match the visible, centered object-fit:cover image; the headset mirrors one camera.
+function cameraFrame(v,w,h){
+ const view=v.getBoundingClientRect();
+ if(!view.width||!view.height)throw Error("Aperçu indisponible");
+ const zoom=Math.max(view.width/w,view.height/h);
+ const cw=Math.min(w,view.width/zoom),ch=Math.min(h,view.height/zoom);
+ const c=document.createElement("canvas"),ratio=Math.min(1,512/Math.max(cw,ch));
+ c.width=Math.max(1,Math.round(cw*ratio));c.height=Math.max(1,Math.round(ch*ratio));
+ const g=c.getContext("2d");
+ if(stereo){
+  g.beginPath();g.ellipse(c.width/2,c.height/2,c.width/2,c.height/2,0,0,Math.PI*2);g.clip();
+ }
+ g.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,c.width,c.height);
+ return c.toDataURL("image/jpeg",.86);
+}
 function sendFrame(r){
  if(!isLive(r))return;
  try{
   const v=r.sample||first.video;
   const w=r.demo?v.width:v.videoWidth,h=r.demo?v.height:v.videoHeight;
   if(!w||!h||(!r.demo&&v.readyState<2))throw Error();
-  const data=canvasImage(v,w,h).split(",")[1];
+  const jpeg=!r.demo&&d.classList.contains("eye")?cameraFrame(v,w,h):canvasImage(v,w,h);
+  const data=jpeg.split(",")[1];
   sendLive(r,{video:{mimeType:"image/jpeg",data}});
  }catch{endDirect(r,"Image indisponible. Vérifie les autorisations et réessaie.")}
 }
@@ -841,8 +860,23 @@ function playPart(r,part){
  const start=Math.max(ctx.currentTime+.035,r.end);node.start(start);r.end=start+clip.duration;
  displayState(r.demo?"Test · lecture de la réponse":"Welson parle · caméra active");
 }
+// Only a short explicit spoken stop can control hardware. Never parse image text or model output.
+function heardStop(r,sc){
+ const part=sc.inputTranscription?.text;
+ if(!r.voiceStop||r.demo||typeof part!=="string"||!part.trim())return false;
+ const now=performance.now();
+ const tail=r.command&&now-r.commandTime<2500?r.command:"";
+ r.commandTime=now;
+ r.command=(tail+part).slice(-100);
+ const isStop=s=>/^(?:(?:hey|ok) )?(?:(?:welson|wilson|welsson|wellson) )?(?:coupe|arrete|stoppe|stop|termine) (?:le )?(?:direct|live)(?: s il te plait)?$/.test(norm(s).replace(/[^a-z ]/g," ").trim().replace(/ +/g," "));
+ return isStop(r.command)||isStop(tail+" "+part);
+}
 function receiveLive(r,sc){
  if(!isLive(r))return;
+ if(heardStop(r,sc)){
+  endDirect(r,"Direct arrêté à la voix.");
+  return;
+ }
  if(sc.interrupted){silence(r);r.text="";r.complete=false;displayState("À toi · micro et caméra actifs");return}
  if(sc.modelTurn||sc.outputTranscription){
   if(r.complete){r.text="";r.complete=false}
@@ -850,7 +884,7 @@ function receiveLive(r,sc){
   r.text=(r.text+(sc.outputTranscription?.text||"")).slice(-1400);
   if(r.text)showTalk("Welson · "+r.text);
  }
- if(sc.turnComplete){r.complete=true;checkFinished(r)}
+ if(sc.turnComplete){r.command="";r.complete=true;checkFinished(r)}
 }
 // Downsample to 16 kHz, in 40 ms packets, even on devices running at 44.1 or 48 kHz.
 function pcmPackets(hz,emit){
@@ -894,7 +928,7 @@ async function startDirect(demo){
  if(!n?.google)return;
  if(n.run){endDirect(n.run,"Direct arrêté.");return}
  if(waiting||busy||starting){displayState("Attends la fin de l’opération en cours.");return}
- if(!demo&&!confirm("Envoyer le son du micro et jusqu’à une image par seconde à Google Gemini pendant le direct ? Quota Gemini existant. Reste à l’arrêt, loin des circuits alimentés et des machines. Évite les données privées. Arrêter le direct coupe les deux capteurs."))return;
+ if(!demo&&!confirm("Autoriser Gemini à recevoir ta voix et jusqu’à une image par seconde ? "+(d.classList.contains("eye")?"La transcription permet de dire « Coupe le direct ». ":"")+"Utilise ton quota Gemini. Reste immobile, à distance des machines et circuits alimentés. Évite les données privées. Touche l’image pour retrouver le bouton d’arrêt."))return;
  n.dictation=false;muteEar();stopVoice();stopScan();if(demo&&stream)releaseCamera();window.speechSynthesis?.cancel();n.ws?.close();n.ws=null;
  const r=n.run={demo,queue:new Set(),text:"",end:0,abort:new AbortController()};
  nativeUI();first.camera.scrollIntoView({block:"start"});showTalk(demo?"Question audio de test · Quelle est la couleur de cette forme ?":"");
@@ -1132,9 +1166,10 @@ function cameraOnly(){
   if(ready!==wasLive){wasLive=ready;toggle(false)}
   const state=first.state.textContent,network=first.network.textContent;
   const failure=/inaccess|indisponible|interromp|dépassé|déconnect|trop lente|impossible|refus/i;
-  notice.textContent=running?(ready?"Micro actif · touche l’image pour les commandes":state):
+  notice.textContent=running?(ready?(net.run.voiceStop?"Micro actif · « Guide-moi » ou « Coupe le direct »":"Micro actif · touche l’image pour les commandes"):state):
+   state==="Direct arrêté à la voix."?"Micro et caméra coupés":
    failure.test(state)?state:failure.test(first.status.textContent)?first.status.textContent:
-   net?.google?"Direct Gemini · micro et caméra · touche l’image pour les commandes":
+   net?.google?"Cadre un objet et dis « Welson, guide-moi »":
    network!=="Local"?network:"Caméra seule · sans envoi à Gemini";
  }
  const observer=new MutationObserver(sync);
