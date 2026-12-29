@@ -140,14 +140,48 @@ footer p{margin:0 auto;text-align:center}
  .course{gap:8px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#xp-import{color:var(--b)}
+#xp-list:empty{display:none}
+.xp-pair,.xp-session{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.xp-session{grid-template-columns:1fr 1fr auto;border-top:1px solid var(--line);padding-top:16px}
+.xp-wide,.xp-session label:last-of-type{grid-column:1/-1}
+.xp-session button{grid-area:1/3;align-self:end}
+.xp-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.xp-tabs button{flex:1;padding:10px;font-size:15px}
+.xp-tabs [aria-pressed=true]{background:var(--b);color:white}
+.xp-paper{width:min(100%,820px);margin:auto;padding:clamp(18px,4vw,48px)}
+.xp-paper p{max-width:none;white-space:pre-wrap}
+.xp-paper h2{font-size:20px;border-bottom:1px solid var(--line);padding-bottom:7px;margin-top:12px;color:var(--brand)}
+.xp-paper h3{font-size:15px;margin-bottom:4px}
+.xp-paper a{text-decoration:underline}
+.xp-bad{color:#932a19}
+#xp-save{font-size:14px;font-weight:600}
+@media(max-width:640px){
+ .xp-pair{grid-template-columns:1fr}
+ .xp-tabs button{flex:1 1 44%}
+ .xp-session{grid-template-columns:1fr 1fr}
+ .xp-session button{grid-area:auto;grid-column:1/-1}
+ nav a[href="#experience"]{grid-column:1/-1;grid-row:3;background:#24454e;color:var(--mint)}
+}
+@media print{
+ @page{margin:17mm}
+ body:has(.xp-paper){background:white;font:11pt/1.4 system-ui}
+ body:has(.xp-paper) :is(header,footer,#safe,main>*:not(.xp-paper)){display:none!important}
+ body:has(.xp-paper) main,.xp-paper{display:block;width:100%;border:0;padding:0}
+ .xp-paper h1{font-size:24pt}
+ .xp-paper h2,.xp-paper h3{break-after:avoid}
+ .xp-paper>div{margin:10pt 0;break-inside:avoid}
+ .xp-paper h2{margin-top:16pt}
+}
 </style>
-<script src="./ece-program.js"></script></head>
+<script src="./ece-program.js"></script>
+<script src="./ece-experience.js"></script></head>
 <body>
 <header><div class="wrap">
 <a class="logo" href="./index.html">‹ Synapse <b>VR ECE</b></a>
 <nav aria-label="Travail">
 <a href="#parcours">Academy</a><a href="./field-guide.html#open" id="world">Open World</a><a href="#suivi">Mes acquis</a>
-<a href="#metiers">84 métiers</a><a href="#farm">Smart Farm</a><a href="./index.html#kaizen">Kaizen</a>
+<a href="#experience">Expérience</a><a href="#metiers">84 métiers</a><a href="#farm">Smart Farm</a><a href="./index.html#kaizen">Kaizen</a>
 </nav></div></header>
 <div id="safe" role="alert" hidden></div>
 <main class="stack" tabindex="-1"><h1>Professional Academy</h1><p>Chargement des parcours…</p></main>
@@ -161,7 +195,7 @@ const labs=[["Alimentation d’un robot", "Une charge résistive suit U = R × I
 const model=[x=>x/4,x=>x*0.3,x=>x*.8,x=>1000*x/16,x=>x%5,x=>x*2.5,x=>x/4,x=>17-x,x=>x-3,x=>3600/x,x=>4+.16*x,x=>x-4,x=>x/2,x=>x/2,x=>720/x,x=>x*.25,x=>50*x];
 const transfer=[x=>x/3,x=>x/3,x=>x*.25,x=>x/8,x=>x%7,x=>x*2,x=>x/6,x=>x+7,x=>x-4,x=>x*15,x=>2*x,x=>x*3,x=>2*x,x=>4*x,x=>30*x,x=>x/2,x=>25*x];
 function farm(){
- main.innerHTML='<h2>Synapse Smart Farm</h2><p>Serre simulée · ajuste les paramètres pour irriguer cinq tunnels de 300 plants sans dépasser la réserve ni les 6 heures disponibles. Hypothèses pédagogiques, débit constant.</p><article class="stack" id="sim"></article><h3>17 projets associés</h3><div class="grid">'+lessons.map(([s,t],i)=>'<article><small>'+s+'</small><h3>'+t+'</h3><a href="#cours-'+i+'">'+doneCount(i)+' / 7 · Ouvrir</a></article>').join('')+'</div>';
+ main.innerHTML='<h2>Synapse Smart Farm</h2><p>Serre simulée · ajuste les paramètres pour irriguer cinq tunnels de 300 plants sans dépasser la réserve ni les 6 heures disponibles. Hypothèses pédagogiques, débit constant.</p><article class="stack" id="sim"></article><a href="#experience-farm">Consigner cette simulation dans Expérience →</a><h3>17 projets associés</h3><div class="grid">'+lessons.map(([s,t],i)=>'<article><small>'+s+'</small><h3>'+t+'</h3><a href="#cours-'+i+'">'+doneCount(i)+' / 7 · Ouvrir</a></article>').join('')+'</div>';
  const sim=el('sim'),inputs=[['Débit (L/min)',5,15,10],['Litres par plant',1,5,3],['Réserve (L)',1000,8000,4000]];
  sim.innerHTML=inputs.map(([s,min,max,v],i)=>'<label>'+s+' · <b id="v'+i+'"></b><br><input type="range" min="'+min+'" max="'+max+'" step="'+(i===2?100:1)+'" id="p'+i+'" value="'+(Number.isFinite(state.p?.[i])?Math.min(max,Math.max(min,state.p[i])):v)+'"></label>').join('')+'<div aria-live="polite" id="result"></div><a href="#cours-9">Travailler les cycles</a>';
  sim.oninput=()=>{state.p=inputs.map((_,i)=>+ (el('v'+i).textContent=el('p'+i).value));let [f,l,b]=state.p,w=1500*l,m=w/f;el('result').innerHTML='<strong>'+w+' L · '+Math.ceil(m)+' min</strong><p>'+(w>b?'Réserve insuffisante. ':'Réserve suffisante. ')+(m>360?'Durée dépassée.':'Durée respectée.')+(m<=360&&w<=b?' ✓ Objectif atteint. Explique ton compromis.':'')+'</p>';save()};sim.oninput()
@@ -375,7 +409,7 @@ function receipt(i){
 function project(i,t,next){
  const r=record(i),d=domains[i],a=r.guided;
  if(complete(i)){
- t.innerHTML='<h2>'+d.name+'</h2><p>'+d.target+'</p>'+evidence(i)+'<details><summary>Revoir le protocole et les résultats</summary><div class="wraptext" id="report"></div></details><div class="row">'+action('Exporter mon bilan','export')+'<button id="edit">Modifier ma preuve</button></div><button id="retry">Refaire la pratique et l’examen</button>';
+ t.innerHTML='<h2>'+d.name+'</h2><p>'+d.target+'</p>'+evidence(i)+'<details><summary>Revoir le protocole et les résultats</summary><div class="wraptext" id="report"></div></details><div class="row">'+action('Exporter mon bilan','export')+'<a class="btn" href="#experience-cours-'+i+'">Ajouter à Expérience</a><button id="edit">Modifier ma preuve</button></div><button id="retry">Refaire la pratique et l’examen</button>';
  el('report').textContent=receipt(i);
  el('export').onclick=()=>{
  const url=URL.createObjectURL(new Blob([receipt(i)],{type:'text/plain;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='synapse-ece-'+(i+1)+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
@@ -412,7 +446,7 @@ function jobs(d){
  roles.forEach(({name,d},i)=>{
  if(!normalize(name).includes(normalize(el('filter').value))||el('group').value!==''&&!d.includes(+el('group').value)||el('status').value&&ready(i)!==(el('status').value==='1'))return;
  count++;const box=document.createElement('details'),done=d.filter(complete).length,r=state['j'+i]||{};
- box.innerHTML='<summary></summary><div class="stack">'+d.map(k=>'<a href="#cours-'+k+'">'+domains[k].name+' · '+stepName(k)+' →</a>').join('')+'<label>Offre visée et projet à présenter<input type="text" maxlength="600"></label>'+['Je sais refaire la tâche sans assistance','Mon projet répond aux critères de cette offre','J’ai vérifié les qualifications, la province et le télétravail'].map(s=>'<label class="option"><input type="checkbox"><span>'+s+'</span></label>').join('')+'</div>';
+ box.innerHTML='<summary></summary><div class="stack">'+d.map(k=>'<a href="#cours-'+k+'">'+domains[k].name+' · '+stepName(k)+' →</a>').join('')+'<a href="#experience-metier-'+i+'">Documenter une expérience pour ce métier →</a><label>Offre visée et projet à présenter<input type="text" maxlength="600"></label>'+['Je sais refaire la tâche sans assistance','Mon projet répond aux critères de cette offre','J’ai vérifié les qualifications, la province et le télétravail'].map(s=>'<label class="option"><input type="checkbox"><span>'+s+'</span></label>').join('')+'</div>';
  function update(){
  box.firstChild.textContent=(i+1)+' · '+name+' · '+done+'/'+d.length+(ready(i)?' 🟢 Candidature préparée':done===d.length?' · Critères à vérifier':' · En formation')
  }
@@ -427,10 +461,10 @@ function draw(){
  chartObserver?.disconnect();chartObserver=null;
  const [page,v]=location.hash.slice(1).split('-'),i=/^(?:[0-9]|1[0-6])$/.test(v)?+v:undefined;
  el('world').hidden=false;
- const anchor=['suivi','metiers','farm'].includes(page)?page:'parcours';
+ const anchor=['suivi','metiers','farm','experience'].includes(page)?page:'parcours';
  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+anchor)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
- if(page==='farm')farm();else if(page==='metiers')jobs(i);else if(page==='suivi')progress();else if(page==='cours')academy(i??0);else overview();
- document.title=(page==='cours'?domains[i??0].name:'Professional Academy')+' · Synapse VR ECE';
+ if(page==='experience')showExperience(location.hash.slice(1).split('-').slice(1));else if(page==='farm')farm();else if(page==='metiers')jobs(i);else if(page==='suivi')progress();else if(page==='cours')academy(i??0);else overview();
+ document.title=(page==='experience'?'Expérience professionnelle':page==='cours'?domains[i??0].name:'Professional Academy')+' · Synapse VR ECE';
  main.focus({preventScroll:true});scrollTo(0,0)
 }
 window.addEventListener('hashchange',draw);

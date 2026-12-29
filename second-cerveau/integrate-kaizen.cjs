@@ -42,6 +42,8 @@ for(const lesson of courses.SynapseECE.domains){
 }
 const academySource=fs.readFileSync(path.join(__dirname,'source','pro-ece.html'),'utf8');
 for(const [,body] of academySource.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
+const experiencePath=path.join(__dirname,'source','ece-experience.js');
+new vm.Script(fs.readFileSync(experiencePath,'utf8'));
 const fieldBridge=labSource('field-guide-bridge.js');new vm.Script(fieldBridge);
 const fieldHTML=labSource('field-guide.html');for(const [,body] of fieldHTML.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
 assert.ok(minimal.includes('group.append(element)')&&minimal.includes('menu.hidden=true'));
@@ -99,6 +101,7 @@ function addPrivateArtwork(s){
 }
 const bridge="window.SynapseKaizenAcademy={desk:()=>{const d=ProjectCore.summary();return {...d,...analystReward(d)}},progress:academyReadProgress,rewards:section=>{academyRenderRewards(section);academyRefreshRewards(section)},leaveFullscreen:()=>{if(pseudoFullscreen||document.fullscreenElement===page)toggleFullscreen()}};\n";
 for(const base of ['public','public/synapse-cloud-pilot']){
+ fs.copyFileSync(experiencePath,path.join(base,'ece-experience.js'));
  fs.copyFileSync(programPath,path.join(base,'ece-program.js'));
  fs.writeFileSync(path.join(base,'field-guide.html'),fieldHTML);
  fs.writeFileSync(path.join(base,'mes-projets.html'),labPage);

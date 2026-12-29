@@ -520,6 +520,10 @@ jobs:
         timeout-minutes: 3
         run: NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/jehovah-ateliers.browser.cjs public
 
+      - name: Test ECE experience, portfolio transfer and PDF in both versions
+        timeout-minutes: 3
+        run: NODE_PATH="$RUNNER_TEMP/fft-test/node_modules" node _academy_source/second-cerveau/source/ece-experience.browser.cjs public
+
       - name: Test voice command grammar and 2D/VR browser routing
         timeout-minutes: 4
         run: |
