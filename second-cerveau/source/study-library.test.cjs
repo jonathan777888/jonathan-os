@@ -129,5 +129,18 @@ module.exports=async function verifyLibrary({page,url,uid,title,saved,dialog,wit
   },uid);
   await search.fill('invisible');
   assert.equal(await results.count(),0);
+  // Opening the index without typing must also join a series older than
+  // the first forty deliveries. It must not create another project.
+  await page.reload();
+  await ready();
+  await page.locator('#scShowAll').click();
+  const archive=results.filter({hasText:title});
+  await archive.waitFor({state:'visible'});
+  assert.equal(await archive.count(),1);
+  assert.equal(await results.filter({hasText:first}).count(),2);
+  assert.equal(await results.filter({hasText:'Invisible'}).count(),0);
+  assert.equal(await cards.count(),20);
+  await page.locator('#scShowAll').click();
+  assert.equal(await results.count(),0);
   console.log('Project library OK: search beyond 40 deliveries, one topic, all 20 blank methods, independent namesakes, reload, Cornell, map, legacy and account isolation.');
 };

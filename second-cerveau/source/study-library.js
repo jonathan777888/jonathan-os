@@ -160,7 +160,9 @@ function studyLibrary({panel,host,access,store,base,defs,mark,selectProject,sele
     const n=results.childElementCount;
     get('scFound').textContent=(n?n+' sujet'+(n>1?'s':''):'Aucun sujet trouvé')+(more?' · D’autres études sont disponibles.':'')+
       (unavailable?' · Lecture des sujets locaux indisponible.':'');
-    if(more&&words.length&&!busy)timer=setTimeout(loadOlder,250);
+    // An empty query is the explicit “Voir tout” action. It needs to reach
+    // the same older subjects as a typed search, including split series.
+    if(more&&!busy)timer=setTimeout(loadOlder,words.length?250:0);
   }
   query.oninput=()=>{mark();search()};
   query.onkeydown=e=>{
@@ -168,7 +170,7 @@ function studyLibrary({panel,host,access,store,base,defs,mark,selectProject,sele
     if(e.key==='Enter'){
       e.preventDefault();
       if(matches.hidden)search();
-      else if(results.childElementCount===1)results.querySelector('button').click();
+      else if(!more&&results.childElementCount===1)results.querySelector('button').click();
     }
   };
   all.onclick=()=>{mark();if(matches.hidden){query.value='';search()}else hide()};
