@@ -51,7 +51,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     await page.waitForFunction(()=>document.querySelector('#xp-info').textContent.includes('invalide'));
     page.once('dialog',d=>d.accept());
     await page.setInputFiles('#xp-file',{name:'Test.json',mimeType:'application/json',buffer:backup});
-    await page.waitForSelector('#xp-title');await click('nav [href="#experience"]');
+    await page.waitForSelector('#xp-title');
+    assert.equal(await page.inputValue('#xp-result'),'12 mesures');
+    await click('nav [href="#experience"]');
+    // A same-page hash navigation dispatches hashchange after the click resolves.
+    await page.waitForSelector('#xp-list article');
     assert.equal(await page.locator('#xp-list article').count(),2);
     await click('#xp-list article a');page.once('dialog',d=>d.accept());await click('#xp-delete');await page.waitForSelector('#xp-list article');
     assert.equal(await page.locator('#xp-list article').count(),1);
@@ -65,7 +69,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    await fill('title','Modifié');await second.fill('#xp-title','Conflit');
    assert.match(await second.innerText('#xp-save'),/autre onglet/);await second.close();
    await page.reload();assert.equal(await page.inputValue('#xp-title'),'Modifié');
-   console.log(base||'stable','OK');
+   console.log(base||'stable','OK: session, report, PDF, storage isolation, Smart Farm, role and conflict protection');
+   if(base)console.log('JSON transfer, malformed file and deletion OK');
   }
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
