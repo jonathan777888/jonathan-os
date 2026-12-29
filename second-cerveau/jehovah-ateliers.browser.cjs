@@ -182,6 +182,14 @@ async function audioBlocks(browser,base,mobile){
    await require('./source/synapse-connect.test.cjs')(browser,actual);
    await page.goto(actual+'?from=vr');
    await page.locator('#atelierV44').waitFor();
+   // In both editions a local session starts on the exercise grid. Merely
+   // visiting it must neither show the private reader nor load a cloud study.
+   await page.locator('#scCollection').waitFor();
+   assert.equal(await page.locator('#scCollection option').count(),1);
+   assert.equal(await page.locator('#scReview').isVisible(),false);
+   assert.equal(await page.locator('#scThread').textContent(),'');
+   assert.equal(await page.locator('#scOlder').isVisible(),false);
+   assert.equal(await page.locator('#learnTopic').isVisible(),true);
    assert.equal(await page.locator('.a44-card').count(),20);
    assert.equal(await page.locator('#return').getAttribute('href'),'./index.html#synapse-vr');
    await page.evaluate(()=>{localStorage.setItem('second-brain-method-workspaces-v35','{"technical":"must-stay"}');localStorage.removeItem('syn-jehovah-ateliers-v1');});
@@ -431,6 +439,7 @@ async function audioBlocks(browser,base,mobile){
    await study.goto(base+'jehovah-ateliers.html');
    await study.locator('#jhWait a').waitFor();
    assert.equal(await study.locator('#jhScript').count(),0);
+   assert.equal(await study.locator('#scThread').count(),0);
    await study.close();
    console.log('OK : 12 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
    console.log('OK : bulle Jéhovah, 20 méthodes identiques, annulation en VR, ouverture en 2D et retour en VR');

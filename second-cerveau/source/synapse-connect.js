@@ -1,17 +1,40 @@
 // Loaded inside the biblical editor only, after its account check.
 // An incoming collection is an immutable template. Edits use a separate key.
-function connectStudies({host,topic,dialog,base,activate,exportActive}) {
+function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}) {
   const access = window.synStudyAccess;
   const store = window.synapseWorkshopRecovery;
   const panel = document.createElement('section');
   panel.id = 'synapseConnect';
   panel.setAttribute('aria-label', 'Études reçues');
-  panel.innerHTML = '<label for="scCollection">Étude ouverte</label><div class="scLine"><select id="scCollection"><option value="">Mes réponses sur cet appareil</option></select><button type="button" class="a44-btn" id="scRefresh">Actualiser</button></div><p role="status" aria-live="polite"></p><a href="./index.html#jehovah" hidden>Se connecter dans Synapse</a>';
-  const style = document.createElement('style');
-  style.textContent = '#synapseConnect{border-left:4px solid #80603c;padding:14px 18px;background:#fffaf3;margin:18px 0;border-radius:0 12px 12px 0;color:#453823}#synapseConnect label{font-weight:650}#synapseConnect .scLine{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}#scCollection{padding:10px;font:inherit;flex:1;min-width:min(100%,230px);width:100%;max-width:100%;color:inherit;border:1px solid #bfad95;border-radius:8px;background:white}#synapseConnect p{font-size:14px;margin:7px 0 0;overflow-wrap:anywhere}#synapseConnect a{color:#614b33;font-weight:600}#scReturn{margin-top:8px}';
-  document.head.append(style);
+  panel.innerHTML = `
+    <div class="scLine scTop">
+      <label for="scCollection">Mes ateliers reçus</label>
+      <span id="scCount"></span>
+    </div>
+    <div class="scLine">
+      <select id="scCollection"><option value="">Mes réponses sur cet appareil</option></select>
+      <button type="button" class="a44-btn" id="scRefresh">Actualiser</button>
+    </div>
+    <p role="status" aria-live="polite"></p>
+    <button type="button" class="a44-btn" id="scOlder" hidden>Afficher les études précédentes</button>
+    <a href="./index.html#jehovah" hidden>Se connecter dans Synapse</a>
+    <article id="scReview" aria-labelledby="scSubject" hidden>
+      <select id="scMethod" aria-label="Atelier de cette étude" hidden></select>
+      <header>
+        <div class="srKicker" id="scNumber"></div>
+        <h2 id="scSubject" tabindex="-1"></h2>
+      </header>
+      <div id="scThread"></div>
+      <nav class="scLine" aria-label="Parcourir les ateliers reçus">
+        <button type="button" id="scPrevious" class="a44-btn">← Précédent</button>
+        <button type="button" id="scNext" class="a44-btn">Suivant →</button>
+        <button type="button" id="scEdit" class="a44-btn primary">Ouvrir l’exercice</button>
+      </nav>
+    </article>`;
   document.querySelector('.theme').before(panel);
-  const select=panel.querySelector('select'), refresh=panel.querySelector('button'), status=panel.querySelector('p');
+  const get=id=>panel.querySelector('#'+id);
+  const select=get('scCollection'),refresh=get('scRefresh'),status=panel.querySelector('[role=status]');
+  const review=get('scReview'),method=get('scMethod'),previous=get('scPrevious'),nextButton=get('scNext'),exercise=get('scEdit');
   const controls=host.lastElementChild;
   const extra = document.createElement('button');
   extra.type='button';extra.id='scExport';extra.className='a44-btn';extra.textContent='Exporter cette étude';extra.hidden=true;
@@ -19,8 +42,20 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
   const back = document.createElement('button');
   back.id='scReturn';back.type='button';back.className='a44-btn';back.hidden=true;back.textContent='Retrouver mes anciennes réponses';
   panel.append(back);
+  const more=document.createElement('button');
+  more.type='button';more.className='a44-btn';more.id='scExercises';more.hidden=true;
+  more.setAttribute('aria-controls','atelierV44');
+  panel.append(more);
+  function expand(show){
+    host.classList.toggle('scFolded',!show);
+    more.setAttribute('aria-expanded',String(show));
+    more.textContent=show?'Masquer les autres exercices':'Voir les autres exercices';
+  }
+  more.onclick=()=>expand(host.classList.contains('scFolded'));
   extra.onclick=()=>{if(access.ready() && selected)exportActive()};
   let choices=new Map(), selected='', switching=false, touched=false, localTopic=topic.value;
+  let pages=[],currentIndex=-1,loadedPages=1;
+  const older=get('scOlder');
   const mark=()=>{touched=true};
   host.addEventListener('click',mark,true);
   topic.addEventListener('input',mark);
@@ -58,32 +93,78 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
     if(!count)return;
     return {id:row.delivery_id,user,key:'syn-jh-connect-v1:'+user+':'+row.delivery_id,title:label(pack.topic),entries,count,when:label(row.created_at).slice(0,10)};
   }
-  function report(){
+  const canRead=item=>item&&access.ready()&&access.account()===item.user;
+  function showReview(focus=false){
     const current=choices.get(selected);
-    status.textContent=current?'Synapse Connect · '+current.count+' atelier(s) reçu(s). Tes modifications restent sur cet appareil.':'Tes réponses d’origine sont conservées sur cet appareil.';
+    const visible=!!canRead(current);
+    review.hidden=!visible;
+    topic.closest('.theme').hidden=visible;
+    host.classList.toggle('scReceived',visible);
+    if(!visible){get('scThread').replaceChildren();get('scSubject').textContent='';return}
+    const i=currentIndex;
+    const entry=current.entries[i];
+    if(!entry)return;
+    method.replaceChildren();
+    method.hidden=current.count===1;
+    if(!method.hidden)for(const key of Object.keys(current.entries)){
+      method.add(new Option('Atelier '+(+key+1)+' · '+defs[key][0],key));
+    }
+    method.value=String(i);
+    const model=studyReview(entry,i,defs[i],current.annotations?.[i]);
+    get('scNumber').textContent='Atelier '+(i+1)+' · '+defs[i][0];
+    get('scSubject').textContent=model.subject.title;
+    showStudyReview(get('scThread'),model);
+    const position=pages.findIndex(p=>p.id===selected&&p.index===i);
+    previous.disabled=position<=0;
+    nextButton.disabled=position<0||position===pages.length-1;
+    if(focus){
+      get('scSubject').focus({preventScroll:true});
+      review.scrollIntoView({block:'start'});
+    }
+  }
+  function report(){
+    status.textContent=selected?'Étude reçue. Tes modifications dans l’exercice restent sur cet appareil.':'Tes réponses d’origine sont conservées sur cet appareil.';
   }
   function busy(value){
-    switching=value;select.disabled=refresh.disabled=back.disabled=value;
+    switching=value;select.disabled=refresh.disabled=back.disabled=method.disabled=exercise.disabled=older.disabled=value;
   }
-  async function choose(id,auto=false){
+  async function choose(id,auto=false,index,focus=false){
     const item=choices.get(id);
-    if((id&&!item)||switching||!access.ready()||dialog.open){select.value=selected;return}
+    if((id&&!canRead(item))||switching||!access.ready()||dialog.open){select.value=selected;return}
     busy(true);
     try{
       const key=item?.key||base;
-      await store.init(key);
+      if(id!==selected)await store.init(key);
       if(dialog.open||!access.ready()||(item&&item.user!==access.account())||(auto&&touched))return;
       if(!selected)localTopic=topic.value;
-      activate(key,item?.entries||{});
+      if(id!==selected){
+        activate(key,item?.entries||{});
+        more.hidden=item?.count!==1;
+        expand(more.hidden);
+      }
       topic.value=item?.title||localTopic;
       selected=id;
+      currentIndex=item?(item.entries[index]?index:Number(Object.keys(item.entries)[0])):-1;
       controls.hidden=!!id;
       controls.style.display=id?'none':'';
       extra.hidden=back.hidden=!id;
+      showReview(focus);
       report();
     }finally{select.value=selected;busy(false)}
   }
-  async function receive(auto,quiet=false){
+  function move(delta){
+    if(switching||dialog.open)return;
+    const pos=pages.findIndex(p=>p.id===selected&&p.index===currentIndex);
+    const to=pages[pos+delta];
+    if(pos!==-1&&to){mark();choose(to.id,false,to.index,true)}
+  }
+  previous.onclick=()=>move(-1);
+  nextButton.onclick=()=>move(1);
+  method.onchange=()=>{mark();choose(selected,false,Number(method.value))};
+  exercise.onclick=()=>{
+    if(!switching&&!dialog.open&&canRead(choices.get(selected)))edit(currentIndex,exercise);
+  };
+  async function receive(auto,quiet=false,loadMore=false){
     if(switching||!access.ready())return;
     if(!access.account()){
       status.textContent='Connecte ton compte Synapse pour afficher les études reçues.';
@@ -94,19 +175,40 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
     let first='';
     try {
       const account=access.account();
-      const rows=await access.studies();
-      if(!access.ready()||account!==access.account()||!Array.isArray(rows))throw Error();
-      const next=new Map();
-      for(const row of rows){const item=parse(row,account);if(item)next.set(item.id,item)}
-      if(selected&&!next.has(selected))throw Error();
-      const fresh=quiet&&[...next.keys()].some(k=>!choices.has(k));
-      choices=next;
-      while(select.options.length>1)select.remove(1);
-      for(const item of choices.values()){
-        const o=new Option(item.title+' · '+item.when,item.id);select.add(o);
+      const parsed=[];
+      // Retain already loaded pages on refresh and allow older originals to
+      // rejoin their question supplement even across the 40-record boundary.
+      let lastSize=0;
+      for(let page=0;page<loadedPages+Number(loadMore);page++){
+        const rows=await access.studies(page*40);
+        if(!access.ready()||account!==access.account()||!Array.isArray(rows))throw Error();
+        parsed.push(...rows.map(row=>parse(row,account)).filter(Boolean));
+        lastSize=rows.length;
+        if(lastSize<40)break;
       }
+      const next=studyInbox(parsed);
+      if(selected&&!next.has(selected))throw Error();
+      if(loadMore)loadedPages++;
+      older.hidden=lastSize<40;
+      const fresh=quiet&&[...next.keys()].some(k=>!choices.has(k));
+      // A shared index is only for navigation. Each delivery retains its own
+      // account, editor key, export and original four fields, even on repeats.
+      choices=next;
+      pages=[];
+      while(select.options.length>1)select.remove(1);
+      const firstIndex=item=>Number(Object.keys(item.entries)[0]);
+      for(const item of [...choices.values()].sort((a,b)=>firstIndex(a)-firstIndex(b))){
+        const idx=firstIndex(item);
+        const label=studySubject(item.title,item.count===1?defs[idx][0]:'Étude biblique',idx);
+        const prefix=item.count===1?'Atelier '+(idx+1)+' · ':'';
+        select.add(new Option(prefix+label.title+(item.when?' · '+item.when:''),item.id));
+        for(const n of Object.keys(item.entries))pages.push({id:item.id,index:Number(n)});
+      }
+      const count=new Set(pages.map(p=>p.index)).size;
+      get('scCount').textContent=count?count+' / 20 méthodes':'';
       select.value=selected;
       first=choices.keys().next().value;
+      if(selected&&!dialog.open)showReview();
       if(fresh)status.textContent='Nouvelle étude reçue. Tu peux la choisir dans la liste sans quitter ton travail.';
       else if(!first)status.textContent='Aucune étude reçue pour ce compte.';
       else if(!selected)status.textContent='Études reçues disponibles dans la liste. Tes réponses locales sont conservées.';
@@ -119,6 +221,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive}) {
   select.onchange=()=>{mark();choose(select.value)};
   back.onclick=()=>{mark();choose('')};
   refresh.onclick=()=>receive(false);
+  older.onclick=()=>receive(false,false,true);
   // Refresh the list on return. Never replace an open workshop or a selection.
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&access.account()&&!switching)receive(false,true);
