@@ -162,5 +162,82 @@ module.exports=async function verify(browser,url){
     await page.locator('#scExercises').click();
     assert.equal(await page.locator('#a44cards').isVisible(),true);
     console.log('Study review OK: linked questions, notes, order, multiple studies, isolated edits, safe text and read-only navigation.');
+
+    // Twenty distinct, synthetic receipts. Some have structured questions,
+    // others just notes, and the last group has one prompt-only supplement.
+    const title='Le jardin de démonstration';
+    const originals=Array.from({length:20},(_,i)=>{
+      const fields=['Question 1\nExemple '+(i+1)+' ?\nRéponse 1\nChoix '+(i+1),'','',''];
+      if(i===0)fields[1]=title;
+      if(i===5)fields.splice(0,4,'La terre','Deux exemples','Même sol','Un sol vivant.');
+      if(i===12)fields.splice(0,4,'Observer','Croissance','Synthèse du jardin.','Retenir');
+      if(i>=14)fields.splice(0,4,'Choix '+(i+1),'','Note '+(i+1),'');
+      const record=row(300+i,i,'Atelier '+(i+1)+' — Exemple de terrain '+(i+1),fields);
+      record.created_at=new Date(Date.UTC(2026,0,3,1,5*i)).toISOString();
+      return record;
+    });
+    const prompts=row(340,14,'Questions d’origine · '+title+' · Ateliers 15 à 20',[]);
+    for(let i=14;i<20;i++)prompts.pack.workshops[i]={
+      answers:['Envoi lié '+id(300+i)+'\nQuestion 1\nExemple '+(i+1)+' ?','','','']
+    };
+    const card=originals[1].pack.workshops[1];
+    card.interactiveV44={cards:[{q:'Exemple 2 ?',a:'Choix 2'},{q:'Rappel ?',a:'Une fleur'}],bibleReferences:'Luc 1:1'};
+    originals[7].pack.workshops[7].answers[1]='<img src=x>'+('x'.repeat(500));
+    feed=[wrongAccount,prompts,...originals.slice().reverse(),old];
+    await page.setViewportSize({width:320,height:740});
+    await page.reload();
+    const topic=page.locator('#scTopic');
+    await topic.waitFor({state:'visible'});
+    assert.equal(await topic.locator('h2').textContent(),title);
+    assert.equal(await select.isVisible(),false);
+    assert.equal(await page.locator('#atelierV44').isVisible(),false);
+    assert.deepEqual(await topic.locator(':scope > section').evaluateAll(nodes=>nodes.map(n=>n.id)),['scQuestions','scCornell','scMindMap']);
+    const threadAll=topic.locator('#scQuestions');
+    assert.equal(await threadAll.locator('.stUnit').count(),20);
+    assert.equal(await threadAll.locator('details').count(),2);
+    assert.equal(await threadAll.locator('.srQuestion').count(),19);
+    assert.deepEqual(await threadAll.locator('.srQuestion .srKicker:first-child').allTextContents(),Array.from({length:19},(_,i)=>'Question '+(i+1)));
+    assert.equal(await threadAll.locator('.srQuestion p').last().textContent(),'Choix 20');
+    assert.equal(await threadAll.locator('.srQuestion p').first().textContent(),'Choix 1');
+    assert.match(await threadAll.textContent(),/Réponse de référence/);
+    assert.doesNotMatch(await threadAll.textContent(),/Autre série|Intrus/);
+    assert.equal(await topic.locator('img').count(),0);
+    assert.equal(await topic.locator('#scCornell tbody tr').count(),20);
+    assert.match(await topic.locator('.stSummary').textContent(),/Synthèse du jardin/);
+    assert.match(await topic.locator('#scCornell tbody').textContent(),/Luc 1:1/);
+    await topic.locator('#scRecall').click();
+    assert.equal(await topic.locator('#scCornell tbody td').first().isVisible(),false);
+    assert.equal(await topic.locator('#scCornell tbody th').first().isVisible(),true);
+    assert.equal(await topic.locator('.stSummary').isVisible(),false);
+    await topic.locator('#scRecall').click();
+    assert.equal(await topic.locator('#scCornell tbody td').first().isVisible(),true);
+    assert.equal(await topic.locator('#scMindMap .stRoot').textContent(),title);
+    assert.equal(await topic.locator('#scMindMap li').count(),20);
+    await topic.locator('#scMindMap button').filter({hasText:'Atelier 6'}).click();
+    assert.equal(await threadAll.locator('details').first().evaluate(el=>el.open),true);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.setViewportSize({width:1280,height:800});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await topic.locator('.stPicker summary').click();
+    await topic.locator('.stPicker input').first().uncheck();
+    await topic.locator('.stPicker button').click();
+    assert.equal(await threadAll.locator('.stUnit').count(),19);
+    await page.locator('#scRefresh').click();
+    await page.locator('#scRefresh:enabled').waitFor();
+    assert.equal(await threadAll.locator('.stUnit').count(),19);
+    await page.locator('#scRead').click();
+    assert.equal(await topic.textContent(),'');
+    assert.equal(await select.inputValue(),id(314));
+    assert.equal(await thread.locator('.srQuestion p').textContent(),'Choix 15');
+    await page.locator('#scRead').click();
+    assert.equal(await threadAll.locator('.stUnit').count(),20);
+    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
+    // Do not infer a missing workshop from a different subject or prior run.
+    feed=feed.filter(r=>r.delivery_id!==id(307));
+    await page.goto(url+'?vue=sujet');
+    await topic.waitFor({state:'visible'});
+    assert.equal(await threadAll.locator('.stUnit').count(),6);
+    assert.doesNotMatch(await threadAll.textContent(),/Choix 1\b/);
+    console.log('Unified subject OK: ordered thread, Cornell recall, final map, safe text, grouping, navigation, mobile and desktop.');
   }
 };

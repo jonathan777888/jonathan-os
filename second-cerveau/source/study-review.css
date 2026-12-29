@@ -19,23 +19,23 @@
 #scCollection{flex:1 1 200px}
 #synapseConnect button,#synapseConnect select{min-height:44px}
 #synapseConnect select:focus-visible{outline:3px solid #aa855b;outline-offset:2px}
-#synapseConnect [role=status],#scThread .srInfo{font-size:13px;color:var(--sr-muted);margin:9px 0}
+#synapseConnect [role=status],:is(#scThread,#scQuestions) .srInfo{font-size:13px;color:var(--sr-muted);margin:9px 0}
 #synapseConnect a{color:#614b33;font-weight:600}
 #scReview{border-top:1px solid var(--sr-edge);padding-top:18px;margin-top:18px;scroll-margin-top:10px}
 #scReview header{margin:8px 0 20px}
 #scMethod{margin-bottom:18px}
-#scReview h2{font:600 clamp(25px,4vw,35px)/1.15 Georgia,serif;letter-spacing:-.02em;margin:6px 0 0}
-#scThread{max-width:72ch}
-#scThread section{margin:16px 0;white-space:pre-wrap}
-#scThread h4{margin:0 0 6px;font-size:16px;line-height:1.4}
-#scThread p{margin:4px 0 0;font-size:16px;line-height:1.62}
-#scReview .srKicker{font-weight:750;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--sr-accent)}
-#scThread .srQuestion{border:1px solid var(--sr-edge);border-radius:12px;padding:clamp(13px,2vw,21px);background:white}
-#scThread .srQuestion h4{margin:4px 0 13px;font-size:17px}
-#scThread .srNote{padding-left:15px;border-left:3px solid #cfb591}
-#scThread .srReferences{color:var(--sr-muted)}
-#scThread .srReferences p{font-size:14px}
-#scThread .srEnd{background:#e8f0e9;padding:16px;border-radius:10px}
+:is(#scReview,#scTopic) h2{font:600 clamp(25px,4vw,35px)/1.15 Georgia,serif;letter-spacing:-.02em;margin:6px 0 0}
+:is(#scThread,#scQuestions){max-width:72ch}
+:is(#scThread,#scQuestions) section{margin:16px 0;white-space:pre-wrap}
+:is(#scThread,#scQuestions) h4{margin:0 0 6px;font-size:16px;line-height:1.4}
+:is(#scThread,#scQuestions) p{margin:4px 0 0;font-size:16px;line-height:1.62}
+:is(#scReview,#scTopic) .srKicker{font-weight:750;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--sr-accent)}
+:is(#scThread,#scQuestions) .srQuestion{border:1px solid var(--sr-edge);border-radius:12px;padding:clamp(13px,2vw,21px);background:white}
+:is(#scThread,#scQuestions) .srQuestion h4{margin:4px 0 13px;font-size:17px}
+:is(#scThread,#scQuestions) .srNote{padding-left:15px;border-left:3px solid #cfb591}
+:is(#scThread,#scQuestions) .srReferences{color:var(--sr-muted)}
+:is(#scThread,#scQuestions) .srReferences p{font-size:14px}
+:is(#scThread,#scQuestions) .srEnd{background:#e8f0e9;padding:16px;border-radius:10px}
 #scReview nav{margin-top:20px;padding-top:14px;border-top:1px solid var(--sr-edge)}
 #scEdit{margin-left:auto}
 #scReturn,#scExercises{margin:12px 8px 0 0}
@@ -46,5 +46,5 @@
   #scReview nav button{flex:1 1 auto}
   #scReview #scEdit{flex-basis:100%}
   #scRefresh{flex:auto}
-  #scReview .srKicker{letter-spacing:.055em}
+  :is(#scReview,#scTopic) .srKicker{letter-spacing:.055em}
 }

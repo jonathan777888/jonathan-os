@@ -1,0 +1,58 @@
+#atelierV44.scReading{display:none!important}
+#scTopic{margin-top:18px;border-top:1px solid var(--sr-edge);padding-top:8px}
+#scTopic header,#scQuestions{margin-inline:auto}
+#scTopic header{max-width:72ch;margin-bottom:26px}
+#scTopic header .srKicker{margin-bottom:6px}
+#scTopic h3{margin:0 0 12px;font:600 clamp(21px,3vw,28px)/1.23 Georgia,serif}
+#scTopic :is(h2,section,.stUnit){scroll-margin-top:18px}
+#scTopic .srInfo,#scTopic .stPicker p{color:var(--sr-muted);font-size:14px;margin:8px 0 16px}
+#scTopic .stNav{margin:20px 0 10px}
+#scTopic .stNav button{flex:1 1 auto}
+#scTopic summary{cursor:pointer;padding:10px 0;font-size:14px;font-weight:650;color:var(--sr-accent)}
+#scTopic summary:focus-visible,#scTopic .stUnit:focus-visible{outline:3px solid #aa855b;outline-offset:3px}
+#scTopic small{display:block;font-size:12px;color:var(--sr-muted);margin-top:4px}
+#scTopic .stPicker[open]{padding:0 16px 16px;background:white;border:1px solid var(--sr-edge);border-radius:12px}
+#scTopic .stPicker label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;border-top:1px solid var(--sr-edge);padding:10px 0;font-size:14px}
+#scTopic .stPicker input{width:20px;height:20px;accent-color:var(--sr-accent);flex:none}
+#scTopic .stPicker button{margin-top:12px}
+#scTopic #scQuestions .stSource{font-size:14px;color:var(--sr-muted);font-weight:650}
+#scTopic #scQuestions div.stUnit{padding-top:10px}
+#scTopic #scQuestions details.stUnit{border-bottom:1px solid var(--sr-edge)}
+#scTopic .stRecap{border-top:1px solid var(--sr-edge);padding:28px 0 0;margin-top:32px}
+#scTopic .stLink{display:block;width:100%;text-align:left;padding:6px 0;background:none;border:0;cursor:pointer;color:var(--sr-accent);font:inherit;font-weight:650;overflow-wrap:anywhere;white-space:normal}
+#scTopic .stLink:is(:hover,:focus-visible){text-decoration:underline}
+#scCornell table{border-collapse:collapse;table-layout:fixed;width:100%;margin-top:16px;background:white;font-size:15px}
+#scCornell :is(td,th){padding:clamp(8px,2vw,16px);border:1px solid var(--sr-edge);text-align:left;vertical-align:top}
+#scCornell thead th{background:#285e50;color:white;font-size:14px}
+#scCornell th:first-child{width:36%}
+#scCornell tbody th{background:#f4f5eb}
+#scCornell tbody td{vertical-align:middle}
+#scCornell .stSummary{padding:18px;background:#e7efe9;border:1px solid #c6d7cd;border-top:0;border-radius:0 0 12px 12px}
+#scCornell .stSummary :is(h4,p){margin:4px 0 8px}
+#scCornell.stHidden :is(td,thead th:nth-child(2),.stSummary){display:none}
+#scCornell.stHidden th:first-child{width:100%}
+#scMindMap .stDiagram{margin:20px 0 30px;--stem:#94ac9c}
+#scMindMap .stRoot{width:fit-content;max-width:92%;margin:0 auto;padding:16px 24px;text-align:center;color:white;background:var(--sr-accent);border-radius:22px;font:600 22px/1.2 Georgia,serif}
+#scMindMap .stBranches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 48px;padding:26px 0 0;position:relative}
+#scMindMap .stBranches::before{content:"";position:absolute;inset:0 auto 0 50%;border-left:2px solid var(--stem)}
+#scMindMap .stBranch{--tone:#316c5b;position:relative;border-radius:14px;padding:14px;border:1px solid var(--sr-edge);background:white;align-self:start}
+#scMindMap .stBranch:nth-child(2n){--tone:#7f512d}
+#scMindMap .stBranch:nth-child(3n){--tone:#475b80}
+#scMindMap .stBranch:nth-child(4n){--tone:#784b6d}
+#scMindMap .stBranch::before{content:"";position:absolute;right:100%;top:26px;width:25px;border-top:2px solid var(--stem)}
+#scMindMap .stBranch:nth-child(odd)::before{left:100%;right:auto}
+#scMindMap .stBranch h4{margin:0 0 8px;color:var(--tone);font-size:17px}
+#scMindMap .stBranch ul{list-style:none;margin:0 0 0 4px;padding:0 0 0 16px;border-left:2px solid color-mix(in srgb,var(--tone),white 65%)}
+#scMindMap .stBranch li{position:relative;line-height:1.38;font-size:14px;margin:6px 0}
+#scMindMap .stBranch li::before{content:"";position:absolute;left:-20px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--tone)}
+#scMindMap .stBranch .stLink{color:var(--sr-ink);font-weight:550}
+@media(max-width:660px){
+  #scTopic .stNav{gap:6px}
+  #scTopic .stNav button{font-size:14px;padding:8px 10px}
+  #scCornell table{font-size:14px}
+  #scCornell th:first-child{width:42%}
+  #scMindMap .stBranches{grid-template-columns:minmax(0,1fr);padding:18px 0 0 20px;gap:12px}
+  #scMindMap .stRoot{margin-left:0;max-width:100%;font-size:20px;border-bottom-left-radius:0}
+  #scMindMap .stBranches::before{left:0}
+  #scMindMap .stBranch::before,#scMindMap .stBranch:nth-child(odd)::before{width:21px;left:auto;right:100%}
+}
