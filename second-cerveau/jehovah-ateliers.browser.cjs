@@ -190,6 +190,9 @@ async function audioBlocks(browser,base,mobile){
    assert.equal(await page.locator('#scThread').textContent(),'');
    assert.equal(await page.locator('#scRead').isVisible(),false);
    assert.equal(await page.locator('#scTopic').textContent(),'');
+   assert.equal(await page.locator('#scSearch').isVisible(),true);
+   assert.equal(await page.locator('#scNew').isVisible(),true);
+   assert.equal(await page.locator('#scResults li').count(),0);
    assert.equal(await page.locator('#scOlder').isVisible(),false);
    assert.equal(await page.locator('#learnTopic').isVisible(),true);
    assert.equal(await page.locator('.a44-card').count(),20);
@@ -442,6 +445,7 @@ async function audioBlocks(browser,base,mobile){
    await study.locator('#jhWait a').waitFor();
    assert.equal(await study.locator('#jhScript').count(),0);
    assert.equal(await study.locator('#scThread').count(),0);
+   assert.equal(await study.locator('#scShelf').count(),0);
    await study.close();
    console.log('OK : 12 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
    console.log('OK : bulle Jéhovah, 20 méthodes identiques, annulation en VR, ouverture en 2D et retour en VR');

@@ -39,7 +39,8 @@ module.exports=async function verify(browser,url){
       localStorage.setItem('second-brain-method-workspaces-v35','{"tech":"private"}');
       localStorage.setItem('sb-'+ref+'-auth-token',JSON.stringify({access_token:'TESTONLY',user:{id:uid}}));
     },{uid,saved});
-    await page.reload();
+    // The explicit received-workshop route keeps the original editor flow.
+    await page.goto(url+'?vue=recus');
     await page.locator('#scReturn:visible').waitFor();
     assert.equal(await page.locator('#scCollection option').count(),2);
     assert.equal(await page.locator('#scMethod option').count(),20);
@@ -246,5 +247,13 @@ module.exports=async function verify(browser,url){
     assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),beforeTopic);
     assert.doesNotMatch(await threadAll.textContent(),/Choix 1\b/);
     console.log('Unified subject OK: ordered thread, Cornell recall, final map, safe text, grouping, navigation, mobile and desktop.');
+
+    feed=[wrongAccount,prompts,...originals.slice().reverse(),old];
+    await require('./study-library.test.cjs')({
+      page,url,uid,title,saved,dialog:studio,
+      withArchive(){
+        feed=[...Array.from({length:40},(_,k)=>row(600+k,k%20,'Archives '+k,['Note','','',''])),...feed];
+      }
+    });
   }
 };

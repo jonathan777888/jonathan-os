@@ -54,13 +54,14 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     more.textContent=show?'Masquer les autres exercices':'Voir les autres exercices';
   }
   more.onclick=()=>expand(host.classList.contains('scFolded'));
-  extra.onclick=()=>{if(access.ready() && selected)exportActive()};
+  extra.onclick=()=>{if(access.ready()&&(selected||project&&!project.draft&&!project.legacy))exportActive()};
   let choices=new Map(), selected='', switching=false, touched=false, localTopic=topic.value;
   let pages=[],currentIndex=-1,loadedPages=1;
   const older=get('scOlder');
   const full=get('scTopic'),read=get('scRead');
-  const direct=new URLSearchParams(location.search).get('vue')==='sujet';
-  let reading=false,picked=null;
+  const view=new URLSearchParams(location.search).get('vue');
+  const direct=view==='sujet';
+  let reading=false,picked=null,project=null;
   const mark=()=>{touched=true};
   host.addEventListener('click',mark,true);
   topic.addEventListener('input',mark);
@@ -103,24 +104,26 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
   const canRead=item=>item&&access.ready()&&access.account()===item.user;
   function setReading(value,focus=false){
     const current=choices.get(selected);
-    reading=!!(value&&canRead(current));
-    get('scBrowse').hidden=select.hidden=reading;
+    const own=project&&shelf.projects.group(project,defs);
+    reading=!!(value&&(own||canRead(current)));
+    shelf.show(project,reading,focus);
+    get('scBrowse').hidden=select.hidden=reading||!!project;
     full.hidden=!reading;
     host.classList.toggle('scReading',reading);
-    read.hidden=!canRead(current);
-    read.textContent=reading?'Voir les ateliers séparément':'Lire le sujet complet';
+    read.hidden=project?(!own||project.legacy):!canRead(current);
+    read.textContent=reading?(project?'Reprendre mes ateliers':'Voir les ateliers séparément'):'Lire le sujet complet';
     read.setAttribute('aria-expanded',String(reading));
-    back.hidden=!selected||reading;
+    back.hidden=project?!project.legacy&&reading:!selected||reading;
     more.hidden=reading||current?.count!==1;
     if(reading){
       review.hidden=true;
       get('scThread').replaceChildren();
       get('scSubject').textContent='';
       topic.closest('.theme').hidden=true;
-      const group=studyGroup(choices,selected,currentIndex,defs);
+      const group=own||studyGroup(choices,selected,currentIndex,defs);
       if(picked&&group.rows.some(r=>picked.has(r.key)))group.selected=picked;
       showStudyTopic(full,group,defs,keys=>{
-        if(!canRead(choices.get(selected))||switching)return;
+        if(!canRead(project||choices.get(selected))||switching)return;
         picked=keys;
         setReading(true,true);
       },get('scCornell')?.classList.contains('stHidden'));
@@ -135,7 +138,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     }
   }
   read.onclick=()=>{
-    if(switching||dialog.open||!canRead(choices.get(selected)))return;
+    if(switching||dialog.open||!canRead(project||choices.get(selected)))return;
     mark();
     setReading(!reading,true);
     report();
@@ -144,7 +147,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     const current=choices.get(selected);
     const visible=!!canRead(current);
     review.hidden=!visible;
-    topic.closest('.theme').hidden=visible;
+    topic.closest('.theme').hidden=visible||!!project;
     host.classList.toggle('scReceived',visible);
     if(!visible){get('scThread').replaceChildren();get('scSubject').textContent='';return}
     const i=currentIndex;
@@ -169,32 +172,40 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     }
   }
   function report(){
+    if(project){
+      status.textContent=reading||project.draft?'':'Les réponses de ce sujet sont sauvegardées dans ce navigateur.';
+      return;
+    }
     status.textContent=reading?'':selected?'Étude reçue. Tes modifications dans l’exercice restent sur cet appareil.':'Tes réponses d’origine sont conservées sur cet appareil.';
   }
   function busy(value){
+    shelf.busy(value);
     switching=value;read.disabled=select.disabled=refresh.disabled=back.disabled=method.disabled=exercise.disabled=older.disabled=value;
   }
-  async function choose(id,auto=false,index,focus=false){
+  async function choose(id,auto=false,index,focus=false,{local=null,complete=false}={}){
     const item=choices.get(id);
-    if((id&&!canRead(item))||switching||!access.ready()||dialog.open){select.value=selected;return}
+    if((id&&!canRead(item))||(local&&!canRead(local))||switching||!access.ready()||dialog.open){select.value=selected;return}
     busy(true);
     try{
-      const key=item?.key||base;
-      if(id!==selected)await store.init(key);
-      if(dialog.open||!access.ready()||(item&&item.user!==access.account())||(auto&&touched))return;
-      if(!selected)localTopic=topic.value;
-      if(id!==selected){
+      const key=local?.key||item?.key||base;
+      const changed=id!==selected||project!==local;
+      if(changed&&!local?.draft)await store.init(key);
+      if(dialog.open||!shelf.projects.valid()||(auto&&touched))return;
+      if(!selected&&!project)localTopic=topic.value;
+      if(changed){
         activate(key,item?.entries||{});
         more.hidden=item?.count!==1;
         expand(more.hidden);
+        picked=null;
       }
-      topic.value=item?.title||localTopic;
+      project=local;
+      topic.value=local?.title??item?.title??localTopic;
       selected=id;
       currentIndex=item?(item.entries[index]?index:Number(Object.keys(item.entries)[0])):-1;
-      controls.hidden=!!id;
-      controls.style.display=id?'none':'';
-      extra.hidden=back.hidden=!id;
-      const openTogether=auto&&item&&(direct||studyGroup(choices,selected,currentIndex,defs).grouped);
+      controls.hidden=!!id||!!project;
+      controls.style.display=controls.hidden?'none':'';
+      extra.hidden=!id&&(!project||project.draft||project.legacy);
+      const openTogether=complete||auto&&item&&(direct||studyGroup(choices,selected,currentIndex,defs).grouped);
       setReading(openTogether,focus);
       report();
     }finally{select.value=selected;busy(false)}
@@ -226,16 +237,24 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
       // Retain already loaded pages on refresh and allow older originals to
       // rejoin their question supplement even across the 40-record boundary.
       let lastSize=0;
-      for(let page=0;page<loadedPages+Number(loadMore);page++){
+      const all=loadMore==='all';
+      const limit=loadedPages+Number(loadMore===true);
+      const seen=new Set();
+      let fetched=0;
+      for(let page=0;page<limit||all;page++){
         const rows=await access.studies(page*40);
         if(!access.ready()||account!==access.account()||!Array.isArray(rows))throw Error();
+        const size=seen.size;
+        for(const row of rows)seen.add(row?.delivery_id);
+        if(rows.length===40&&size===seen.size)throw Error();
+        fetched++;
         parsed.push(...rows.map(row=>parse(row,account)).filter(Boolean));
         lastSize=rows.length;
         if(lastSize<40)break;
       }
       const next=studyInbox(parsed);
       if(selected&&!next.has(selected))throw Error();
-      if(loadMore)loadedPages++;
+      loadedPages=fetched;
       older.hidden=lastSize<40;
       const fresh=quiet&&[...next.keys()].some(k=>!choices.has(k));
       // A shared index is only for navigation. Each delivery retains its own
@@ -271,21 +290,38 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
       }
       if(selected&&!dialog.open&&!(reading&&quiet&&!fresh))setReading(reading);
       if(fresh)status.textContent='Nouvelle étude reçue. Tu peux la choisir dans la liste sans quitter ton travail.';
+      else if(project)report();
       else if(!first)status.textContent='Aucune étude reçue pour ce compte.';
       else if(!selected)status.textContent='Études reçues disponibles dans la liste. Tes réponses locales sont conservées.';
       else report();
     } catch {
       status.textContent='Études distantes indisponibles. Tes réponses restent accessibles. Réessaie avec Actualiser.';
     }finally{busy(false)}
+    shelf.update(choices,!older.hidden&&loadMore!=='all');
     if(auto&&first&&!touched&&!dialog.open)await choose(first,true,initialIndex);
   }
   select.onchange=()=>{mark();choose(select.value)};
-  back.onclick=()=>{mark();choose('')};
+  back.onclick=()=>{mark();choose('',false,undefined,true)};
   refresh.onclick=()=>receive(false);
   older.onclick=()=>receive(false,false,true);
   // Refresh the list on return. Never replace an open workshop or a selection.
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&access.account()&&!switching)receive(false,true);
   });
-  receive(true);
+  const shelf=studyLibrary({
+    panel,host,access,store,base,defs,mark,
+    selectProject:local=>choose('',false,undefined,true,{local,complete:!!local.legacy}),
+    selectStudy:(id,index)=>choose(id,false,index,true,{complete:true}),
+    loadOlder:()=>receive(false,false,'all')
+  });
+  dialog.addEventListener('close',()=>{
+    if(project&&canRead(project)&&!reading)setReading(false);
+  });
+  // The standard entrance starts with the twenty reusable tools. Only an
+  // explicit reading link should auto-open a previous authenticated study.
+  // Keep the original offline grid and its quota-recovery path accessible.
+  if(view==='nouveau'||access.account()&&!direct&&view!=='recus'){
+    choose('',false,undefined,false,{local:{draft:true,key:'syn-jh-blank:'+uid(),title:'',user:access.account()}});
+    receive(false);
+  }else receive(true);
 }

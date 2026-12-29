@@ -8,8 +8,8 @@ function replace(code,old,next){
 module.exports=function connect(base){
  const engine=path.join(base,'jehovah-ateliers.js'),page=path.join(base,'jehovah-ateliers.html');
  const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
- const reader=['study-review.js','study-topic.js','synapse-connect.js'].map(read).join('\n');
- const reviewStyle=['study-review.css','study-topic.css'].map(read).join('\n');
+ const reader=['study-review.js','study-topic.js','study-library.js','synapse-connect.js'].map(read).join('\n');
+ const reviewStyle=['study-review.css','study-topic.css','study-library.css'].map(read).join('\n');
  const setup=`
   connectStudies({
     host:hub, topic:document.getElementById('learnTopic'),dialog:d,base:localCollection,defs,
