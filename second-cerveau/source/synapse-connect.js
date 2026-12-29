@@ -7,17 +7,19 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
   panel.id = 'synapseConnect';
   panel.setAttribute('aria-label', 'Études reçues');
   panel.innerHTML = `
-    <div class="scLine scTop">
+    <div class="scLine scTop" id="scBrowse">
       <label for="scCollection">Mes ateliers reçus</label>
       <span id="scCount"></span>
     </div>
     <div class="scLine">
       <select id="scCollection"><option value="">Mes réponses sur cet appareil</option></select>
+      <button type="button" class="a44-btn primary" id="scRead" aria-controls="scTopic" hidden>Lire le sujet complet</button>
       <button type="button" class="a44-btn" id="scRefresh">Actualiser</button>
     </div>
     <p role="status" aria-live="polite"></p>
     <button type="button" class="a44-btn" id="scOlder" hidden>Afficher les études précédentes</button>
     <a href="./index.html#jehovah" hidden>Se connecter dans Synapse</a>
+    <article id="scTopic" aria-labelledby="scTopicTitle" hidden></article>
     <article id="scReview" aria-labelledby="scSubject" hidden>
       <select id="scMethod" aria-label="Atelier de cette étude" hidden></select>
       <header>
@@ -56,6 +58,9 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
   let choices=new Map(), selected='', switching=false, touched=false, localTopic=topic.value;
   let pages=[],currentIndex=-1,loadedPages=1;
   const older=get('scOlder');
+  const full=get('scTopic'),read=get('scRead');
+  const direct=new URLSearchParams(location.search).get('vue')==='sujet';
+  let reading=false,picked=null;
   const mark=()=>{touched=true};
   host.addEventListener('click',mark,true);
   topic.addEventListener('input',mark);
@@ -63,6 +68,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
   const validId = v=>typeof v==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(v);
   function activity(raw,i){
     const x={};
+    if(label(raw?.bibleReferences))x.bibleReferences=label(raw.bibleReferences);
     if([1,2,10,11,19].includes(i) && Array.isArray(raw?.cards)){
       x.cards=raw.cards.slice(0,150).filter(c=>c && label(c.q) && label(c.a)).map((c,j)=>({
         id:'received-'+i+'-'+j,q:label(c.q),a:label(c.a),source:label(c.source),family:label(c.family),
@@ -91,9 +97,49 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     }
     const count=Object.keys(entries).length;
     if(!count)return;
-    return {id:row.delivery_id,user,key:'syn-jh-connect-v1:'+user+':'+row.delivery_id,title:label(pack.topic),entries,count,when:label(row.created_at).slice(0,10)};
+    const created=label(row.created_at);
+    return {id:row.delivery_id,user,key:'syn-jh-connect-v1:'+user+':'+row.delivery_id,title:label(pack.topic),entries,count,created,when:created.slice(0,10)};
   }
   const canRead=item=>item&&access.ready()&&access.account()===item.user;
+  function setReading(value,focus=false){
+    const current=choices.get(selected);
+    reading=!!(value&&canRead(current));
+    get('scBrowse').hidden=select.hidden=reading;
+    full.hidden=!reading;
+    host.classList.toggle('scReading',reading);
+    read.hidden=!canRead(current);
+    read.textContent=reading?'Voir les ateliers séparément':'Lire le sujet complet';
+    read.setAttribute('aria-expanded',String(reading));
+    back.hidden=!selected||reading;
+    more.hidden=reading||current?.count!==1;
+    if(reading){
+      review.hidden=true;
+      get('scThread').replaceChildren();
+      get('scSubject').textContent='';
+      topic.closest('.theme').hidden=true;
+      const group=studyGroup(choices,selected,currentIndex,defs);
+      if(picked&&group.rows.some(r=>picked.has(r.key)))group.selected=picked;
+      showStudyTopic(full,group,defs,keys=>{
+        if(!canRead(choices.get(selected))||switching)return;
+        picked=keys;
+        setReading(true,true);
+      },get('scCornell')?.classList.contains('stHidden'));
+      if(focus){
+        get('scTopicTitle').focus({preventScroll:true});
+        panel.scrollIntoView({block:'start'});
+      }
+    }else{
+      picked=null;
+      full.replaceChildren();
+      showReview(focus);
+    }
+  }
+  read.onclick=()=>{
+    if(switching||dialog.open||!canRead(choices.get(selected)))return;
+    mark();
+    setReading(!reading,true);
+    report();
+  };
   function showReview(focus=false){
     const current=choices.get(selected);
     const visible=!!canRead(current);
@@ -123,10 +169,10 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     }
   }
   function report(){
-    status.textContent=selected?'Étude reçue. Tes modifications dans l’exercice restent sur cet appareil.':'Tes réponses d’origine sont conservées sur cet appareil.';
+    status.textContent=reading?'':selected?'Étude reçue. Tes modifications dans l’exercice restent sur cet appareil.':'Tes réponses d’origine sont conservées sur cet appareil.';
   }
   function busy(value){
-    switching=value;select.disabled=refresh.disabled=back.disabled=method.disabled=exercise.disabled=older.disabled=value;
+    switching=value;read.disabled=select.disabled=refresh.disabled=back.disabled=method.disabled=exercise.disabled=older.disabled=value;
   }
   async function choose(id,auto=false,index,focus=false){
     const item=choices.get(id);
@@ -148,7 +194,8 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
       controls.hidden=!!id;
       controls.style.display=id?'none':'';
       extra.hidden=back.hidden=!id;
-      showReview(focus);
+      const openTogether=auto&&item&&(direct||studyGroup(choices,selected,currentIndex,defs).grouped);
+      setReading(openTogether,focus);
       report();
     }finally{select.value=selected;busy(false)}
   }
@@ -172,7 +219,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     }
     busy(true);
     if(!quiet)status.textContent='Recherche des études reçues…';
-    let first='';
+    let first='',initialIndex;
     try {
       const account=access.account();
       const parsed=[];
@@ -208,7 +255,21 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
       get('scCount').textContent=count?count+' / 20 méthodes':'';
       select.value=selected;
       first=choices.keys().next().value;
-      if(selected&&!dialog.open)showReview();
+      // When the latest item is a set of linked prompts, open its actual
+      // subject. A direct study link can also reopen the last linked series.
+      if(auto&&first){
+        const links=new Map();
+        for(const p of pages){
+          const s=choices.get(p.id).series?.[p.index];
+          if(!s)continue;
+          if(!links.has(s.id))links.set(s.id,[]);
+          links.get(s.id).push(p);
+        }
+        const latest=(direct?parsed:parsed.slice(0,1)).find(item=>links.get(item.id)?.length>1);
+        const linked=links.get(latest?.id)?.[0];
+        if(linked){first=linked.id;initialIndex=linked.index}
+      }
+      if(selected&&!dialog.open&&!(reading&&quiet&&!fresh))setReading(reading);
       if(fresh)status.textContent='Nouvelle étude reçue. Tu peux la choisir dans la liste sans quitter ton travail.';
       else if(!first)status.textContent='Aucune étude reçue pour ce compte.';
       else if(!selected)status.textContent='Études reçues disponibles dans la liste. Tes réponses locales sont conservées.';
@@ -216,7 +277,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
     } catch {
       status.textContent='Études distantes indisponibles. Tes réponses restent accessibles. Réessaie avec Actualiser.';
     }finally{busy(false)}
-    if(auto&&first&&!touched&&!dialog.open)await choose(first,true);
+    if(auto&&first&&!touched&&!dialog.open)await choose(first,true,initialIndex);
   }
   select.onchange=()=>{mark();choose(select.value)};
   back.onclick=()=>{mark();choose('')};

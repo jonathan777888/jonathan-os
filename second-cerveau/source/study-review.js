@@ -11,6 +11,8 @@ function studySubject(topic,method,index){
 // associate records by text, date, position in the feed or workshop number alone.
 function studyPrompts(item){
   if(!item.title.startsWith('Questions d’origine · '))return null;
+  const title=item.title.slice('Questions d’origine · '.length)
+    .replace(/\s*·\s*Ateliers?\s+\d+(?:\s*(?:à|[-–—])\s*\d+)?\s*$/iu,'').trim();
   const links=[];
   for(const [index,entry] of Object.entries(item.entries)){
     const fields=entry.answers.map(s=>s.replace(/\r\n?/g,'\n').trim());
@@ -27,7 +29,7 @@ function studyPrompts(item){
       }
     }
     if(!prompts.some(group=>group.length))return null;
-    links.push({target:header[1],index,prompts});
+    links.push({target:header[1],index,prompts,series:{id:item.id,title,user:item.user}});
   }
   return links;
 }
@@ -39,12 +41,14 @@ function studyInbox(parsed){
     if(supplement)links.push(...supplement);
     else studies.set(item.id,item);
   }
-  for(const {target,index,prompts} of links){
+  for(const {target,index,prompts,series} of links){
     const source=studies.get(target);
-    if(!source?.entries[index])continue;
+    if(!source?.entries[index]||source.user!==series.user)continue;
     // Newest valid supplement wins. The received answers are immutable.
     source.annotations??={};
     source.annotations[index]??=prompts;
+    source.series??={};
+    source.series[index]??=series;
   }
   return studies;
 }
@@ -149,7 +153,7 @@ function studyReview(record,index,def,annotations){
   return {subject,sections,refs:[...new Set(refs)],end,restored:!!annotations};
 }
 
-function showStudyReview(container,model){
+function showStudyReview(container,model,sequence){
   const fragment=document.createDocumentFragment();
   function el(parent,tag,text,css){
     const node=document.createElement(tag);
@@ -159,14 +163,15 @@ function showStudyReview(container,model){
     return node;
   }
   let n=0;
-  if(model.restored)el(fragment,'p','Questions d’origine et réponses résumées lors de l’envoi.','srInfo');
+  if(!sequence&&model.restored)el(fragment,'p','Questions d’origine et réponses résumées lors de l’envoi.','srInfo');
   for(const part of model.sections){
     if(part.question){
       const block=el(fragment,'section','','srQuestion');
-      el(block,'span','Question '+(++n),'srKicker');
+      n++;
+      el(block,'span','Question '+(sequence?++sequence.count:n),'srKicker');
       el(block,'h4',part.question);
       for(const followup of part.followups||[])el(block,'h4',followup);
-      el(block,'span',part.answers.length?'Réponse':'Réponse non enregistrée','srKicker');
+      el(block,'span',part.reference?'Réponse de référence':part.answers.length?'Réponse':'Réponse non enregistrée','srKicker');
       for(const text of part.answers)el(block,'p',text);
     }else{
       const note=el(fragment,'section','','srNote');
@@ -174,7 +179,7 @@ function showStudyReview(container,model){
       el(note,'p',part.text);
     }
   }
-  if(!n)el(fragment,'p','Les questions d’origine ne figurent pas dans cet envoi. Les notes sont conservées dans leur ordre.','srInfo');
+  if(!sequence&&!n)el(fragment,'p','Les questions d’origine ne figurent pas dans cet envoi. Les notes sont conservées dans leur ordre.','srInfo');
   if(model.refs.length){
     const verses=el(fragment,'section','','srReferences');
     el(verses,'h4','Références bibliques');

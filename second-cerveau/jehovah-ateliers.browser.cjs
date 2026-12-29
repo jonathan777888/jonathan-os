@@ -188,6 +188,8 @@ async function audioBlocks(browser,base,mobile){
    assert.equal(await page.locator('#scCollection option').count(),1);
    assert.equal(await page.locator('#scReview').isVisible(),false);
    assert.equal(await page.locator('#scThread').textContent(),'');
+   assert.equal(await page.locator('#scRead').isVisible(),false);
+   assert.equal(await page.locator('#scTopic').textContent(),'');
    assert.equal(await page.locator('#scOlder').isVisible(),false);
    assert.equal(await page.locator('#learnTopic').isVisible(),true);
    assert.equal(await page.locator('.a44-card').count(),20);
