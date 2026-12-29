@@ -7,14 +7,18 @@ function replace(code,old,next){
 }
 module.exports=function connect(base){
  const engine=path.join(base,'jehovah-ateliers.js'),page=path.join(base,'jehovah-ateliers.html');
- const reader=fs.readFileSync(path.join(__dirname,'synapse-connect.js'),'utf8');
+ const reader=['study-review.js','synapse-connect.js'].map(name=>fs.readFileSync(path.join(__dirname,name),'utf8')).join('\n');
+ const reviewStyle=fs.readFileSync(path.join(__dirname,'study-review.css'),'utf8');
  const setup=`
   connectStudies({
-    host:hub, topic:document.getElementById('learnTopic'),dialog:d,base:localCollection,
+    host:hub, topic:document.getElementById('learnTopic'),dialog:d,base:localCollection,defs,
+    edit(i,button){open(i,button)},
     activate(key,templates){
       if(d.open||!window.synStudyAccess.ready())return;
       stopClock();active=-1;s=null;session=null;focusBack=null;pointer=null;
-      WORK=key;received=templates;drawHub();
+      WORK=key;received=templates;filter=0;
+      $$('[data-filter]',hub).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter==='0')));
+      drawHub();
     },
     exportActive(){window.synapseWorkshopRecovery.download({format:'synapse-biblical-workshops-v1',topic:document.getElementById('learnTopic').value,workshops:read(WORK)},'synapse-etude-privee.json')}
   });
@@ -27,12 +31,18 @@ module.exports=function connect(base){
  script=replace(script,'function backup(){','function backup(){if(WORK!==localCollection)return;');
  script=replace(script,'function save(){if(!s)return false;','function save(){if(!s||!window.synStudyAccess.ready())return false;');
  script=replace(script,"w.updatedAt?' · Enregistré':''","w.updatedAt?' · Enregistré':received[i]?' · Reçu':''");
+ // Only use subject text as a title. Leave each original record untouched.
+ script=replace(script,'id="a44topic" value="${esc(s.topic)}"',
+   'id="a44topic" value="${esc(received[active]&&s.topic?studySubject(s.topic,m[0],active).title:s.topic)}"');
+ script=replace(script,'<h3>${esc(m[0])}</h3><p>${esc(m[2])}</p>',
+   '<h3>${esc(m[0])}</h3><p>${received[i]?esc(studySubject(w.topic,m[0],i).title):esc(m[2])}</p>');
  script=replace(script,'window.synapseWorkshopRecovery.install(WORK);','window.synapseWorkshopRecovery.install(WORK);\n'+reader+'\n'+setup);
  script=replace(script,'Référence saisie par toi','Réponse de référence');
  new vm.Script(script);
  fs.writeFileSync(engine,script);
  const version=require('node:crypto').createHash('sha256').update(script).digest('hex').slice(0,12);
  let html=fs.readFileSync(page,'utf8');
+ html=replace(html,'</head>','<style>'+reviewStyle+'</style></head>');
  html=replace(html,'jehovah-ateliers.js?v=2-recovery','jehovah-ateliers.js?v='+version);
  html=replace(html,'Tes réponses sont locales à ce navigateur, séparées des ateliers techniques. Elles ne sont ni chiffrées ni synchronisées : sur un appareil partagé, évite de noter des informations intimes. La vérification biblique est manuelle.',
   'Les études reçues sont liées à ton compte. Tes réponses, dessins et modifications restent dans ce navigateur, sans chiffrement local. Sur un appareil partagé, évite de noter des informations intimes.');

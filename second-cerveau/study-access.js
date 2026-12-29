@@ -52,14 +52,14 @@
  // The workshop can only download a signed-in user's incoming study packs.
  // No local answer, note or drawing is included in the request.
  const account=()=>workshop&&verified&&matches()&&verified===id?verified:'';
- async function studies(){
+ async function studies(offset=0){
   const uid=account();
   if(!uid)throw Error('Session requise');
   const url=document.querySelector('meta[name="jh-auth"]').content;
   const stored=JSON.parse(localStorage.getItem('sb-'+new URL(url).hostname.split('.')[0]+'-auth-token')||'null');
   if(!stored?.access_token)throw Error('Session expirée');
   const target=new URL('/rest/v1/synapse_connect_studies',url);
-  target.search=new URLSearchParams({select:'user_id,delivery_id,created_at,pack',user_id:'eq.'+uid,order:'created_at.desc',limit:'40'});
+  target.search=new URLSearchParams({select:'user_id,delivery_id,created_at,pack',user_id:'eq.'+uid,order:'created_at.desc,delivery_id.desc',limit:'40',offset:String(offset)});
   const r=await fetch(target,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
    signal:AbortSignal.timeout(12000),headers:{apikey:document.querySelector('meta[name="jh-public"]').content,
    Authorization:'Bearer '+stored.access_token}});

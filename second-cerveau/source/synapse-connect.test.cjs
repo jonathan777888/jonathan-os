@@ -4,6 +4,7 @@ module.exports=async function verify(browser,url){
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   page.setDefaultTimeout(8500);
   const errors=[],reads=[];
+  let feed;
   page.on('pageerror',e=>errors.push(e.message));
   const uid='00000000-0000-4000-8000-000000000003';
   const delivery='00000000-0000-4000-8000-000000000004';
@@ -21,7 +22,7 @@ module.exports=async function verify(browser,url){
     if(u.pathname==='/auth/v1/user')return route.fulfill({json:{id:uid,is_anonymous:false},headers});
     if(u.pathname==='/rest/v1/synapse_connect_studies'){
       reads.push(u.searchParams.get('user_id'));
-      return route.fulfill({headers,json:[
+      return route.fulfill({headers,json:feed||[
         {delivery_id:delivery,created_at:'2026-01-01',user_id:uid,pack},
         {delivery_id:'00000000-0000-4000-8000-000000000005',user_id:'other',pack}
       ]});
@@ -40,6 +41,14 @@ module.exports=async function verify(browser,url){
     await page.reload();
     await page.locator('#scReturn:visible').waitFor();
     assert.equal(await page.locator('#scCollection option').count(),2);
+    assert.equal(await page.locator('#scMethod option').count(),20);
+    assert.equal(await page.locator('#scCount').innerText(),'20 / 20 méthodes');
+    await page.locator('#scMethod').selectOption('18');
+    assert.match(await page.locator('#scThread').innerText(),/reçu 18/);
+    await page.locator('#scNext').click();
+    assert.equal(await page.locator('#scMethod').inputValue(),'19');
+    assert.equal(await page.locator('#scNext').isDisabled(),true);
+    await page.locator('#scMethod').selectOption('0');
     assert.equal(await page.locator('#a44cards article small').filter({hasText:'Reçu'}).count(),20);
     assert.equal(await page.locator('#scCollection').inputValue(),delivery);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -64,7 +73,77 @@ module.exports=async function verify(browser,url){
     await page.locator('#scReturn').click();
     await page.locator('#scReturn').waitFor({state:'hidden'});
     await open(0);assert.equal(await input.inputValue(),'ancienne réponse');
+    await close();
+    await reviewTests();
     assert.deepEqual(errors,[]);
     console.log('Synapse Connect OK: 20 authenticated workshops, scoped edits, reload, cards, map, original answers and drawings retained.');
   }finally{await page.close()}
+
+  async function reviewTests(){
+    const id=n=>'00000000-0111-4000-8000-'+String(n).padStart(12,'0');
+    const row=(n,i,topic,answers)=>({delivery_id:id(n),user_id:uid,created_at:'2026-01-02',
+      pack:{format:pack.format,topic,workshops:{[i]:{topic,answers}}}});
+    const questions='Questions d’origine · Lecture de test';
+    const note=row(30,17,questions,[
+      'Envoi lié '+id(18),'Question 1\nQue lis-tu ?',
+      'Question 2\nQuelle idée ?\nQuestion 3 (phrase 2)\nEt ensuite ?\nQuestion 3 (relance)\nUn exemple ?',''
+    ]);
+    const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+    const source=row(18,17,'Atelier 18 — Un seul thème',[
+      'Texte. Luc 1:1.','Mon observation','Idée A. Idée B.','Une note <img src=x>']);
+    const wrongAccount={...row(31,17,questions,['Envoi lié '+id(18)+'\nQuestion 1\nIntrus ?','','','']),user_id:'other'};
+    const standalone=row(19,18,'Atelier 19 — La lecture',['Que lire ?','Une page','Après lecture','Vérifier le contexte']);
+    const tagged=row(20,19,'Atelier 20 — Synthèse',[
+      'Question 1\nComment ?\nRéponse 1\nAvec soin.\n\nQuestion 2\nPourquoi ?\nRéponse 2\nPour apprendre.',
+      'Références bibliques\nLuc 1:1','Précision\nNote distincte','Conclusion proposée\nRelire demain.'
+    ]);
+    const old=row(25,17,'Autre étude',['Autre série','','','']);
+    feed=[wrongAccount,note,note,tagged,standalone,source,source,old];
+    await page.reload();
+    await page.locator('#scReview:visible').waitFor();
+    const thread=page.locator('#scThread');
+    const select=page.locator('#scCollection');
+    assert.equal(await select.inputValue(),id(20));
+    assert.equal(await select.locator('option').count(),5);
+    assert.equal(await page.locator('#scCount').innerText(),'3 / 20 méthodes');
+    assert.equal(await page.locator('#scSubject').innerText(),'Synthèse');
+    assert.deepEqual(await thread.locator('.srQuestion h4').allTextContents(),['Comment ?','Pourquoi ?']);
+    assert.deepEqual(await thread.locator('.srQuestion p').allTextContents(),['Avec soin.','Pour apprendre.']);
+    assert.equal(await thread.locator('.srReferences p').textContent(),'Luc 1:1');
+    assert.equal(await thread.locator('.srEnd p').textContent(),'Relire demain.');
+    await page.locator('#scPrevious').click();
+    await thread.getByText('Une page',{exact:true}).waitFor();
+    assert.equal(await thread.locator('.srQuestion h4').textContent(),'Que lire ?');
+    assert.equal(await thread.locator('.srQuestion p').textContent(),'Une page');
+    await select.selectOption(id(18));
+    await thread.getByText('Que lis-tu ?',{exact:true}).waitFor();
+    assert.equal(await page.locator('#scSubject').innerText(),'Un seul thème');
+    assert.equal(await thread.locator('.srQuestion').count(),3);
+    assert.deepEqual(await thread.locator('.srQuestion p').allTextContents(),['Mon observation','Idée A.','Idée B.']);
+    assert.equal(await thread.locator('img').count(),0);
+    assert.match(await thread.innerText(),/Une note <img src=x>/);
+    assert.doesNotMatch(await thread.innerText(),/Intrus/);
+    await page.setViewportSize({width:320,height:720});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.locator('#scRefresh').click();
+    await page.locator('#scRefresh:enabled').waitFor();
+    assert.equal(await select.inputValue(),id(18));
+    assert.equal(await thread.locator('.srQuestion').count(),3);
+    await page.locator('#scNext').click();
+    await thread.getByText('Autre série',{exact:true}).waitFor();
+    assert.equal(await thread.locator('.srQuestion').count(),0);
+    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
+    await page.setViewportSize({width:1280,height:800});
+    await page.locator('#scPrevious').click();
+    await thread.getByText('Que lis-tu ?',{exact:true}).waitFor();
+    await page.locator('#scEdit').click();
+    const studio=page.locator('#methodStudioV44');
+    await studio.locator('[data-tab="reponses"]').click();
+    assert.equal(await studio.locator('[data-a="2"]').inputValue(),'Idée A. Idée B.');
+    await studio.locator('[data-action=close]').click();
+    await page.locator('#scReturn').click();
+    await page.locator('#scReview').waitFor({state:'hidden'});
+    assert.equal(await thread.textContent(),'');
+    console.log('Study review OK: linked questions, notes, order, multiple studies, isolated edits, safe text and read-only navigation.');
+  }
 };
