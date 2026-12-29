@@ -750,6 +750,7 @@ function synMinimalBubble(n,mode){
   for(const [label,hash,help] of [
     ['Open World','open','Explorer avec Welson · carnet libre'],
     ['Professional Academy','parcours','17 domaines · 7 étapes par parcours'],
+    ['Expérience','experience','Mes projets, mes heures et mes preuves de compétences'],
     ['Smart Farm','farm','Simuler l’irrigation'],
     ['Kaizen','suivi','Mes acquis et mes essais'],
     ['84 métiers','metiers','Préparer mes candidatures']
@@ -812,6 +813,9 @@ function synMinimalBubble(n,mode){
   const info=synMinimalEl('small','Ouvrir un projet ou en créer un',lab);
   info.style.cssText='display:block;margin-top:3px;color:#c6e5ea;font-size:12px';
   title.after(lab);
+  const experience=synMinimalEl('a','Expérience · Mes preuves de compétences →');
+  experience.href='./pro-ece.html#experience';experience.target='_top';
+  experience.style.cssText=lab.style.cssText;lab.after(experience);
   const wel=synMinimalEl('button','Welson · Caméra ECE / VR');
   const screenLink=synMinimalButton(panel,'Écran Windows en VR',()=>synScreenPC());screenLink.style.cssText=lab.style.cssText;lab.after(screenLink);
   wel.type='button';wel.style.cssText=lab.style.cssText;lab.after(wel);
