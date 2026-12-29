@@ -116,13 +116,21 @@ function studyLibrary({panel,host,access,store,base,defs,mark,selectProject,sele
     clearTimeout(timer);
     const words=key(query.value).split(' ').filter(Boolean);
     const rows=[];
+    let unavailable=false;
     try{
-      for(const p of projects.list()){
-        const detail=p.legacy?'Anciennes réponses sur cet appareil':
+      const local=projects.list(),counts=new Map();
+      for(const p of local)if(!p.legacy)counts.set(p.title,(counts.get(p.title)||0)+1);
+      const repeated=new Set([...counts].filter(([,count])=>count>1).map(([title])=>title));
+      for(const p of local){
+        let detail=p.legacy?'Anciennes réponses sur cet appareil':
           'Sur cet appareil · '+new Date(p.created).toLocaleString('fr-CA',{dateStyle:'medium',timeStyle:'short'});
+        if(!p.legacy&&repeated.has(p.title)){
+          detail='Projet '+counts.get(p.title)+' · '+detail;
+          counts.set(p.title,counts.get(p.title)-1);
+        }
         rows.push({title:p.title,detail,open:()=>selectProject(p)});
       }
-    }catch{get('scFound').textContent='Lecture des sujets locaux indisponible.'}
+    }catch{unavailable=true}
     for(const r of remote){
       const detail='Reçu · '+r.count+' atelier'+(r.count>1?'s':'')+(r.when?' · '+r.when:'');
       rows.push({...r,detail,open:()=>selectStudy(r.id,r.index)});
@@ -150,7 +158,8 @@ function studyLibrary({panel,host,access,store,base,defs,mark,selectProject,sele
       results.append(li);
     }
     const n=results.childElementCount;
-    get('scFound').textContent=(n?n+' sujet'+(n>1?'s':''):'Aucun sujet trouvé')+(more?' · D’autres études sont disponibles.':'');
+    get('scFound').textContent=(n?n+' sujet'+(n>1?'s':''):'Aucun sujet trouvé')+(more?' · D’autres études sont disponibles.':'')+
+      (unavailable?' · Lecture des sujets locaux indisponible.':'');
     if(more&&words.length&&!busy)timer=setTimeout(loadOlder,250);
   }
   query.oninput=()=>{mark();search()};

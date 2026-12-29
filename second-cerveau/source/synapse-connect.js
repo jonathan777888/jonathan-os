@@ -173,7 +173,7 @@ function connectStudies({host,topic,dialog,base,activate,exportActive,defs,edit}
   }
   function report(){
     if(project){
-      status.textContent=reading||project.draft?'':'Tes 20 ateliers sont enregistrés séparément sur cet appareil.';
+      status.textContent=reading||project.draft?'':'Les réponses de ce sujet sont sauvegardées dans ce navigateur.';
       return;
     }
     status.textContent=reading?'':selected?'Étude reçue. Tes modifications dans l’exercice restent sur cet appareil.':'Tes réponses d’origine sont conservées sur cet appareil.';

@@ -27,6 +27,13 @@ module.exports=async function verifyLibrary({page,url,uid,title,saved,dialog,wit
   const baseSnapshot=()=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage)
     .filter(([k])=>!k.startsWith('syn-jh-project-')).sort()));
   const initial=await baseSnapshot();
+  // The previous editor test opened and saved the original record on close.
+  // Validate its original content, then preserve even that exact save time.
+  const beforeLegacy=await page.evaluate(()=>localStorage.getItem('syn-jehovah-ateliers-v1'));
+  const old=JSON.parse(beforeLegacy);
+  assert.ok(old[0].updatedAt);
+  delete old[0].updatedAt;
+  assert.deepEqual(old,JSON.parse(saved));
   await page.setViewportSize({width:320,height:740});
   await page.goto(url+'?from=centre');
   await ready();
@@ -107,12 +114,14 @@ module.exports=async function verifyLibrary({page,url,uid,title,saved,dialog,wit
   await close();
   await search.fill('etang');
   assert.equal(await results.count(),2);
+  assert.match(await results.first().textContent(),/Projet 2/);
+  assert.match(await results.last().textContent(),/Projet 1/);
   await search.fill('Original');
   await results.click();
   await page.locator('#scTopicTitle').waitFor();
   assert.equal(await page.locator('#scTopicTitle').textContent(),'Original');
   assert.match(await page.locator('#scQuestions').textContent(),/ancienne réponse/);
-  assert.equal(await page.evaluate(()=>localStorage.getItem('syn-jehovah-ateliers-v1')),saved);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('syn-jehovah-ateliers-v1')),beforeLegacy);
   assert.equal(await baseSnapshot(),initial);
   await page.evaluate(uid=>{
     const other=uid.slice(0,-1)+'9';
