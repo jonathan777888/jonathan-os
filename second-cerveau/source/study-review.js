@@ -53,11 +53,12 @@ function studyInbox(parsed){
 // readable. Only explicit headings start a new block, never punctuation in prose.
 function studyLines(value){
   const blocks=[];
-  const marker=/^(Question|Réponse|Références(?: bibliques)?|Conclusion(?: proposée)?|Précision|Sujet)(?:[ \t]+(\d{1,3}))?[ \t]*(?:[:：][ \t]*(.*)|[.][ \t]+(.+)|)$/iu;
+  const marker=/^(Question|Réponse|Références(?: bibliques)?|Conclusion(?: proposée)?|Précision|Sujet|[QR](?=\d))(?:[ \t]*(\d{1,3}))?[ \t]*(?:[:：][ \t]*(.*)|[.][ \t]+(.+)|)$/iu;
   for(const line of value.replace(/\r\n?/g,'\n').split('\n')){
     const m=line.match(marker);
     if(m){
-      const tag=m[1].toLocaleLowerCase('fr').split(' ')[0];
+      const name=m[1].toLocaleLowerCase('fr').split(' ')[0];
+      const tag=name==='q'?'question':name==='r'?'réponse':name;
       blocks.push({tag,number:Number(m[2]||0),label:m[1],text:m[3]||m[4]||''});
     }else if(blocks.length)blocks[blocks.length-1].text+='\n'+line;
     else blocks.push({tag:'note',text:line});
@@ -110,7 +111,9 @@ function studyReview(record,index,def,annotations){
       if(b.tag==='question'){
         // Some older notes put a prompt and its answer on the very same line.
         const pair=b.text.match(/^([\s\S]*?\?)\s+((?:\p{Lu}[\p{L}-]+ répond\b|Réponse\s*[:：]|Je\s)[\s\S]+)$/u);
-        pending=ask(pair?.[1]||b.text,b.number,i);
+        const question=pair?.[1]||b.text;
+        if(pending?.question===question&&!pending.number)pending.number=b.number;
+        else pending=ask(question,b.number,i);
         if(pair&&pending){pending.answers.push(pair[2]);pending=null}
         continue;
       }
@@ -136,6 +139,12 @@ function studyReview(record,index,def,annotations){
   if(!refs.length){
     const verses=/(?:^|[^\p{L}\d])((?:[123]\s+)?[A-ZÉÈÊÀÎÔÇ][\p{L}’\-]+\s+\d{1,3}:\d{1,3}(?:\s*[-–,]\s*\d{1,3})*)\b/gu;
     for(const value of record.answers)for(const match of value.matchAll(verses))refs.push(match[1]);
+  }
+  const numbered=sections.filter(s=>s.question&&s.number);
+  if(numbered.length>1&&numbered.length===sections.filter(s=>s.question).length){
+    numbered.sort((a,b)=>a.number-b.number);
+    let k=0;
+    sections.forEach((s,i)=>{if(s.question)sections[i]=numbered[k++]});
   }
   return {subject,sections,refs:[...new Set(refs)],end,restored:!!annotations};
 }

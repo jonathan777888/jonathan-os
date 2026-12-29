@@ -22,7 +22,8 @@ module.exports=async function verify(browser,url){
     if(u.pathname==='/auth/v1/user')return route.fulfill({json:{id:uid,is_anonymous:false},headers});
     if(u.pathname==='/rest/v1/synapse_connect_studies'){
       reads.push(u.searchParams.get('user_id'));
-      return route.fulfill({headers,json:feed||[
+      const offset=Number(u.searchParams.get('offset')||0);
+      return route.fulfill({headers,json:feed?.slice(offset,offset+40)||[
         {delivery_id:delivery,created_at:'2026-01-01',user_id:uid,pack},
         {delivery_id:'00000000-0000-4000-8000-000000000005',user_id:'other',pack}
       ]});
@@ -144,6 +145,22 @@ module.exports=async function verify(browser,url){
     await page.locator('#scReturn').click();
     await page.locator('#scReview').waitFor({state:'hidden'});
     assert.equal(await thread.textContent(),'');
+    // An older delivery must still be reachable and match its own question set.
+    const separate=row(86,1,'Mémoire',['Q2 : Quand ?\nQ1 : Où ?','R1 : Ici\nR2 : Hier','','']);
+    feed=[note,separate,...Array.from({length:38},(_,k)=>row(100+k,k%16,'Exemple '+k,['Note','','',''])),source];
+    await page.reload();
+    await page.locator('#scReview:visible').waitFor();
+    assert.deepEqual(await thread.locator('.srQuestion h4').allTextContents(),['Où ?','Quand ?']);
+    assert.deepEqual(await thread.locator('.srQuestion p').allTextContents(),['Ici','Hier']);
+    await page.locator('#scOlder').click();
+    await page.locator('#scOlder').waitFor({state:'hidden'});
+    assert.equal(await select.inputValue(),id(86));
+    await select.selectOption(id(18));
+    await thread.getByText('Que lis-tu ?',{exact:true}).waitFor();
+    assert.equal(await thread.locator('.srQuestion').count(),3);
+    assert.equal(await page.locator('#scExercises').getAttribute('aria-expanded'),'false');
+    await page.locator('#scExercises').click();
+    assert.equal(await page.locator('#a44cards').isVisible(),true);
     console.log('Study review OK: linked questions, notes, order, multiple studies, isolated edits, safe text and read-only navigation.');
   }
 };
