@@ -165,6 +165,10 @@ module.exports=async function verify(browser,url){
 
     // Twenty distinct, synthetic receipts. Some have structured questions,
     // others just notes, and the last group has one prompt-only supplement.
+    // Closing the editor above saved its own scoped copy. It must survive
+    // opening, filtering, refreshing and leaving the combined reader.
+    const beforeTopic=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+    assert.ok(beforeTopic.includes('syn-jh-connect-v1:'+uid+':'+id(18)));
     const title='Le jardin de démonstration';
     const originals=Array.from({length:20},(_,i)=>{
       const fields=['Question 1\nExemple '+(i+1)+' ?\nRéponse 1\nChoix '+(i+1),'','',''];
@@ -229,14 +233,17 @@ module.exports=async function verify(browser,url){
     assert.equal(await topic.textContent(),'');
     assert.equal(await select.inputValue(),id(314));
     assert.equal(await thread.locator('.srQuestion p').textContent(),'Choix 15');
+    await select.selectOption(id(300));
+    await thread.getByText('Choix 1',{exact:true}).waitFor();
     await page.locator('#scRead').click();
     assert.equal(await threadAll.locator('.stUnit').count(),20);
-    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
+    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),beforeTopic);
     // Do not infer a missing workshop from a different subject or prior run.
     feed=feed.filter(r=>r.delivery_id!==id(307));
     await page.goto(url+'?vue=sujet');
     await topic.waitFor({state:'visible'});
     assert.equal(await threadAll.locator('.stUnit').count(),6);
+    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),beforeTopic);
     assert.doesNotMatch(await threadAll.textContent(),/Choix 1\b/);
     console.log('Unified subject OK: ordered thread, Cornell recall, final map, safe text, grouping, navigation, mobile and desktop.');
   }

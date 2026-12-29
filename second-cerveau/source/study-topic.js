@@ -18,6 +18,18 @@ function studyGroup(choices,id,index,defs){
     }
   }
   const active=rows.find(r=>r.item===current&&r.index===index);
+  if(!active.series){
+    // Entering from an earlier workshop should open the same topic. Follow
+    // only one unambiguous membership and never traverse from link to link.
+    const anchors=new Map();
+    for(const r of rows)if(r.series)anchors.set(r.series.id,r);
+    const matches=[];
+    for(const r of anchors.values()){
+      const group=studyGroup(choices,r.item.id,r.index,defs);
+      if(group.selected.has(active.key))matches.push(group);
+    }
+    if(matches.length===1)return matches[0];
+  }
   const title=active.series?.title||active.topic||active.label;
   const key=studyKey(title);
   const family=rows.filter(r=>active.series?r.series?.id===active.series.id:r.item===current&&!r.series);
