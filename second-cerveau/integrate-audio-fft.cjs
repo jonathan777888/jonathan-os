@@ -17,3 +17,8 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  }
  console.log('Audio FFT integrated: '+base)
 }
+
+// Last step of the Pages build, after all the activity pages exist.
+const installLinks=require('./source/links/install.cjs');
+require('./source/links/test.cjs');
+for(const base of ['public','public/synapse-cloud-pilot'])installLinks(base);

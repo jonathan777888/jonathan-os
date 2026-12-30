@@ -137,6 +137,14 @@ function open(){
   '<nav aria-label="AgriPilot">'+tabs.map((_,i)=>page(i)).join('')+'</nav><main><div id="issue" class="error" '+(issue?'':'hidden')+'>'+esc(issue)+'</div><div role="status" id="message" hidden></div>'+
    [assistant,diagnostic,finance,()=>'<div class="layout"><section class="card paper" id="report">'+report()+'</section><aside>'+group('Partager ma note','<p>Le rapport contient tes observations, tes chiffres et tes décisions. Les échanges IA et les photos restent exclus.</p>'+btn('pdf',icon('doc')+'Imprimer ou créer un PDF','primary')+btn('download',icon('save')+'Télécharger en HTML')+'<p>Le fichier contient des informations du projet. Conserve-le dans un espace privé.</p>')+'</aside></div>',projects][mode]()+
   '</main><footer>'+btn('nav4',icon('gear')+(persist&&storageOK?'Mémoire sur cet appareil':'Session seule · gérer la mémoire'),'link')+btn('exit','Retour à Synapse','link')+'</footer><input type="file" id="image" accept="image/jpeg,image/png,image/webp" hidden><input type="file" id="json" accept=".json,application/json" hidden>';
+  const area=mode===2?'finance':'agri';
+  const prepare=mode===1?{label:'Préparer ma prochaine action',run(value){
+    const field=$('[data-field=next]');
+    if(!ok()||!field)return false;
+    if(field.value.trim())return 'Une action est déjà prévue. Ton texte est conservé.';
+    field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));return true;
+  }}:undefined;
+  window.WelsonLinks?.mount($('main'),area,{compact:true,prepare});
   if(mode===0){mediaUI();activity()}
   if(mode===2)refreshNumbers();
   if(mode===1){const row=$('.steps'),selected=$('.steps .selected');if(row&&selected)row.scrollLeft=selected.offsetLeft-row.offsetLeft-10}
@@ -220,7 +228,9 @@ function open(){
   const p=project(),photo=sample,question=draft.trim()||'Que vois-tu sur cette photo de terrain ?';
   const prev=p.chat.at(-1);
   const hadFeedback=!!feedback;
-  const context=contextFor(p)+(prev?'\nÉchange précédent : '+prev.q.slice(0,132)+' / '+prev.a.slice(0,230):'');
+  // Only the existing on-device worker gets a generic next step, never the source.
+  const suggestion=window.WelsonLinks?.advice('agri')?.tip;
+  const context=(suggestion&&!photo?'Petit geste proposé : '+suggestion+'\n':'')+contextFor(p)+(prev?'\nÉchange précédent : '+prev.q.slice(0,132)+' / '+prev.a.slice(0,230):'');
   const token=++job;
   busy=true;pending='Préparation du modèle local…';feedback='';if(hadFeedback)frame();else activity();
   $('#answer').scrollIntoView({block:'nearest'});
@@ -298,7 +308,17 @@ function open(){
    if(busy&&!confirm('Arrêter l’analyse et changer de dossier ?')){x.value=data.selected;return}
    switchTo(+x.value)
   }
-  if(x.id==='validate'){p.done[p.stage]=x.checked;save();frame()}
+  if(x.id==='validate'){
+   p.done[p.stage]=x.checked;save();
+   // Respect session-only dossiers. Explicit sharing remains available in both modes.
+   if(x.checked&&persist&&storageOK&&!issue)window.WelsonLinks?.signal('agri','agri');
+   frame()
+  }
+  if(x.dataset.num&&persist&&storageOK&&!issue){
+   const {values,errors}=calculate(p.numbers);
+   const ready=[values.result,values.residual].filter(Number.isFinite);
+   if(!errors.length&&ready.length)window.WelsonLinks?.signal('finance',ready.some(n=>n<0)?'budget':'margin');
+  }
   if(x.id==='currency'){
    if(keys.some(k=>p.numbers[k])&&!confirm('Conserver les nombres tels quels et changer uniquement la devise ?')){x.value=p.currency;return}
    p.currency=x.value;save();frame()

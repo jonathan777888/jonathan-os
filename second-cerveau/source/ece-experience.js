@@ -186,7 +186,7 @@ function showExperience(parts) {
    }
    if(p.reviewed&&(!validDate(p.reviewed)||p.reviewed>today())){step(3);el('xp-reviewed').focus();el('xp-save').textContent='Vérifie la date de l’avis.';return}
    if(!projects.includes(p))persist();
-   if(!dirty)report(tab);else el('xp-save').scrollIntoView();
+   if(!dirty){window.WelsonLinks?.signal('evidence','evidence');report(tab)}else el('xp-save').scrollIntoView();
   }
   el('xp-next').onclick=()=>{if(tab===3)preview();else{step(tab+1);scrollTo(0,0)}};
   el('xp-preview').onclick=preview;

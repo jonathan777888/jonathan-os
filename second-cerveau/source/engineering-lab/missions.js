@@ -240,6 +240,7 @@ const ProjectDesk=(()=>{
         if(id==='timer')modify(p=>C.toggle(p.plan[p.index],now));
         else if(id==='done'){
           let done;modify(p=>{done=C.advance(p,now)});
+          window.WelsonLinks?.signal('projects','mission');
           screen=done?'release':'work';info=done?'Étapes terminées. Garde une trace de ton travail.':'Étape enregistrée.';
         }else if(id==='reopen')modify(p=>{p.plan[p.index].done=false});
         else if(id.startsWith('step:')){

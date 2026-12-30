@@ -181,7 +181,7 @@ function saveCycle(){
  for(const k of Object.keys(fields))e[k]=fields[k].value.trim().slice(0,1000);
  if(!e.plan){status.textContent='Écris d’abord une petite amélioration concrète.';fields.plan.focus();return}
  const next=entries.filter(x=>x.id!==e.id).concat(e);
- try{localStorage.setItem(KEY,JSON.stringify({version:1,entries:next}));editing=e.id;render(true);status.textContent=completed(e)?'Cycle documenté. Les récompenses Kaizen ont été recalculées.':'Cycle sauvegardé en cours. Reviens le compléter après ton action.'}catch{status.textContent='Sauvegarde impossible : vérifie le stockage ou le compte.'}
+ try{localStorage.setItem(KEY,JSON.stringify({version:1,entries:next}));editing=e.id;if(completed(e)&&(!prior||!completed(prior)))window.WelsonLinks?.signal('kaizen','cycle');render(true);status.textContent=completed(e)?'Cycle documenté. Les récompenses Kaizen ont été recalculées.':'Cycle sauvegardé en cours. Reviens le compléter après ton action.'}catch{status.textContent='Sauvegarde impossible : vérifie le stockage ou le compte.'}
 }
 function open(id){
  if(!page)install();if(!page)return;
@@ -210,6 +210,7 @@ function psychology(box,key,owner,account){
  root.style.cssText='margin:12px 0;padding:12px;background:#f4f6ed;color:#153c34;border-radius:12px;line-height:1.5';
  const head=el('summary','Togo · 8 études de cas en psychologie humaine',root);
  head.style.cssText='cursor:pointer;font-weight:bold;color:#153c34';
+ window.WelsonLinks?.mount(root,'psychology',{after:head,compact:true});
  el('p','Un stéréotype généralise une idée à un groupe. Un biais peut orienter les indices que tu retiens. Cherche un fait qui pourrait changer ton avis.',root);
  const score=el('strong','',root);
  const pick=el('select',null,root);pick.setAttribute('aria-label','Situation à analyser');
@@ -246,7 +247,7 @@ function psychology(box,key,owner,account){
          line('Retour sur ton idée','Quelle observation te ferait abandonner ou modifier ta solution ?');
          const end=el('div',null,area);
          button(end,'Terminer cette analyse',()=>{
-           try{const s=load();s[i]=true;localStorage.setItem(storeKey,JSON.stringify(s));update();end.textContent='Analyse terminée. Choisis un autre cas dans la liste.'}
+           try{const s=load();s[i]=true;localStorage.setItem(storeKey,JSON.stringify(s));window.WelsonLinks?.signal('learning','practice');update();end.textContent='Analyse terminée. Choisis un autre cas dans la liste.'}
            catch{end.textContent='Progression non enregistrée. Vérifie ton compte et le stockage.'}
          });
        });
@@ -307,7 +308,7 @@ function agriPilot(panel,id){
      try{
        if(blocked()||account!==owner())throw Error();
        const state=read();state[t.key]=c.checked;
-       localStorage.setItem(key,JSON.stringify(state));refresh(state);
+       localStorage.setItem(key,JSON.stringify(state));if(c.checked)window.WelsonLinks?.signal('agri','agri');refresh(state);
      }catch{c.checked=!c.checked;status.textContent='Modification non enregistrée. Rouvre la bulle et vérifie le stockage.'}
    };
  }
@@ -481,7 +482,7 @@ function nbSchool(){
    if(key&&key===nbKey()){
     const s=nbStats();s.miss=[...new Set([...s.miss.filter(id=>!list.some(q=>q.id===id)),...wrong.map(q=>q.id)])];
     if(exam){s.runs++;s.best=Math.max(s.best,score);if(pass)s.passes++}
-    try{localStorage.setItem(key,JSON.stringify(s));render(true)}catch{el('p','Sauvegarde indisponible.',body)}
+    try{localStorage.setItem(key,JSON.stringify(s));window.WelsonLinks?.signal('learning',wrong.length?'retry':'practice');render(true)}catch{el('p','Sauvegarde indisponible.',body)}
    }
    button(body,'Retour à l’auto-école',home);
    if(wrong.length){button(body,'Rejouer les erreurs',()=>run(wrong));el('h2','Corrections de Welson',body);wrong.forEach(review)}

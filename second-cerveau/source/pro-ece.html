@@ -198,7 +198,12 @@ function farm(){
  main.innerHTML='<h2>Synapse Smart Farm</h2><p>Serre simulée · ajuste les paramètres pour irriguer cinq tunnels de 300 plants sans dépasser la réserve ni les 6 heures disponibles. Hypothèses pédagogiques, débit constant.</p><article class="stack" id="sim"></article><a href="#experience-farm">Consigner cette simulation dans Expérience →</a><h3>17 projets associés</h3><div class="grid">'+lessons.map(([s,t],i)=>'<article><small>'+s+'</small><h3>'+t+'</h3><a href="#cours-'+i+'">'+doneCount(i)+' / 7 · Ouvrir</a></article>').join('')+'</div>';
  const sim=el('sim'),inputs=[['Débit (L/min)',5,15,10],['Litres par plant',1,5,3],['Réserve (L)',1000,8000,4000]];
  sim.innerHTML=inputs.map(([s,min,max,v],i)=>'<label>'+s+' · <b id="v'+i+'"></b><br><input type="range" min="'+min+'" max="'+max+'" step="'+(i===2?100:1)+'" id="p'+i+'" value="'+(Number.isFinite(state.p?.[i])?Math.min(max,Math.max(min,state.p[i])):v)+'"></label>').join('')+'<div aria-live="polite" id="result"></div><a href="#cours-9">Travailler les cycles</a>';
- sim.oninput=()=>{state.p=inputs.map((_,i)=>+ (el('v'+i).textContent=el('p'+i).value));let [f,l,b]=state.p,w=1500*l,m=w/f;el('result').innerHTML='<strong>'+w+' L · '+Math.ceil(m)+' min</strong><p>'+(w>b?'Réserve insuffisante. ':'Réserve suffisante. ')+(m>360?'Durée dépassée.':'Durée respectée.')+(m<=360&&w<=b?' ✓ Objectif atteint. Explique ton compromis.':'')+'</p>';save()};sim.oninput()
+ sim.oninput=()=>{state.p=inputs.map((_,i)=>+ (el('v'+i).textContent=el('p'+i).value));let [f,l,b]=state.p,w=1500*l,m=w/f;el('result').innerHTML='<strong>'+w+' L · '+Math.ceil(m)+' min</strong><p>'+(w>b?'Réserve insuffisante. ':'Réserve suffisante. ')+(m>360?'Durée dépassée.':'Durée respectée.')+(m<=360&&w<=b?' ✓ Objectif atteint. Explique ton compromis.':'')+'</p>';save()};sim.oninput();
+ sim.onchange=()=>{
+   if(!persistent)return;
+   const [flow,litres,reserve]=state.p,volume=1500*litres;
+   window.WelsonLinks?.signal('farm',volume<=reserve&&volume/flow<=360?'farm':'limit');
+ }
 }
 const {domains,stage,steps,milestones,progressKey,exploreKey}=SynapseECE;
 const el=id=>document.getElementById(id),main=document.querySelector('main'),key=progressKey();
@@ -286,7 +291,11 @@ function academy(i,message=''){
  main.innerHTML='<div class="split"><a href="#parcours">‹ Mes parcours</a><select id="domain" aria-label="Changer de domaine">'+domainsSelect(i)+'</select></div><div class="layout"><aside class="shell stack"><small>'+doneCount(i)+' étapes sur 7</small><ol class="path">'+steps.map((step,j)=>'<li '+(s===j?'aria-current="step"':'')+' class="'+(s===j?'here':milestones(r)[j]?'past':'')+'" aria-label="'+step+'"><i>'+(milestones(r)[j]?'✓':j+1)+'</i><span>'+step+'</span></li>').join('')+'</ol></aside><article class="stack" id="scene"><span class="kicker">'+d.name+' · '+(steps[s]||'Bilan')+'</span><h1>'+heading+'</h1>'+(r.level===5&&s!==7&&!exam?evidence(i):'')+'<div id="task" class="stack"></div>'+feedback+(exam?'':coach(i,s))+'</article></div><a href="#metiers-'+i+'">Consulter les métiers liés à ce domaine →</a>';
  el('domain').onchange=()=>location.hash='cours-'+el('domain').value;
  const t=el('task');
- function next(text){r.date=new Date().toISOString();academy(i,text);scrollTo(0,0)}
+ function next(text){
+   const advanced=stage(r)>s;
+   r.date=new Date().toISOString();academy(i,text);scrollTo(0,0);
+   if(persistent&&advanced)window.WelsonLinks?.signal('ece','skill');
+ }
  if(el('hint')){
   let n=0;
   const hints=[[d.look,d.start[3]],[ls[3],lab[1]],['Compare les deux relevés avant de prédire.',lab[1]],d.hints,['Quelle hypothèse explique les symptômes ? Recherche une cause vérifiable.',lab[1]],[],['Décris ton protocole puis son résultat.',d.edge]][s];
@@ -395,6 +404,7 @@ function autonomy(i,t,next){
  const checks=ids.map((id,k)=>equal(id,keys[k]));
  r.score=checks.filter(Boolean).length;r.attempts=(r.attempts||0)+1;r.passed=r.score===3;
  r.history=[...(r.history||[]),{at:new Date().toISOString(),inputs:r.exam,score:r.score,checks}].slice(-12);delete r.exam;save();
+ if(persistent&&!r.passed)window.WelsonLinks?.signal('ece','retry');
  if(r.passed)return next('3/3 · Ton examen est réussi.'); 
  t.innerHTML='<h2>'+r.score+' / 3 · Reprise ciblée</h2>'+checks.map((ok,j)=>'<div class="read '+(ok?'':'warn')+'">'+(ok?'✓':'À revoir')+' · '+['Modèle','Transfert','Configuration'][j]+(ok?'':'<br>Ta réponse · '+fmt(numeric(ids[j]))+'<br>Valeur attendue · '+fmt(keys[j])+'<p>'+[lab[1],transferHelp[i],d.hints[1]][j]+'</p>')+'</div>').join('')+action('Recommencer avec un autre cas','again');el('again').onclick=()=>next('');tell('')
  }
@@ -450,7 +460,7 @@ function jobs(d){
  function update(){
  box.firstChild.textContent=(i+1)+' · '+name+' · '+done+'/'+d.length+(ready(i)?' 🟢 Candidature préparée':done===d.length?' · Critères à vérifier':' · En formation')
  }
- box.querySelectorAll('input').forEach((a,k)=>{if(k)a.checked=!!r[k-1];else a.value=r.offer||'';a.oninput=()=>{if(k)job(i)[k-1]=a.checked;else job(i).offer=a.value;save();update()}});
+ box.querySelectorAll('input').forEach((a,k)=>{if(k)a.checked=!!r[k-1];else a.value=r.offer||'';a.oninput=()=>{if(k)job(i)[k-1]=a.checked;else job(i).offer=a.value;save();if(k&&a.checked&&persistent)window.WelsonLinks?.signal('career','career');update()}});
  update();el('list').append(box)
  });el('count').textContent=count+' sur 84 métiers'
  }

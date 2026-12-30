@@ -30,6 +30,11 @@ function synVrInstall(){
  shortcut(toolbar,'Déplacer les bulles',()=>{close();setMoveBubbles(true);tell('Glisse une bulle, puis touche Terminer.')});
  shortcut(toolbar,'Historique',()=>{close();window.SynapseArchiveBridge.history()});
  shortcut(toolbar,'Kaizen',()=>outside('kaizen'));
+ shortcut(toolbar,'Mon prochain geste',()=>{
+  if(!allowed())return;
+  const hint=window.WelsonLinks?.advice('synapse');
+  tell(hint?.tip||'Choisis un repère dans Kaizen pour adapter tes prochaines missions.');
+ });
  menu.prepend(toolbar);
  const opt=$('[data-do="fullscreen"]',menu);if(opt)opt.classList.add('sv-skip');
  document.body.append(page);page.classList.add('sv-native');stage.append(menu);
