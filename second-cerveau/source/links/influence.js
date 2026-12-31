@@ -30,6 +30,79 @@ const influence=(()=>{
       return navigator.locks?.request?await navigator.locks.request(current,apply):apply();
     }catch(e){if(valid(current)){notice=e.message||'Écriture indisponible.';render()}return false}
   }
+  // Only direction, date and practical block remain in memory. Reflection
+  // text is never copied into the XP registry, backups or browser storage.
+  let potentialOwner='',potentialPhase='pending',potentialData=[],potentialRev=0,
+      potentialTicket=0,potentialAt=0,potentialBusy=false,potentialPartial=false;
+  function resetPotential(next,key=''){
+    if(potentialOwner===key&&potentialPhase===next&&!potentialBusy&&!potentialData.length)return;
+    potentialOwner=key;potentialPhase=next;potentialData=[];potentialPartial=false;
+    potentialBusy=false;potentialAt=0;potentialTicket++;potentialRev++;
+  }
+  function syncPotential(force=false){
+    if(!card)return;
+    const profile=storageKey(),cloud=window.SecondBrainCloudV52;
+    const access=instant.reflectionAccess();
+    if(!owner||fault||!profile||access!=='ready'||!cloud?.privateReflections){
+      resetPotential(access==='ready'?'locked':access,profile);return;
+    }
+    if(document.hidden||!card.host.getClientRects().length){
+      resetPotential('pending',profile);return;
+    }
+    if(potentialOwner!==profile)resetPotential('pending',profile);
+    if(potentialBusy||(!force&&Date.now()-potentialAt<60000))return;
+    const id=cloud.getAccountId();
+    if(!id||profile!==PREFIX+'user:'+id)return resetPotential('locked',profile);
+    const ticket=++potentialTicket,now=Date.now();
+    potentialAt=now;potentialBusy=true;potentialPhase='loading';potentialRev++;
+    const current=()=>ticket===potentialTicket&&potentialOwner===profile&&
+      storageKey()===profile&&instant.reflectionAccess()==='ready'&&cloud.getAccountId()===id&&
+      !document.hidden&&card.host.getClientRects().length>0;
+    void (async()=>{
+      let before=null,events=[],partial=false;
+      try{
+        for(let page=0;page<10;page++){
+          const rows=await cloud.privateReflections(id,before);
+          if(!current())return;
+          if(!Array.isArray(rows)||rows.length>10)throw Error('Format');
+          events.push(...potentialEvents(rows,now));
+          if(rows.length<10)break;
+          const cursor=rows.at(-1)?.received,at=Date.parse(cursor);
+          if(typeof cursor!=='string'||!Number.isFinite(at)||cursor===before)throw Error('Pagination');
+          if(at<=now-potentialWindow)break;
+          before=cursor;
+          if(page===9)partial=true;
+        }
+        if(!current())return;
+        potentialData=events;potentialPartial=partial;potentialPhase='ready';
+      }catch{
+        if(!current())return;
+        potentialData=[];potentialPartial=false;potentialPhase='error';
+      }finally{
+        if(ticket===potentialTicket){potentialBusy=false;potentialRev++;render()}
+      }
+    })();
+  }
+  function potentialView(parent,to,now){
+    const p=element(parent,'div',null,'rpgPotential');
+    const head=element(p,'div',null,'rpgTileRow');
+    element(head,'strong','Influence potentielle · 7 jours');
+    if(potentialPhase!=='ready'){
+      element(p,'small',({local:'Connecte-toi pour lire les décisions privées.',paused:'Réception ou interprétation en pause.',locked:'Profil privé indisponible.',error:'Lecture indisponible. Essaie Actualiser.',loading:'Lecture en cours…',pending:'En attente du flux privé.'})[potentialPhase]||'Indisponible');
+      return;
+    }
+    const st=potentialStats(potentialData,to,now);
+    element(head,'strong','Niv. '+st.rank+' / 5','potentialRank');
+    const track=element(p,'div',null,'potentialTrack');track.setAttribute('role','meter');
+    track.setAttribute('aria-label','Influence potentielle de '+influenceNames[to]);track.setAttribute('aria-valuemin','1');
+    track.setAttribute('aria-valuemax','5');track.setAttribute('aria-valuenow',String(st.rank));
+    for(let i=1;i<=5;i++){const cell=element(track,'span');if(i===st.rank)cell.dataset.active='true'}
+    element(p,'strong',st.label);
+    element(p,'small',st.up+' jour'+(st.up===1?'':'s')+' favorable'+(st.up===1?'':'s')+' · '+st.down+' à réorienter');
+    if(st.last)element(p,'small',(st.last.direction>0?'↑ Dernière décision favorable':'↓ Dernière décision à réorienter')+' · '+new Date(st.last.at).toLocaleDateString('fr-CA'));
+    else element(p,'small','Aucune décision orientée attestée pour ce bloc.');
+    if(potentialPartial)element(p,'small','Estimation partielle : 100 réflexions les plus récentes.');
+  }
   function selectField(parent,label,items,placeholder){
     const wrap=element(parent,'label');element(wrap,'span',label);
     const input=element(wrap,'select');input.setAttribute('aria-label',label);
@@ -41,12 +114,13 @@ const influence=(()=>{
   let lastRender='';
   function render(){
     readProofs();if(!card)return;
+    syncPotential();
     const {host,dashboard,unavailable,hero,grid,ledger,links,counts,status,filter:filterInput,form}=card;
     dashboard.hidden=!owner||!!fault;unavailable.hidden=!!owner&&!fault;
     setText(unavailable,fault||'Ouvre ton profil dans Second Cerveau pour accéder à ta progression.');
     if(!owner||fault){hero.replaceChildren();grid.replaceChildren();ledger.replaceChildren();links.replaceChildren();form.hidden=true;return}
     const now=Date.now();const suggestion=suggest(latest,selected,now,viewNow(now));
-    const signature=JSON.stringify([owner,version,filter,selected,notice,suggestion?.tip]);
+    const signature=JSON.stringify([owner,version,filter,selected,notice,suggestion?.tip,potentialRev]);
     if(lastRender===signature)return;lastRender=signature;
     setText(status,notice);status.hidden=!notice;
     const stats=influenceStats(proofs,selected);
@@ -56,7 +130,7 @@ const influence=(()=>{
     setText(counts,total+' preuve'+(total===1?'':'s')+' · '+affected+' activité'+(affected===1?' concernée':'s concernées'));
     hero.replaceChildren();
     const head=element(hero,'div',null,'rpgHeroHead');
-    const title=element(head,'div');element(title,'small','Activité sélectionnée');element(title,'h3',influenceNames[selected]);
+    const title=element(head,'div');element(title,'small','Expérience réelle · action documentée');element(title,'h3',influenceNames[selected]);
     element(head,'div','Niv. '+stats.rank+' / 5','rpgRank');
     const meter=element(hero,'div',null,'rpgMeter');
     meter.setAttribute('role','progressbar');meter.setAttribute('aria-label','XP de '+influenceNames[selected]);meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',String(stats.next||250));meter.setAttribute('aria-valuenow',String(Math.min(stats.xp,stats.next||250)));
@@ -64,6 +138,7 @@ const influence=(()=>{
     element(hero,'strong',stats.label+' · '+stats.xp+' XP');
     element(hero,'small',stats.rank===5?'Niveau maximal de pratique documentée.':stats.diversity?'Applique une influence issue d’une deuxième activité pour atteindre le niveau 5.':(stats.next-stats.xp)+' XP avant le niveau suivant.');
     element(hero,'small',stats.days+' jour'+(stats.days===1?'':'s')+' avec preuve · '+stats.sources+' origine'+(stats.sources===1?' différente':'s différentes'));
+    potentialView(hero,selected,now);
     if(suggestion){
       const lead=element(hero,'div',null,'rpgSuggestion');
       element(lead,'small','Suggestion de Welson · à essayer');
@@ -77,10 +152,14 @@ const influence=(()=>{
       const tile=button(grid,'',()=>setSelected(to),'rpgTile');tile.dataset.rpgBlock=to;
       tile.setAttribute('aria-pressed',String(to===selected));
       const row=element(tile,'span',null,'rpgTileRow');
-      element(row,'b',name);element(row,'small','Niv. '+st.rank);
+      element(row,'b',name);element(row,'small','Exp. '+st.rank+'/5');
       const track=element(tile,'span',null,'rpgMeter');
       const b=element(track,'span');b.style.width=Math.min(100,st.xp/250*100)+'%';
       element(tile,'span',st.xp+' XP · '+matching+' preuve'+(matching===1?'':'s')+(filter?' (filtre)':''),'rpgTileMeta');
+      const potential=potentialPhase==='ready'?potentialStats(potentialData,to,now):null;
+      const line=element(tile,'span',potential?'Influence '+potential.rank+'/5 · '+(potential.up-potential.down>0?'↑':potential.up-potential.down<0?'↓':'↔'):'Influence —','rpgPotentialMeta');
+      if(potential){line.dataset.potentialRank=String(potential.rank);line.dataset.direction=String(Math.sign(potential.up-potential.down))}
+
     }
     const spiritual=element(grid,'div',null,'rpgUnscored');element(spiritual,'b','Jéhovah · relation spirituelle');element(spiritual,'small','Influence visible · aucun niveau ni XP.');
     links.replaceChildren();
@@ -123,7 +202,7 @@ const influence=(()=>{
     const root=host.attachShadow({mode:'open'});element(root,'style',css);
     const panel=element(root,'section',null,'rpgPanel');
     const title=element(panel,'h2','RPG · Influence entre les blocs');title.tabIndex=-1;
-    element(panel,'p','Observe comment une décision se traduit par une action dans une autre activité. Les niveaux mesurent uniquement la pratique que tu documentes.','note');
+    element(panel,'p','Suis les décisions exprimées et leurs effets possibles, puis confirme les répercussions par des actions concrètes.','note');
     const unavailable=element(panel,'p');const dashboard=element(panel,'section');
     const controls=element(dashboard,'div',null,'rpgControls');
     const filterInput=selectField(controls,'Origine de l’influence',influenceSources,'Toutes les origines');
@@ -132,9 +211,12 @@ const influence=(()=>{
     element(dashboard,'small','Le filtre affiche les preuves liées à une origine. Les niveaux restent calculés sur toutes les preuves de chaque activité.');
     const hero=element(dashboard,'section',null,'rpgHero');
     const actions=element(dashboard,'div',null,'row');
+    button(actions,'Actualiser l’influence',()=>{syncPotential(true);render()});
+    button(actions,'Voir mes réflexions privées',()=>instant.open());
     button(actions,'Documenter une action',()=>{readProofs();if(!owner||fault)return;card.target.value=selected;if(filter&&filter!==selected)card.source.value=filter;form.hidden=false;card.note.focus()},'primary');
-    const rulesBox=element(dashboard,'details');element(rulesBox,'summary','Comment gagner des XP ?');
-    element(rulesBox,'p','25 XP par activité destinataire et par jour avec une preuve concrète. Niv. 1 à 0 XP, niv. 2 à 25, niv. 3 à 75, niv. 4 à 150, niv. 5 à 250 avec au moins deux origines différentes. Une conversation ou une suggestion ne rapporte aucun point. Les niveaux ne mesurent pas une compétence certifiée.','note');
+    const rulesBox=element(dashboard,'details');element(rulesBox,'summary','Comment évoluent les deux niveaux ?');
+    element(rulesBox,'p','25 XP par activité destinataire et par jour avec une preuve concrète. Niv. 1 à 0 XP, niv. 2 à 25, niv. 3 à 75, niv. 4 à 150, niv. 5 à 250 avec au moins deux origines différentes. Une conversation ou une suggestion ne rapporte aucun XP. Les niveaux ne mesurent pas une compétence certifiée.','note');
+    element(rulesBox,'p','Influence potentielle : niveau de départ 3 (neutre), +1 ou −1 par jour UTC selon la dernière décision explicitement orientée pour chaque bloc, sur les sept derniers jours, avec limite de 1 à 5. Les décisions favorables ou à réorienter concernent uniquement tes objectifs pratiques. Une difficulté, un doute ou une pensée passagère reste neutre. Les anciens textes sans indication restent neutres. Cet indicateur ne mesure ni ta valeur ni ton état psychologique.','note');
     const form=element(dashboard,'section',null,'rpgForm');form.hidden=true;
     element(form,'h3','Nouvelle preuve d’application');
     const source=selectField(form,'Activité à l’origine',influenceSources,'Choisir une origine');
@@ -162,11 +244,14 @@ const influence=(()=>{
     const grid=element(levels,'div',null,'rpgGrid');
     element(dashboard,'h3','Journal des preuves');
     const ledger=element(dashboard,'div',null,'rpgLedger');
-    element(panel,'small','Registre local partagé entre les deux versions sur ce navigateur et ce profil. Il n’est ni chiffré ni synchronisé dans le cloud. Aucun envoi de tes preuves. Aucun score pour la foi, les prières ou la valeur spirituelle.');
+    element(panel,'small','XP : registre local partagé sur ce navigateur et ce profil, non chiffré et non synchronisé dans le cloud. Influence potentielle : calculée à partir des réflexions privées accessibles sur les deux versions, lors de leur synchronisation horaire. Aucun envoi de preuves ni score pour la foi, les prières ou la valeur spirituelle.');
     card={host,title,dashboard,unavailable,hero,grid,ledger,links,counts,status,filter:filterInput,form,note,confirm:confirmInput,source,target,kind};
     render();
     window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(keyPrefix)){readProofs();render()}});
-    window.addEventListener('pagehide',()=>{note.value='';confirmInput.checked=false;form.hidden=true});
+    new MutationObserver(render).observe(page,{attributes:true,attributeFilter:['class','hidden']});
+    window.addEventListener('pagehide',()=>{resetPotential('pending');note.value='';confirmInput.checked=false;form.hidden=true});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPotential('pending');render()});
+    window.addEventListener('pageshow',render);
   }
   return {start,render,open};
 })();

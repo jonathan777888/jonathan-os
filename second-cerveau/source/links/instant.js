@@ -92,6 +92,13 @@ const instant=(()=>{
       }
     }
   }
+  function reflectionAccess(){
+    identify();
+    if(!owner||!valid(owner))return 'locked';
+    if(owner===local)return 'local';
+    if(latest.paused||latest.manual||data?.enabled===false)return 'paused';
+    return data?.enabled===true?'ready':'pending';
+  }
   function pull(){
     if(document.hidden)return;
     read();identify();
@@ -229,7 +236,10 @@ const instant=(()=>{
           element(block,'p',row.body).style.whiteSpace='pre-wrap';
           for(const [scope,effect] of Object.entries(row.effects)){
             if(!has(scopes,scope))continue;
-            element(block,'strong',scopes[scope][0]);element(block,'p',effect);
+            const tagged=effectDirection(effect);
+            element(block,'strong',scopes[scope][0]);
+            if(own(influenceNames,scope)&&tagged.direction)element(block,'small',tagged.direction>0?'↑ Orientation favorable':'↓ À réorienter');
+            element(block,'p',tagged.text);
           }
         }
         if(before)button(view,'Plus récentes',()=>readPage());
@@ -289,7 +299,7 @@ const instant=(()=>{
       }
     };
     form.ontoggle=()=>{if(!form.open){input.value='';file.value='';preview.replaceChildren();apply.hidden=true}};
-    element(panel,'small','Seuls les thèmes et leurs dates alimentent les suggestions pendant sept jours. Tes tâches, tes réponses et tes scores restent inchangés.');
+    element(panel,'small','Les thèmes alimentent les suggestions pendant sept jours. Les décisions explicitement orientées peuvent changer l’influence potentielle dans Kaizen. Les XP de pratique, tâches et réponses restent inchangés.');
     card={journal,forget,host,title,status,summary,stamp,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message};
     render();
     function wake(){
@@ -299,5 +309,5 @@ const instant=(()=>{
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
     if(document.readyState==='complete')wake();
   }
-  return {list,start,pull,open,render,revision:()=>version};
+  return {list,start,pull,open,render,reflectionAccess,revision:()=>version};
 })();

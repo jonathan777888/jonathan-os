@@ -23,12 +23,15 @@ const run=async(browser,prefix,width)=>{
     const now=Math.floor(Date.now()/1000)-60;
     const feed={enabled:true,topics:{work:now,water:now-2,experiment:now-3,other:now,plan:now-864000},
       changed_at:new Date(now*1000).toISOString(),checked_at:new Date().toISOString()};
-    window.fixture={writes:[],backupWrite:false,feed};
+    window.fixture={writes:[],backupWrite:false,feed,reflections:[
+      {received:new Date().toISOString(),spoken:new Date(Date.now()-60000).toISOString(),body:'<em>Fiction privée</em>',effects:{learning:'[+] Exercice fictif',agri:'[-] Décision fictive',faith:'[+] Aucun score spirituel'}},
+      {received:new Date(Date.now()-100000).toISOString(),spoken:new Date(Date.now()-100000).toISOString(),body:'Ancienne fiction privée',effects:{ece:'Hypothèse fictive historique'}}
+    ]};
     window.supabase={createClient(url){
       localStorage.setItem('sb-'+new URL(url).hostname.split('.')[0]+'-auth-token',JSON.stringify(session));
       return {
         auth:{onAuthStateChange(cb){window.fixture.auth=cb},async getSession(){return {data:{session}}},async getUser(){return {data:{user}}}},
-        async rpc(name){if(name!=='welson_my_reflections')throw Error('RPC');return {data:[{received:new Date().toISOString(),body:'<em>Fiction privée</em>',effects:{learning:'Exercice fictif'}}]}},
+        async rpc(name){if(name!=='welson_my_reflections')throw Error('RPC');return {data:structuredClone(window.fixture.reflections)}},
         from(table){
           let mutation,owner;
           return {
@@ -71,6 +74,23 @@ const run=async(browser,prefix,width)=>{
     await journal.click();
     await card.getByText('Exercice fictif').waitFor({state:'detached'});
     assert.ok(!await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('Fiction privée')));
+    await btn(card,'RPG · Niveaux d’influence').click();
+    const rpg=p.locator('#welson-influence');
+    await rpg.locator('[data-rpg-block=learning] [data-potential-rank="4"]').waitFor();
+    assert.equal(await rpg.locator('[data-rpg-block=agri] [data-potential-rank="2"]').count(),1);
+    assert.equal(await rpg.locator('[data-rpg-block=ece] [data-potential-rank="3"]').count(),1);
+    assert.equal(await rpg.locator('[data-rpg-block=faith]').count(),0);
+    assert.equal(await rpg.locator('[data-rpg-block] [data-potential-rank]').count(),19);
+    assert.match(await rpg.locator('.rpgHero').innerText(),/Éveil · 0 XP/);
+    assert.ok(!(await rpg.evaluate(e=>e.shadowRoot.textContent)).includes('Fiction privée'));
+    await rpg.locator('[data-rpg-block=learning]').click();
+    await rpg.locator('.rpgPotential').getByText('Niv. 4 / 5',{exact:true}).waitFor();
+    await p.evaluate(()=>{fixture.reflections[0].effects.learning='[-] Réorientation fictive'});
+    await btn(rpg,'Actualiser l’influence').click();
+    await rpg.locator('[data-rpg-block=learning] [data-potential-rank="2"]').waitFor();
+    assert.match(await rpg.locator('.rpgHero').innerText(),/Éveil · 0 XP/);
+    assert.ok(await rpg.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await btn(rpg,'Voir mes réflexions privées').click();
     const show=card.getByText('Voir les suggestions par activité',{exact:true});
     await show.click();
     await card.locator('[data-destination]').nth(19).waitFor({state:'attached'});
@@ -96,6 +116,9 @@ const run=async(browser,prefix,width)=>{
     await btn(card,'Suspendre les thèmes').click();
     await btn(card,'Reprendre les thèmes').waitFor();
     assert.equal(await p.evaluate(()=>WelsonLinks.advice('agri')),null);
+    await btn(card,'RPG · Niveaux d’influence').click();
+    assert.equal(await rpg.locator('[data-potential-rank]').count(),0);
+    await btn(rpg,'Voir mes réflexions privées').click();
     await btn(card,'Reprendre les thèmes').click();
     await card.locator('[data-chat-topic=crop]').waitFor();
     p.once('dialog',d=>d.accept());await btn(card,'Effacer les thèmes').click();
@@ -107,6 +130,8 @@ const run=async(browser,prefix,width)=>{
     await p.evaluate(()=>{fixture.auth('SIGNED_OUT',null)});
     assert.equal(await card.locator('[data-chat-topic]').count(),0);
     assert.equal(await p.evaluate(()=>WelsonLinks.advice('learning')),null);
+    assert.equal(await rpg.locator('[data-potential-rank]').count(),0);
+    assert.ok(!await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('Fiction privée')));
     assert.deepEqual(problems,[]);
     console.log('PASS',prefix||'stable',width,'20 activities, isolation, conflict, pause, import, expiry.');
   }catch(e){

@@ -52,4 +52,44 @@ function influenceStats(proofs,to,from=''){
   if(xp>=250&&sources>=2)rank=5;
   return {xp,days,sources,rank,label:ranks[rank-1],next:rank===5?null:xpThresholds[rank],diversity:rank===4&&xp>=250,proofs:valid};
 }
-if(typeof module==='object'&&module.exports)module.exports={influenceNames,influenceSources,proofTypes,ranks,xpThresholds,localDay,proofKey,normalizeProof,decodeInfluence,addInfluence,influenceStats};
+// A separate estimate of practical decisions. Untagged historical hypotheses
+// and neutral observations cannot change the level or XP.
+const potentialLabels=['À réorienter','À clarifier','Équilibre','Favorable','Élan confirmé'];
+const potentialWindow=7*86400000;
+function effectDirection(value){
+  if(typeof value!=='string'||value.length>500)return {direction:0,text:''};
+  const m=/^\[([+0-])\] (\S[\s\S]*)$/.exec(value);
+  return m?{direction:m[1]==='+'?1:m[1]==='-'?-1:0,text:m[2]}:{direction:0,text:value};
+}
+function potentialEvents(rows,now=Date.now()){
+  const events=[];
+  for(const row of rows){
+    const at=Date.parse(row?.spoken);
+    if(!Number.isFinite(at)||at>now||at<=now-potentialWindow||!row.effects||
+      typeof row.effects!=='object'||Array.isArray(row.effects))continue;
+    for(const [to,effect] of Object.entries(row.effects)){
+      if(!own(influenceNames,to))continue;
+      const {direction}=effectDirection(effect);
+      if(direction)events.push({to,at,direction});
+    }
+  }
+  return events;
+}
+function potentialStats(events,to,now=Date.now()){
+  if(!own(influenceNames,to))return null;
+  const days=new Map();
+  for(const e of events){
+    if(e.to!==to||!Number.isFinite(e.at)||e.at>now||e.at<=now-potentialWindow||
+      (e.direction!==1&&e.direction!==-1))continue;
+    const day=new Date(e.at).toISOString().slice(0,10);
+    const prior=days.get(day);
+    if(!prior||e.at>prior.at)days.set(day,e);
+    else if(e.at===prior.at&&e.direction!==prior.direction)days.set(day,{at:e.at,direction:0});
+  }
+  const list=[...days.values()].filter(e=>e.direction);
+  const up=list.filter(e=>e.direction===1).length,down=list.length-up;
+  const rank=Math.max(1,Math.min(5,3+up-down));
+  const last=list.sort((a,b)=>b.at-a.at)[0]||null;
+  return {rank,label:potentialLabels[rank-1],up,down,last};
+}
+if(typeof module==='object'&&module.exports)module.exports={influenceNames,influenceSources,proofTypes,ranks,xpThresholds,localDay,proofKey,normalizeProof,decodeInfluence,addInfluence,influenceStats,effectDirection,potentialEvents,potentialStats,potentialWindow};
