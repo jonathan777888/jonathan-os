@@ -28,6 +28,7 @@ const run=async(browser,prefix,width)=>{
       localStorage.setItem('sb-'+new URL(url).hostname.split('.')[0]+'-auth-token',JSON.stringify(session));
       return {
         auth:{onAuthStateChange(cb){window.fixture.auth=cb},async getSession(){return {data:{session}}},async getUser(){return {data:{user}}}},
+        async rpc(name){if(name!=='welson_my_reflections')throw Error('RPC');return {data:[{received:new Date().toISOString(),body:'<em>Fiction privée</em>',effects:{learning:'Exercice fictif'}}]}},
         from(table){
           let mutation,owner;
           return {
@@ -63,6 +64,13 @@ const run=async(browser,prefix,width)=>{
     for(const k of keys)assert.equal(advice[k]?.via,'chat',k);
     assert.equal(advice.agri.kind,'water');assert.equal(advice.career.kind,'work');assert.equal(advice.ece.kind,'experiment');
     assert.equal(await p.evaluate(()=>fixture.writes.length),0);
+    const journal=card.getByText('Mes réflexions privées · effets possibles',{exact:true});
+    await journal.click();
+    await card.getByText('Exercice fictif').waitFor();
+    assert.equal(await card.getByText('<em>Fiction privée</em>',{exact:true}).count(),1);
+    await journal.click();
+    await card.getByText('Exercice fictif').waitFor({state:'detached'});
+    assert.ok(!await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('Fiction privée')));
     const show=card.getByText('Voir les suggestions par activité',{exact:true});
     await show.click();
     await card.locator('[data-destination]').nth(19).waitFor({state:'attached'});

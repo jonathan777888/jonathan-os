@@ -33,7 +33,7 @@ const instant=(()=>{
     const key=problem?'':activeKey;
     if(key===owner)return;
     if(owner&&owner!==local)try{sessionStorage.removeItem(cacheName(owner))}catch{}
-    channel?.close();channel=null;serial++;version++;owner=key;busy=false;notice='';
+    card?.forget();channel?.close();channel=null;serial++;version++;owner=key;busy=false;notice='';
     data=owner?load(owner):null;
     if(card){card.input.value='';card.file.value='';card.preview.replaceChildren();card.apply.hidden=true}
     if(owner&&owner!==local&&typeof BroadcastChannel==='function'){
@@ -118,6 +118,7 @@ const instant=(()=>{
     const {host,status,stamp,summary,tags,toggle,clear,message,apply,tools,fetch,form}=card;
     const connected=owner&&owner!==local,disabled=latest.manual||latest.paused;
     const active=data?.enabled!==false,ok=!!owner&&!disabled;
+    card.journal.hidden=!connected||disabled||!active; if(card.journal.hidden)card.forget();
     const entries=list(Date.now()),checked=data?.checked_at;
     const sig=JSON.stringify([version,owner,disabled,busy,notice,latest,transient?.hint,entries.map(t=>t.kind)]);
     if(sig===card.sig)return;
@@ -204,6 +205,40 @@ const instant=(()=>{
     const summary=element(panel,'p');
     const stamp=element(panel,'small');
     const tags=element(panel,'div',null,'topics');
+    const journal=element(panel,'details');
+    element(journal,'summary','Mes réflexions privées · effets possibles');
+    const view=element(journal,'div');
+    view.style.overflowWrap='anywhere';
+    let ticket=0;
+    function forget(){ticket++;journal.open=false;view.replaceChildren()}
+    async function readPage(before=null){
+      const key=owner,job=++ticket,cloud=window.SecondBrainCloudV52;
+      const current=()=>job===ticket&&valid(key)&&journal.open&&!journal.hidden&&owner===key&&
+        key===PREFIX+'user:'+cloud?.getAccountId()&&!latest.manual&&!latest.paused&&data?.enabled!==false;
+      if(!current())return forget();
+      view.textContent='Lecture en cours…';
+      try{
+        const rows=await cloud.privateReflections(cloud.getAccountId(),before);
+        if(!current()){if(job===ticket)forget();return}
+        view.replaceChildren();
+        element(view,'small','Pistes à examiner · aucun XP automatique. Ferme ce volet pour masquer tes textes.');
+        if(!rows.length)element(view,'p','Aucune autre réflexion disponible.');
+        for(const row of rows){
+          const block=element(view,'article');
+          element(block,'h3',(row.spoken?'Message du ':'Reçu le ')+new Date(row.spoken||row.received).toLocaleString('fr-CA'));
+          element(block,'p',row.body).style.whiteSpace='pre-wrap';
+          for(const [scope,effect] of Object.entries(row.effects)){
+            if(!has(scopes,scope))continue;
+            element(block,'strong',scopes[scope][0]);element(block,'p',effect);
+          }
+        }
+        if(before)button(view,'Plus récentes',()=>readPage());
+        if(rows.length===10)button(view,'Plus anciennes',()=>readPage(rows.at(-1).received));
+      }catch{if(job===ticket)view.textContent='Lecture indisponible. Ferme puis rouvre ce volet.'}
+    }
+    journal.ontoggle=()=>journal.open?readPage():forget();
+    window.addEventListener('pagehide',forget);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)forget()});
     const destinations=element(panel,'details');
     element(destinations,'summary','Voir les suggestions par activité');
     const routeList=element(destinations,'div',null,'routes');
@@ -255,7 +290,7 @@ const instant=(()=>{
     };
     form.ontoggle=()=>{if(!form.open){input.value='';file.value='';preview.replaceChildren();apply.hidden=true}};
     element(panel,'small','Seuls les thèmes et leurs dates alimentent les suggestions pendant sept jours. Tes tâches, tes réponses et tes scores restent inchangés.');
-    card={host,title,status,summary,stamp,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message};
+    card={journal,forget,host,title,status,summary,stamp,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message};
     render();
     function wake(){
       clearInterval(poll);poll=setInterval(pull,60000);pull();

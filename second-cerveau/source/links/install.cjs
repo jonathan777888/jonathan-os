@@ -26,7 +26,15 @@ function main(h){
   // Let the existing authenticated client read only the current account's
   // history. Never embed a duplicate service key or pass a token to Synapse.
   const bridge='window.SecondBrainCloudV52={async verifyStudyAccount(){';
-  h=once(h,bridge,`window.SecondBrainCloudV52={async chatTopics(expected,request){
+  h=once(h,bridge,`window.SecondBrainCloudV52={async privateReflections(expected,before_time=null){
+    const id=user?.id,version=epoch;
+    const valid=()=>client&&id&&id===expected&&version===epoch&&user?.id===id&&
+      !user.is_anonymous&&!restorePending&&!hasOtherAccountData()&&window.synStudyAccess?.ready()!==false;
+    if(!valid())throw Error('Profil indisponible');
+    const result=await client.rpc('welson_my_reflections',{before_time});
+    if(result.error||!valid())throw Error('Accès indisponible');
+    return result.data;
+  },async chatTopics(expected,request){
     // This feed is separate from the profile backup. Never resolve a save
     // conflict, download the backup or send local content in this operation.
     const id=user?.id,version=epoch;
