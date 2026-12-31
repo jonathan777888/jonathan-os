@@ -14,6 +14,37 @@ function once(code,anchor,replacement){
   return code.replace(anchor,()=>replacement);
 }
 function main(h){
+  // Let the existing authenticated client read only the current account's
+  // history. Never embed a duplicate service key or pass a token to Synapse.
+  const bridge='window.SecondBrainCloudV52={async verifyStudyAccount(){';
+  h=once(h,bridge,`window.SecondBrainCloudV52={async readStudyHistory(){
+    const id=user?.id,version=epoch;
+    if(!client||!id||user.is_anonymous||restorePending||hasOtherAccountData())return null;
+    const result=await client.from(TABLE).select('history:payload->>second-brain-bible-canvas-v18-history').eq('user_id',id).maybeSingle();
+    if(result.error||epoch!==version||user?.id!==id||restorePending||hasOtherAccountData())return null;
+    return result.data?.history??'[]';
+  },async verifyStudyAccount(){`);
+  // A second tab must not look like a restore merely because it opened.
+  // Leave the ownership and cross-tab write guards in place for real edits.
+  const fresh='if(!s)return defaultState();';
+  h=once(h,fresh,fresh+"\n  if(s.meta?.appVersion===APP_VERSION&&s.meta?.schemaVersion===SCHEMA_VERSION&&from===APP_VERSION)return normalize(s,false);");
+  const write='localStorage.setItem(CORNELL_KEY,JSON.stringify(merged));';
+  h=once(h,write,
+    "if(!prior.updatedAt||Object.keys(merged).some(k=>k!=='updatedAt'&&merged[k]!==prior[k]))"+write);
+  const cornell='if(window.SecondBrainCornellV48?.refresh())return;';
+  h=once(h,cornell,cornell+"\n    if(!window.SecondBrainCornellV48&&readJson(CORNELL_KEY,{})?.reviewedByV48)return;");
+  // V13 and V22 used separate closures, so the Agent's state, uid and save
+  // were undefined. Keep its original startup position and source checkboxes,
+  // but let the installer close over the live model (also after an import).
+  const agentStart='// V22 — Agent IA local du Second Cerveau';
+  const agentEnd='// V23 — Onglet Prière';
+  const start=h.indexOf(agentStart),end=h.indexOf(agentEnd,start);
+  assert.ok(start>0&&end>start,'Missing Agent IA installation');
+  const agent=h.slice(start,end);
+  h=once(h,agent,agentStart+'\ninstallLocalAgent();\n\n');
+  h=once(h,"(()=>{\nconst APP_VERSION='13.0.0'","const installLocalAgent=(()=>{\nconst APP_VERSION='13.0.0'");
+  const boundary='})();\n\n// V14 — Emploi du temps';
+  h=once(h,boundary,'return function(){\n'+agent+'};\n'+boundary);
   // A dated save in the Bilan tab is deliberate. Free typing and automatic saves
   // do not publish anything. Only an active choice opts this form in.
   h=once(h,'function writeHistory(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h.slice(0,60)))}catch(e){}}',
@@ -21,16 +52,39 @@ function main(h){
   h=once(h,'writeHistory(h); renderHistory();',
     "if(!writeHistory(h)){document.getElementById('relSaveStatus').textContent='Sauvegarde impossible. Vérifie le stockage.';return}renderHistory();"+
     "if(data.activeSheet==='bilan'&&window.WelsonLinks?.advice('faith')?.aim)window.WelsonLinks.signal('faith','review');");
+  // Both forms share the same check. Keep the draft on cancellation and
+  // roll back a failed write so that retrying cannot create a second task.
+  const addTask=`function addLinkedTask(task){
+    const key=${require('./core.js').taskKey.toString()};
+    const title=key(task.title);
+    const match=state.tasks.find(t=>t.status!=='done'&&
+      key(t.title)===title&&
+      norm(t.domain)===norm(task.domain)&&(t.due||'')===task.due&&(t.nodeId||'')===task.nodeId);
+    if(match&&!confirm('Une tâche identique est déjà ouverte pour cette échéance et cette branche. Ajouter un deuxième exemplaire ?'))return false;
+    state.tasks.push(task);
+    if(!save()){state.tasks.pop();alert('Tâche non enregistrée. Vérifie le stockage de ton appareil.');return false}
+    window.WelsonLinks?.signal('tasks','planned');
+    renderTasks();return true;
+  }`;
+  h=once(h,'function renderTasks(){',addTask+'\nfunction renderTasks(){');
   h=once(h,"if(t)t.status=c.checked?'done':'open';save();renderTasks()",
-    "if(t)t.status=c.checked?'done':'open';if(save()&&t&&c.checked)window.WelsonLinks?.signal('tasks','finished');renderTasks()");
-  h=once(h,"$('taskTitle').value='';save();renderTasks()",
-    "$('taskTitle').value='';if(save())window.WelsonLinks?.signal('tasks','planned');renderTasks()");
+    "if(t){const previous=t.status;t.status=c.checked?'done':'open';"+
+    "if(!save()){t.status=previous;alert('Modification non enregistrée. Vérifie le stockage.')}"+
+    "else if(c.checked)window.WelsonLinks?.signal('tasks','finished');"+
+    "else if(!state.tasks.some(x=>x.status==='done'))window.WelsonLinks?.undoFinish()}renderTasks()");
+  h=once(h,'state.tasks.push({id:uid(),title,domain:', 'if(addLinkedTask({id:uid(),title,domain:');
+  h=once(h,"});$('taskTitle').value='';save();renderTasks()", "}))$('taskTitle').value=''");
+  h=once(h,"state.tasks.push({id:typeof uid", "if(!addLinkedTask({id:typeof uid");
+  h=once(h,"});save();if(typeof renderTasks==='function')renderTasks();t.value='';",
+    "})){statusEl.textContent='Brouillon conservé.';return}t.value='';");
+  h=once(h,"});save();if(typeof renderMemories==='function')renderMemories();",
+    "});if(!save()){state.memories.pop();throw Error('Storage')}window.WelsonLinks?.signal('memory','memo');if(typeof renderMemories==='function')renderMemories();");
   h=once(h,"$('relationLabel').value='';save();renderMap()",
     "$('relationLabel').value='';if(save())window.WelsonLinks?.signal('map','linked');renderMap()");
   h=once(h,"forEach(id=>$(id).value='');save();renderMemories()",
     "forEach(id=>$(id).value='');if(save())window.WelsonLinks?.signal('memory','memo');renderMemories()");
   h=once(h,"save();$('reviewStatus').textContent='Bilan sauvegardé.';",
-    "if(save()){window.WelsonLinks?.signal('review','review');$('reviewStatus').textContent='Bilan sauvegardé.'}else $('reviewStatus').textContent='Enregistrement impossible.';");
+    "if(save()){$('page-review').removeAttribute('data-link-draft');if(reviewHasText(state.reviews[$('reviewDate').value]))window.WelsonLinks?.signal('review','review');$('reviewStatus').textContent='Bilan sauvegardé.'}else $('reviewStatus').textContent='Enregistrement impossible.';");
   h=once(h,'if(session.pos>=session.deck.length)session.complete=true;save();render();',
     "if(session.pos>=session.deck.length)session.complete=true;if(save()&&session.complete)window.WelsonLinks?.signal('learning','practice');render();");
   h=once(h,"    save();render();\n  }catch(err){console.error('V44 action failed'",
@@ -43,6 +97,8 @@ module.exports=function install(base){
   const file=name=>path.join(base,name);
   const get=name=>fs.readFileSync(file(name),'utf8');
   const write=(name,s)=>fs.writeFileSync(file(name),s);
+  const project=get('index.html').match(/const SUPABASE_URL='https:\/\/([a-z0-9]+)\.supabase\.co'/)?.[1];
+  assert.ok(project,'Missing project reference for profile isolation');
   const syn='synapse-entry-vr-v11-voice-motion.js';
   let s=get(syn);
   s=once(s,'synMinimalBubble(n,showMissions);',
@@ -83,8 +139,9 @@ module.exports=function install(base){
     }
     if(name==='pro-ece.html')h=once(h,'src="./ece-experience.js"','src="./ece-experience.js?v='+version(get('ece-experience.js'))+'"');
     // Preserve the locked-down CSP on the journal and the project editor.
-    const tag=h.includes("script-src 'unsafe-inline'") ? '<script data-welson-build>'+bundle+'</script>' :
-      '<script data-welson-build src="./'+shared+'?v='+version(bundle)+'" defer></script>';
+    const marker='<script data-welson-build="'+project+'"';
+    const tag=h.includes("script-src 'unsafe-inline'") ? marker+'>'+bundle+'</script>' :
+      marker+' src="./'+shared+'?v='+version(bundle)+'" defer></script>';
     const end=h.lastIndexOf('</body>')>=0?h.lastIndexOf('</body>'):h.lastIndexOf('</html>');
     assert.ok(end>0,name);
     h=h.slice(0,end)+tag+h.slice(end);

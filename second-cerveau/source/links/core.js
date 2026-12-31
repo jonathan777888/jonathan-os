@@ -63,7 +63,15 @@ const rules = {
     agri:'Avant la prochaine étape, vérifie qu’elle respecte la priorité que tu as choisie.',
     finance:'Avant une dépense, vérifie sa place dans les priorités de ton bilan.',
     ece:'Applique ta décision à un essai concret et note le résultat.',
-    projects:'Choisis une étape de ton projet en accord avec ta décision.'
+    projects:'Choisis une étape de ton projet en accord avec ta décision.',
+    memory:'Note le résultat que tu voudrais observer après cette décision.',
+    map:'Relie ta priorité du jour à une branche où tu peux la mettre en pratique.',
+    career:'Vérifie si les horaires du poste te laissent du temps pour ta priorité.',
+    evidence:'Décris un fait qui montre comment tu as appliqué ta décision.',
+    field:'Choisis une observation qui te permettra de vérifier ton choix.',
+    farm:'Choisis la contrainte à vérifier en premier dans la simulation.',
+    reflection:'Demande un exemple concret pour appliquer ta décision, sans recopier ton bilan.',
+    psychology:'Repère une situation dans laquelle ta décision pourrait être difficile à tenir.'
   },
   plan: {
     tasks:'Transforme cette piste en une tâche qui commence par un verbe.',
@@ -146,7 +154,13 @@ const transfer = {
     career:'Relie ce test à une compétence demandée dans une offre.'},
   evidence:{career:'Compare ta preuve à une exigence du poste sans surestimer ton expérience.'},
   career:{ece:'Choisis une compétence encore à démontrer et ouvre un exercice adapté.'},
-  tasks:{kaizen:'Note ce qui a permis de terminer la tâche et choisis un geste à répéter.'}
+  tasks:{kaizen:'Note ce qui a permis de terminer la tâche et choisis un geste à répéter.'},
+  learning:{ece:'Teste de mémoire une notion du cours avec un exemple chiffré.',
+    projects:'Ajoute un essai qui montre comment tu appliques la notion apprise.'},
+  field:{ece:'Reproduis une observation du terrain avec un essai contrôlé.',
+    agri:'Vérifie si le résultat du terrain change une hypothèse de production.'},
+  finance:{agri:'Vérifie quelle hypothèse a amélioré le solde avant de modifier ton plan.',
+    farm:'Compare le scénario retenu à un réglage qui consomme moins d’eau.'}
 };
 const guided = {
   priority:{tasks:'Choisis d’abord la tâche qui respecte ta priorité du jour.',schedule:'Réserve ton premier créneau à ta priorité avant de remplir le reste.',
@@ -210,23 +224,34 @@ function record(s,from,kind,at=Date.now()){
   return {...s,log:[{from,kind,at},...log].slice(0,60)};
 }
 function choose(s,aim,at=Date.now()){
-  if(s.paused||!(aim===''||has(aims,aim)))return s;
+  if(s.paused||s.aim===aim||!(aim===''||has(aims,aim)))return s;
   const base={...s,aim,anchor:aim?s.anchor:'',log:s.log.filter(e=>e.kind!=='aim')};
   return aim?record(base,'personal','aim',at):base;
 }
 function routine(s){
   return !s.paused&&s.aim&&s.anchor?anchors[s.anchor]+', '+habits[s.aim]:'';
 }
-function suggest(s,target,at=Date.now()){
+// Walk the newest events once, even when several views need advice together.
+function context(s,at=Date.now()){
+  const today=day(at),resolved=new Set(),fresh=[];
+  let helped=false,pressure,planned=false;
+  for(const e of s.log){
+    if(e.kind==='aim'||e.at>at||at-e.at>=3*DAY)continue;
+    if(group[e.kind]==='ease'){
+      if(day(e.at)!==today||helped||resolved.has(e.from))continue;
+      pressure??=e;
+    }
+    if(e.kind==='helped')helped=true;
+    if(['progress','skill','practice','finished','mission','cycle'].includes(e.kind))resolved.add(e.from);
+    if(e.kind==='planned'&&day(e.at)===today)planned=true;
+    fresh.push(e);
+  }
+  return {fresh,pressure,planned};
+}
+function suggest(s,target,at=Date.now(),view=context(s,at)){
   if(s.paused)return null;
   target=scopeOf(target);
-  const fresh=s.log.filter(e=>e.kind!=='aim'&&e.at<=at&&at-e.at<3*DAY)
-    .filter((e,i,list)=>group[e.kind]!=='ease'||(day(e.at)===day(at)&&
-      !list.slice(0,i).some(f=>f.kind==='helped'||(f.from===e.from&&
-        ['progress','skill','practice','finished','mission','cycle'].includes(f.kind)))));
-  // A later success resolves a difficulty in the same area. Positive feedback
-  // about a simplified action also releases the temporary pressure across views.
-  const pressure=fresh.find(e=>group[e.kind]==='ease');
+  const {fresh,pressure,planned}=view;
   const relevant=e=>rules[group[e.kind]||'gain']?.[target]||
     (!group[e.kind]&&transfer[e.from]?.[target]);
   const cause=pressure||fresh.find(e=>e.from!==target&&relevant(e))||fresh.find(e=>e.from!==target)||fresh[0];
@@ -239,6 +264,50 @@ function suggest(s,target,at=Date.now()){
   if(bucket==='ease'&&!custom) tip='En deux minutes, fais seulement le début. '+prompt;
   if(bucket==='break'&&!custom)tip='Après une courte pause, reprends à ton rythme. '+prompt;
   if(s.aim&&prompt!==local)tip+=' '+(pressure?aims[s.aim][1]:local||aims[s.aim][1]);
-  return {cause,tip,action:prompt,minutes:pressure?2:5,aim:aims[s.aim]?.[0]||'',conflict:!!pressure&&fresh.some(e=>e.kind==='planned'&&day(e.at)===day(at))};
+  return {cause,tip,action:prompt,minutes:pressure?2:5,aim:aims[s.aim]?.[0]||'',conflict:!!pressure&&planned};
 }
-if(typeof module==='object'&&module.exports) module.exports={scopes,events,aims,decode,choose,record,suggest,empty,day,routine};
+
+// Offer destinations that actually use this event. Do not attribute an older
+// suggestion to the most recent action, or repeat the current area.
+const priorities={
+  reflect:['tasks','schedule','synapse','ece','agri'],plan:['schedule','tasks','map'],
+  ease:['tasks','schedule','kaizen'],water:['agri','finance','ece'],cost:['agri','tasks','farm'],
+  check:['review','kaizen','memory'],repeat:['schedule','tasks','synapse'],break:['schedule','tasks']
+};
+function effects(s,scope,at=Date.now(),view=context(s,at)){
+  if(s.paused)return [];
+  const cause=view.pressure||view.fresh[0];
+  const type=cause&&(group[cause.kind]||'gain');
+  const handoff=type==='gain'?transfer[cause.from]:null;
+  const local=guided[s.aim];
+  const order=new Set([...(priorities[type]||[]),...Object.keys(handoff||{}),
+    ...Object.keys(rules[type]||{}),...Object.keys(local||{}),'tasks','schedule','kaizen']);
+  const result=[];
+  for(const key of order){
+    if(key===scope)continue;
+    const pick=suggest(s,key,at,view);
+    if(!pick||pick.cause!==cause)continue;
+    if(cause&&!handoff?.[key]&&!rules[type]?.[key])continue;
+    result.push({key,action:pick.action});
+  }
+  return result;
+}
+function feedback(s,scope,at=Date.now()){
+  const from=['faith','psychology','review','personal','reflection'].includes(scope)?'personal':scope;
+  const today=day(at);
+  for(const e of s.log){
+    if(e.at>at||day(e.at)!==today)continue;
+    if(e.kind==='aim'||group[e.kind]==='ease')break;
+    if(e.from===from&&['acted','helped'].includes(e.kind))return e.kind;
+    if(!['acted','helped'].includes(e.kind))break;
+  }
+  return '';
+}
+function practiceDays(s,at=Date.now()){
+  const start=new Date(at);
+  start.setHours(0,0,0,0);start.setDate(start.getDate()-6);
+  return new Set(s.log.filter(e=>['acted','habit'].includes(e.kind)&&e.at>=start&&e.at<=at).map(e=>day(e.at))).size;
+}
+const taskKey=value=>String(value??'').normalize('NFC').trim().toLocaleLowerCase('fr-CA')
+  .replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!]+$/,'').trim();
+if(typeof module==='object'&&module.exports) module.exports={scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey};

@@ -27,16 +27,91 @@ function bubble(panel,node){
   if(title&&area!=='synapse')mount(panel,area,{after:title,compact:true,dark:true});
 }
 const byId=id=>document.getElementById(id);
+// All routes stay within the current build. Only a fixed activity name
+// travels in a URL. A new document must check its own profile before opening.
+const mainTabs={map:'map',tasks:'tasks',schedule:'schedule',learning:'learning',memory:'memory',
+  review:'review',kaizen:'kaizen',synapse:'synapse',reflection:'agent-ia',faith:'jesus-relation',backup:'backup'};
+const files={ece:'pro-ece.html#parcours',evidence:'pro-ece.html#experience',career:'pro-ece.html#metiers',
+  farm:'pro-ece.html#farm',projects:'mes-projets.html',field:'field-guide.html',
+  psychology:'index.html?agripilot=togo'};
+const inAgri=k=>k==='agri'||k==='finance';
+const canVisit=k=>has(mainTabs,k)||inAgri(k)||has(files,k);
+const getTab=k=>has(mainTabs,k)&&document.querySelector('button.tab[data-page="'+mainTabs[k]+'"]');
+function visit(k){
+  if(!canVisit(k)||!storageKey())return;
+  if(has(files,k)){
+    location.replace('./'+files[k]);
+    return;
+  }
+  if(inAgri(k)){
+    window.WelsonAgri?.open(k);
+    return;
+  }
+  const tab=getTab(k);
+  if(!tab)return;
+  if(!tab.classList.contains('active'))tab.click();
+  if(k==='faith')document.querySelector('button[data-rel-sheet="bilan"]')?.click();
+  requestAnimationFrame(()=>{
+    const host=byId('page-'+mainTabs[k])?.querySelector('[data-welson-links]');
+    host?.scrollIntoView({block:'center'});
+    host?.shadowRoot?.querySelector('.strip')?.focus({preventScroll:true});
+  });
+}
+function destination(root,item,k,tip){
+  const sameAgri=inAgri(k)&&item.visitAgri;
+  // Existing modals, fullscreen and unsaved editors stay open in their own tab.
+  const here=sameAgri||(!document.querySelector('dialog[open]')&&!document.fullscreenElement&&
+    window===window.top&&!byId('page-'+mainTabs[k])?.hasAttribute('data-link-draft')&&
+    (getTab(k)||(inAgri(k)&&window.WelsonAgri)));
+  const el=element(root,here?'button':'a',null,'route');
+  el.dataset.destination=k;
+  const copy=element(el,'span');
+  element(copy,'b',scopes[k][0]);
+  element(copy,'span',tip);
+  element(el,'span',here?'›':'↗','arrow').setAttribute('aria-hidden','true');
+  if(here){
+    el.type='button';
+    el.onclick=()=>{
+      if(storageKey()!==item.key)return refresh();
+      closeLinks();
+      if(sameAgri)item.visitAgri(k);else visit(k);
+    };
+  }else{
+    const direct=has(files,k)&&activeKey===PREFIX+'local';
+    el.href=direct?'./'+files[k]:'./index.html#liens-'+k;
+    el.target='_blank';el.rel='noopener noreferrer';
+    el.setAttribute('aria-label',scopes[k][0]+' · '+tip+' (nouvel onglet)');
+  }
+}
+function followRoute(){
+  if(!document.querySelector('.app > #page-map')||window!==window.top)return;
+  const hash=location.hash;
+  const k=hash==='#bilan-liens'?'faith':hash==='#liens'?'kaizen':hash.startsWith('#liens-')?hash.slice(7):'';
+  if(!canVisit(k)||!activeKey)return;
+  if(hash.startsWith('#liens-'))history.replaceState(history.state,'',location.pathname+location.search);
+  visit(k);
+}
+function focusTask(id){
+  const target=Array.from(document.querySelectorAll('#taskList [data-donetask]')).find(el=>el.dataset.donetask===id);
+  target?.closest('.taskline')?.scrollIntoView({block:'center'});
+  target?.focus({preventScroll:true});
+}
 const prepareField=(field,label)=>({label,run(value){
   if(!field||!field.isConnected)return false;
   if(field.value.trim())return 'Ton brouillon est conservé. Utilise un champ vide pour préparer ce geste.';
   field.value=value;
+  field.dispatchEvent(new Event('input',{bubbles:true}));
   requestAnimationFrame(()=>{field.scrollIntoView({block:'center'});field.focus()});
   return true;
 }});
 function installSection(page){
   if(!page.id.startsWith('page-'))return;
   const name=page.id.slice(5),scope=asScope(name);
+  if(name==='kaizen'||name==='review'){
+    page.addEventListener('input',e=>{
+      if(e.target.matches('textarea'))page.setAttribute('data-link-draft','');
+    });
+  }
   if(name==='synapse'){
     // Keep the VR interface in its native mirrored toolbar.
     if(page.classList.contains('sv-native'))return;
@@ -66,7 +141,8 @@ function installSection(page){
       const box=element(root,'div',null,'intent habit');
       const caption=element(box,'strong',null,'tag'),text=element(box,'p'),trigger=element(box,'button');
       trigger.type='button';rows.morning.after(host);
-      slots.add({routine:true,host,rows,caption,text,trigger});
+      const routineItem={routine:true,host,rows,caption,text,trigger};
+      slots.add(routineItem);paint(routineItem);
     }
   }
   if(name==='map'){
@@ -75,10 +151,11 @@ function installSection(page){
     if(!item)return;
     const sync=()=>{
       const focused=page.classList.contains('jhIsolated');
+      if(focused===item.host.classList.contains('jhFocus'))return;
       item.host.classList.toggle('jhFocus',focused);
       item.scope=focused?'faith':scope;
       item.host.dataset.welsonLinks=item.scope;
-      paint();
+      paint(item);
     };
     new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:['class']});
     sync();
@@ -113,14 +190,8 @@ function installMain(app){
     for(const change of changes)for(const node of change.addedNodes)
       if(node.tagName==='DIALOG')handleDialog(node);
   }).observe(document.body,{childList:true});
-  if(location.hash==='#liens'||location.hash==='#bilan-liens'){
-    const link=location.hash==='#bilan-liens';
-    const id=link?'jesus-relation':'kaizen';
-    document.querySelector('.tab[data-page="'+id+'"]')?.click();
-    if(link)document.querySelector('button[data-rel-sheet="bilan"]')?.click();
-    const target=document.querySelector('#page-'+id+' [data-welson-links]');
-    if(target&&!target.hidden)target.scrollIntoView({block:'center'});
-  }
+  window.addEventListener('hashchange',followRoute);
+  followRoute();
 }
 function installPage(){
   const file=location.pathname.split('/').pop().replace(/\.html$/,'');
@@ -174,14 +245,28 @@ function start(){
   window.addEventListener('storage',e=>{
     if(!e.key||e.key===AUTH||e.key===META||e.key.startsWith(PREFIX))refresh();
   });
-  window.addEventListener('secondbrain:auth-change',refresh);
+  window.addEventListener('secondbrain:auth-change',()=>{
+    refresh();if(location.hash.startsWith('#liens-'))followRoute();
+  });
   window.addEventListener('focus',refresh);
   window.addEventListener('pageshow',refresh);
-  window.addEventListener('pagehide',closeLinks);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-syn-lock']});
+  window.addEventListener('pagehide',()=>{clearTimeout(expires);closeLinks()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(expires);else refresh()});
+  new MutationObserver(()=>{
+    refresh();
+    if(location.hash.startsWith('#liens-')||location.hash==='#liens'||location.hash==='#bilan-liens')followRoute();
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-syn-lock']});
+  nextRefresh();
 }
 read();
-window.WelsonLinks=Object.freeze({mount,signal,advice,bubble,bubbleArea});
+function undoFinish(){
+  return commit(s=>{
+    if(s.paused)return s;
+    const today=day(Date.now());
+    const log=s.log.filter(e=>e.from!=='tasks'||e.kind!=='finished'||day(e.at)!==today);
+    return log.length===s.log.length?s:{...s,log};
+  });
+}
+window.WelsonLinks=Object.freeze({mount,signal,advice,bubble,bubbleArea,undoFinish});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
 else start();

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {scopes,events,aims,decode,empty,record,choose,suggest,day,routine}=require('./core.js');
+const {scopes,events,aims,decode,empty,record,choose,suggest,day,routine,effects,feedback,practiceDays,taskKey}=require('./core.js');
 const t=new Date(2026,0,14,12).getTime();
 const start=empty();
 assert.equal(suggest(start,'tasks',t),null);
@@ -52,4 +52,29 @@ for(const key of Object.keys(scopes)){
 }
 assert.equal(s.log.length,60);
 assert.ok(s.log.every(e=>day(e.at)===day(t)));
+const review=record(scheduled,'faith','review',t+1);
+assert.deepEqual(effects(review,'faith',t+2).slice(0,2).map(x=>x.key),['tasks','schedule']);
+assert.match(suggest(review,'career',t+1).tip,/horaires/);
+const success=record(review,'ece','skill',t+3);
+assert.equal(effects(success,'ece',t+4)[0].key,'agri');
+for(const signal of Object.keys(events)){
+  const current=record(success,'agri',signal,t+4);
+  const list=effects(current,'agri',t+5);
+  assert.equal(new Set(list.map(x=>x.key)).size,list.length);
+  assert.ok(!list.some(x=>x.key==='agri'));
+  for(const x of list)assert.equal(x.action,suggest(current,x.key,t+5).action);
+}
+const pressure=record(success,'tasks','load',t+5);
+assert.ok(effects(pressure,'tasks',t+6).every(x=>suggest(pressure,x.key,t+6).minutes===2));
+assert.deepEqual(effects({...pressure,paused:true},'tasks',t+6),[]);
+const acted=record(pressure,'tasks','acted',t+7);
+assert.equal(feedback(acted,'tasks',t+8),'acted');
+assert.equal(feedback(record(acted,'tasks','helped',t+9),'tasks',t+10),'helped');
+assert.equal(feedback(choose(acted,'honesty',t+11),'tasks',t+12),'');
+assert.equal(feedback(record(acted,'ece','skill',t+11),'tasks',t+12),'');
+const days=Array.from({length:10},(_,i)=>({from:'tasks',kind:'acted',at:new Date(2026,0,15-i,15).getTime()}));
+assert.equal(practiceDays({...start,log:days},new Date(2026,0,14,17).getTime()),7);
+assert.equal(taskKey(" L’essai  DE demain. "),taskKey("l'essai de demain"));
+assert.notEqual(taskKey('Essai 1'),taskKey('Essai 2'));
+assert.equal(suggest(record(start,'tasks','load',t),'ece',new Date(2026,0,15,1).getTime()),null);
 console.log('Welson: routing, privacy, feedback and limits verified.');

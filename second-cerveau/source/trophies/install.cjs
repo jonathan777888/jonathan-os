@@ -16,11 +16,20 @@ module.exports=function install(base){
   write(name,once(head(html),'kaizen-dashboard.js?v=6"','kaizen-dashboard.js?v=12"'));
  }
  const academy='synapse-engineer-academy.html';
- let a=head(read(academy));
+ // The Academy permits only inline code and data images. Preserve its CSP
+ // instead of requesting styles and scripts the browser will reject.
+ let a=read(academy);
  a=once(a,'card.append(title,desc,ref,note);','card.append(title,desc,ref,note);if(trophy.unlocked)window.SynapseArt?.decorate(card,trophy,ref);');
  a=once(a,'item.append(title,verse,detail,note);','item.append(title,verse,detail,note);window.SynapseArt?.decorate(item,r,verse);');
  a=once(a,"const track=$('academyVRTrack');track.replaceChildren();","window.SynapseArt?.ultimate(list);const track=$('academyVRTrack');track.replaceChildren();");
  new vm.Script(a.slice(a.indexOf('<script>')+8,a.lastIndexOf('</script>')));
+ const picture=name=>'data:image/webp;base64,'+fs.readFileSync(path.join(base,name)).toString('base64');
+ const cssInline=once(read('gallery.css'),'./awards.webp',picture('awards.webp'));
+ const jsInline=once(read('gallery.js'),'./ultimate.webp',picture('ultimate.webp'));
+ assert.doesNotMatch(cssInline,/<\/style/i);
+ assert.doesNotMatch(jsInline,/<\/script/i);
+ new vm.Script(jsInline);
+ a=once(a,'</head>','<style>'+cssInline+'</style><script>'+jsInline+'</script></head>');
  write(academy,a);
  const dashboard='kaizen-dashboard.js';
  let k=read(dashboard);

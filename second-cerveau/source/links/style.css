@@ -50,5 +50,13 @@ li b{display:block;color:#23433b;font-size:14px}
 li button{flex:none;font-size:13px}
 [role=status]:not(:empty){background:#e2f2e9;border-radius:12px;padding:9px 12px}
 .danger{color:#8c3826}
+.routes{display:grid;gap:8px;min-width:0}
+.route{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;text-align:left;min-width:0;
+  color:#365950;line-height:1.4;font-size:14px;font-weight:430;padding:12px 14px;background:#edf5ee;border:1px solid #d2e3d8;border-radius:14px;text-decoration:none}
+.route b{display:block;color:#174f42;font-weight:690;font-size:15px;margin-bottom:3px}
+.route:hover{background:#e3f1e7;border-color:#55856f}
+.route:focus-visible{outline:3px solid #d58518;outline-offset:2px}
+.route .arrow{flex:none;font-size:20px;color:#216453}
+[role=status] button{display:block;margin-top:6px}
 @media(max-width:410px){main{padding:13px;gap:14px}.intent{padding:12px}.strip{padding:10px;gap:9px}header{padding:14px 16px}.tip{font-size:16px}}
 @media print{:host{display:none!important}}

@@ -24,11 +24,13 @@ function identity(){
 }
 const valid=p=>object(p)&&['name','brief','decision','due','next','source'].every(k=>typeof p[k]==='string')&&['CAD','XOF','EUR','USD'].includes(p.currency)&&object(p.numbers)&&keys.every(k=>p.numbers[k]==null||typeof p.numbers[k]==='string')&&Number.isInteger(p.stage)&&!!stages[p.stage]&&Array.isArray(p.notes)&&p.notes.length===12&&p.notes.every(x=>typeof x==='string')&&Array.isArray(p.done)&&p.done.length===12&&p.done.every(x=>typeof x==='boolean')&&Array.isArray(p.chat)&&p.chat.every(x=>object(x)&&typeof x.q==='string'&&typeof x.a==='string');
 let current;
-function open(){
+function open(area){
  const account=identity();
  if(account===null||window!==window.top||current)return;
  const key='syn-welson-agri-v1:'+account;
  let data={projects:[blank()],selected:0},persist=false,last=null,storageOK=true,issue='',mode=0,draft='',feedback='',busy=false,pending='',job=0,timer,ai,rec,stream,sample=null,cameraId=0,opened=true;
+ const linkedMode=k=>k==='finance'?2:k==='agri'?1:0;
+ mode=linkedMode(area);
  try{
   last=localStorage.getItem(key);
   if(last!==null){
@@ -144,7 +146,7 @@ function open(){
     if(field.value.trim())return 'Une action est déjà prévue. Ton texte est conservé.';
     field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));return true;
   }}:undefined;
-  window.WelsonLinks?.mount($('main'),area,{compact:true,prepare});
+  window.WelsonLinks?.mount($('main'),area,{compact:true,prepare,visitAgri:k=>nav(linkedMode(k))});
   if(mode===0){mediaUI();activity()}
   if(mode===2)refreshNumbers();
   if(mode===1){const row=$('.steps'),selected=$('.steps .selected');if(row&&selected)row.scrollLeft=selected.offsetLeft-row.offsetLeft-10}

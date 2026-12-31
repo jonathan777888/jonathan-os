@@ -1,10 +1,12 @@
 // Events contain a category only. No user input, page text, names or project IDs.
 const BASE = new URL('.',location.href).pathname;
 const PREFIX = 'welson.links.v1:'+BASE+':';
-const META='second-brain-sync-meta-v52', AUTH='sb-wuhbalxjpcfemsxdnggp-auth-token';
+const META='second-brain-sync-meta-v52';
+const projectRef=document.currentScript?.dataset.welsonBuild;
+const AUTH=projectRef?'sb-'+projectRef+'-auth-token':null;
 const storageKey=()=>{
   try{
-    if(document.documentElement.hasAttribute('data-syn-lock')||window.synStudyAccess?.ready()===false)return '';
+    if(!AUTH||document.documentElement.hasAttribute('data-syn-lock')||window.synStudyAccess?.ready()===false)return '';
     const c=window.SecondBrainCloudV52;
     if(c?.hasOtherAccountData?.()||c?.isRestorePending?.())return '';
     const owner=JSON.parse(localStorage.getItem(META)||'{}').userId;
@@ -23,6 +25,15 @@ const storageKey=()=>{
 };
 let problem='',activeKey='',latest=empty(),current=null;
 const slots=new Set();
+let expires;
+function nextRefresh(){
+  clearTimeout(expires);
+  if(document.hidden||!activeKey||latest.paused||!latest.log.length)return;
+  const now=Date.now(),midnight=new Date(now);
+  midnight.setHours(24,0,0,0);
+  const deadlines=latest.log.map(e=>e.at+3*DAY).filter(t=>t>now);
+  expires=setTimeout(refresh,Math.min(+midnight,...deadlines)-now+30);
+}
 function read(){
   activeKey=storageKey();problem='';latest=empty();
   if(!activeKey){problem='Ouvre ton profil dans Second Cerveau pour activer les liens.';return}
@@ -40,7 +51,7 @@ function commit(change){
     else localStorage.setItem(activeKey,JSON.stringify(next));
     latest=next||empty();
   }catch{problem='Écriture impossible. Vérifie le stockage local.';paint();return false}
-  paint();
+  paint();nextRefresh();
   window.dispatchEvent(new Event('welson:change'));
   return true;
 }
@@ -62,21 +73,23 @@ function button(root,label,cb,cls){
 }
 const human = evt=>evt.kind==='aim'?'Repère personnel':scopes[evt.from][0];
 const ago = evt=>new Date(evt.at).toLocaleDateString('fr-CA',{month:'short',day:'numeric'});
-const privateScope=k=>['faith','psychology','reflection','review','personal'].includes(k);
-function paint(){
-  for(const item of slots){
+const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+function paint(only){
+  const now=Date.now(),view=context(latest,now),tips=new Map();
+  for(const item of only?[only]:slots){
     if(!item.host.isConnected){slots.delete(item);continue}
     const {host,trigger,caption,text,scope}=item;
     if(item.routine){
       const message=routine(latest),row=item.rows[latest.anchor];
-      host.hidden=!activeKey||!message||!row;
+      const hidden=!activeKey||!message||!row;
+      if(host.hidden!==hidden)host.hidden=hidden;
       if(host.hidden)continue;
       if(row.nextElementSibling!==host)row.after(host);
-      caption.textContent=aims[latest.aim][0]+' · 2 min';
-      text.textContent=message;
+      setText(caption,aims[latest.aim][0]+' · 2 min');
+      setText(text,message);
       const setAt=latest.log.find(e=>e.kind==='aim')?.at||0;
-      const done=latest.log.some(e=>e.kind==='habit'&&e.at>=setAt&&day(e.at)===day(Date.now()));
-      trigger.textContent=done?'✓ Fait aujourd’hui · Annuler':'Je l’ai fait';
+      const done=latest.log.some(e=>e.kind==='habit'&&e.at>=setAt&&e.at<=now&&day(e.at)===day(now));
+      setText(trigger,done?'✓ Fait aujourd’hui · Annuler':'Je l’ai fait');
       trigger.setAttribute('aria-pressed',String(done));
       trigger.onclick=()=>commit(s=>{
         if(s.paused||routine(s)!==message)return s;
@@ -84,20 +97,26 @@ function paint(){
       });
       continue;
     }
-    const tip=suggest(latest,scope);
+    if(!tips.has(scope))tips.set(scope,suggest(latest,scope,now,view));
+    const tip=tips.get(scope);
     const locked=!activeKey;
-    host.hidden=locked;
-    caption.textContent='Welson'+(latest.paused?' · En pause':tip?.aim?' · '+tip.aim:tip?' · '+human(tip.cause||{kind:'aim'})+' → '+scopes[scope][0]:' · Liens entre activités');
-    text.textContent=problem|| (latest.paused?'Reprendre les liens':tip?
+    if(host.hidden!==locked)host.hidden=locked;
+    const origin=tip?.cause&&tip.cause.from!==scope?human(tip.cause)+' → ':'';
+    setText(caption,'Welson'+(latest.paused?' · En pause':tip?.aim?' · '+tip.aim:tip?' · '+origin+scopes[scope][0]:' · Liens entre activités'));
+    setText(text,problem|| (latest.paused?'Reprendre les liens':tip?
       (item.brief?'Mon prochain geste':tip.tip):
-      item.relation?'Choisir ce que mon bilan changera ailleurs':'Choisir mon prochain petit pas');
-    trigger.title=tip?.tip||'Relier mes activités';
+      item.relation?'Choisir ce que mon bilan changera ailleurs':'Choisir mon prochain petit pas'));
+    const label=tip?.tip||'Relier mes activités';
+    if(trigger.title!==label)trigger.title=label;
   }
   if(current&&(!current.host.isConnected||current.key!==activeKey||!activeKey))closeLinks();
 }
 function refresh(){
-  read();paint();
-  if(current)fill(current);
+  read();paint();nextRefresh();
+  if(current&&current.signature!==signature())fill(current);
+}
+function signature(){
+  return JSON.stringify([activeKey,problem,latest,day(Date.now()),context(latest).fresh.length]);
 }
 function closeLinks(){
   if(!current)return;
@@ -139,12 +158,13 @@ function aimPicker(root,item){
 }
 function fill(item,msg=''){
   const {scope,main,panel}=item;
+  item.signature=signature();
   main.replaceChildren();
   const note=element(main,'div',problem||msg);note.setAttribute('role','status');
   if(!note.textContent)note.hidden=true;
   function respond(message){note.hidden=false;note.textContent=message;note.scrollIntoView({block:'nearest'})}
   if(problem)return;
-  const tip=suggest(latest,scope);
+  const now=Date.now(),view=context(latest,now),tip=suggest(latest,scope,now,view);
   const go=(fn,text)=>{const ok=commit(fn);if(item===current)fill(item,ok?text:'')};
   const mark=(k,text)=>go(s=>record(s,scope,k),text);
   if(latest.paused){
@@ -158,17 +178,17 @@ function fill(item,msg=''){
       if(item.relation)element(box,'p','Avec un repère actif, une sauvegarde datée du bilan signale aussi que tu as fait le point.','note');
       aimPicker(box,item);
     };
-    if(item.relation||!tip)pick();
+    if(!tip)pick();
     if(tip){
       const card=element(main,'section',null,'intent');
-      const done=latest.log.some(e=>e.kind==='acted'&&e.from===(privateScope(scope)?'personal':scope)&&day(e.at)===day(Date.now()));
-      element(card,'div',(tip.aim?tip.aim+'  ·  ':'')+(done?'Geste réalisé aujourd’hui':'Essai de '+tip.minutes+' min'),'tag');
+      const done=feedback(latest,scope,now);
+      element(card,'div',(tip.aim?tip.aim+'  ·  ':'')+(done==='helped'?'Geste utile':done?'Geste réalisé aujourd’hui':'Essai de '+tip.minutes+' min'),'tag');
       if(tip.conflict)element(card,'div','Une nouvelle tâche et un besoin de ralentir se croisent. Choisis un seul geste avant d’ajouter du travail.','alert');
       element(card,'p',tip.tip,'tip');
       element(card,'p',tip.cause?human(tip.cause)+' · '+ago(tip.cause)+' — '+events[tip.cause.kind]+'.':'Cette proposition vient du repère que tu as choisi.','note');
       const actions=element(card,'div',null,'row');
       if(!done)button(actions,'Je l’ai fait',()=>mark('acted','Geste noté. Quel effet as-tu observé ?'),'primary');
-      else button(actions,'Ça m’a aidé',()=>mark('helped','Garde ce geste pour ta prochaine routine.'),'primary');
+      else if(done==='acted')button(actions,'Ça m’a aidé',()=>mark('helped','Garde ce geste pour ta prochaine routine.'),'primary');
       button(actions,'Simplifier',()=>mark('smaller','Un geste plus court est proposé pour aujourd’hui.'));
       if(item.prepare)button(card,item.prepare.label,()=>{
         const status=item.prepare.run(tip.action);
@@ -181,8 +201,15 @@ function fill(item,msg=''){
           const tab=document.querySelector('button.tab[data-page="tasks"]');
           if(!tab||!field)return respond('Ouvre les tâches depuis Second Cerveau.');
           if(field.value.trim()&&field.value!==tip.action)return respond('Termine ton brouillon dans Tâches avant de préparer un autre geste.');
-          if([...document.querySelectorAll('#taskList .taskline:not(.done) strong')].some(n=>n.textContent===tip.action))
-            return respond('Ce geste est déjà dans tes tâches ouvertes.');
+          const existing=[...document.querySelectorAll('#taskList .taskline:not(.done) strong')].find(n=>taskKey(n.textContent)===taskKey(tip.action));
+          if(existing){
+            respond('Ce geste est déjà dans tes tâches ouvertes.');
+            button(note,'Voir la tâche',()=>{
+              const id=existing.closest('.taskline').querySelector('[data-donetask]').dataset.donetask;
+              closeLinks();tab.click();focusTask(id);
+            });
+            return;
+          }
           closeLinks();tab.click();
           field.value=tip.action;field.focus();field.scrollIntoView({block:'center'});
         });
@@ -195,6 +222,21 @@ function fill(item,msg=''){
         });
       }
     }
+    const featured=new Set();
+    if(tip){
+      const list=effects(latest,scope,now,view).filter(x=>canVisit(x.key)).slice(0,2);
+      if(list.length){
+        const links=element(main,'section',null,'routes');
+        const cause=view.pressure||view.fresh[0];
+        element(links,'h3','Continuer dans une autre activité');
+        if(cause&&cause!==tip.cause)element(links,'p',events[cause.kind]+'.','note');
+        for(const entry of list){
+          featured.add(entry.key);
+          destination(links,item,entry.key,entry.action);
+        }
+      }
+      if(item.relation)pick();
+    }
     const capture=element(main,'section');
     element(capture,'h3','Ce qui change pour moi');
     element(capture,'p','Choisis un constat à prendre en compte dans les autres activités.','note');
@@ -205,28 +247,32 @@ function fill(item,msg=''){
     }
     if(tip&&!item.relation)pick();
     if(tip){
-      const effects=element(main,'details');
-      element(effects,'summary','Voir les effets possibles ailleurs');
-      const list=element(effects,'ul');
-      for(const k of ['tasks','schedule','kaizen','review','synapse','learning','agri','finance','ece','career','psychology','projects','map','memory','faith','farm','evidence','field','reflection','backup']){
-        if(k===scope)continue;
-        const choice=suggest(latest,k);
-        if(!choice)continue;
-        const li=element(list,'li'),body=element(li,'div');
-        element(body,'b',scopes[k][0]);element(body,'span',choice.tip);
-      }
+      const more=element(main,'details');
+      element(more,'summary','Voir les effets possibles ailleurs');
+      more.ontoggle=()=>{
+        if(!more.open||more.childElementCount>1)return;
+        const list=element(more,'div',null,'routes');
+        for(const k of ['tasks','schedule','kaizen','review','synapse','learning','agri','finance','ece','career','psychology','projects','map','memory','faith','farm','evidence','field','reflection','backup']){
+          if(k===scope||featured.has(k))continue;
+          const choice=suggest(latest,k,now,view);
+          if(choice)destination(list,item,k,choice.tip);
+        }
+      };
     }
     if(latest.log.length){
       const log=element(main,'details');
-      const n=new Set(latest.log.filter(e=>['acted','habit'].includes(e.kind)&&Date.now()-e.at<7*DAY).map(e=>day(e.at))).size;
+      const n=practiceDays(latest,now);
       element(log,'summary','Historique · '+n+' jour'+(n>1?'s':'')+' de pratique sur 7');
       element(log,'p','Les gestes que tu confirmes sont comptés une fois par jour, sans ajouter de points aux missions.','note');
-      const list=element(log,'ul');
-      for(const e of latest.log){
+      log.ontoggle=()=>{
+       if(!log.open||log.querySelector('ul'))return;
+       const list=element(log,'ul');
+       for(const e of latest.log){
         const li=element(list,'li'),v=element(li,'div');
         element(v,'b',human(e)+' · '+ago(e));element(v,'span',events[e.kind]);
         button(li,'Retirer',()=>go(s=>e.kind==='aim'?choose(s,''):{...s,log:s.log.filter(f=>!(f.at===e.at&&f.kind===e.kind&&f.from===e.from))},'Retiré. Les propositions ont été recalculées.'));
-      }
+       }
+      };
     }
   }
   const options=element(main,'details');
@@ -271,7 +317,8 @@ function mount(parent,area,options={}){
   const copy=element(trigger,'span',null,'copy'),caption=element(copy,'small'),text=element(copy,'strong');
   element(trigger,'span','›','chevron').setAttribute('aria-hidden','true');
   const item={host,root,scope,trigger,caption,text,...options};
+  for(const old of slots)if(!old.host.isConnected)slots.delete(old);
   slots.add(item);
   if(options.before)options.before.before(host);else if(options.after)options.after.after(host);else parent.prepend(host);
-  paint();return item;
+  paint(item);return item;
 }

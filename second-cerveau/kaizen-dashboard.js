@@ -1,7 +1,7 @@
 /* Synapse Kaizen — dashboard over existing progress; no changes to source records. */
 (() => {
 'use strict';
-const KEY='second-brain-kaizen-v1', SOURCE='second-brain-current', MISSION='second-brain-synapse-missions-v1', SKILL='second-brain-synapse-skills-v1', XP='second-brain-synapse-v5-progress', LADDER='spiritual-ladder-local-v1', AUTH='sb-wuhbalxjpcfemsxdnggp-auth-token';
+const KEY='second-brain-kaizen-v1', SOURCE='second-brain-current', MISSION='second-brain-synapse-missions-v1', SKILL='second-brain-synapse-skills-v1', XP='second-brain-synapse-v5-progress', LADDER='spiritual-ladder-local-v1';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const nonneg=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -41,10 +41,16 @@ function achievements(entries){
 }
 if(typeof module==='object'&&module.exports){module.exports={stageOf,collect,journal,completed,achievements,day};return}
 const $=(q,r=document)=>r.querySelector(q);
+// The build supplies only the public project reference, never a credential.
+const projectRef=$('script[data-welson-build]')?.dataset.welsonBuild;
+const AUTH=projectRef?'sb-'+projectRef+'-auth-token':null;
 let tab,page,select,fields,editor,status,metrics,rows,history,trophyBox,privateBox,privateSession,privateUpdated=0,editing='',lastData='';
 function read(k){try{const raw=localStorage.getItem(k);return raw===null?null:JSON.parse(raw)}catch{return undefined}}
-function blocked(){try{return Boolean(window.SecondBrainCloudV52?.hasOtherAccountData?.()||window.SecondBrainCloudV52?.isRestorePending?.())}catch{return true}}
-function session(){try{return localStorage.getItem(AUTH)}catch{return null}}
+function blocked(){try{return !AUTH||Boolean(window.SecondBrainCloudV52?.hasOtherAccountData?.()||window.SecondBrainCloudV52?.isRestorePending?.())}catch{return true}}
+function session(){
+ try{return AUTH?JSON.parse(localStorage.getItem(AUTH))?.user?.id||null:null}
+ catch{return null}
+}
 function data(){
  const source=read(SOURCE),m=read(MISSION),s=read(SKILL),xp=read(XP),ladder=read(LADDER);
  let entries=null;try{entries=journal(read(KEY))}catch{}
@@ -168,6 +174,7 @@ function render(force=false){
  renderPrivate(force);
 }
 function loadEditor(e){
+ page.removeAttribute('data-link-draft');
  editing=e?.id||'';for(const k of Object.keys(fields))fields[k].value=e?.[k]||'';
  editor.dataset.date=e?.date||day();$('.kz-editor-date',editor).textContent='Cycle du '+editor.dataset.date;
 }
@@ -181,7 +188,7 @@ function saveCycle(){
  for(const k of Object.keys(fields))e[k]=fields[k].value.trim().slice(0,1000);
  if(!e.plan){status.textContent='Écris d’abord une petite amélioration concrète.';fields.plan.focus();return}
  const next=entries.filter(x=>x.id!==e.id).concat(e);
- try{localStorage.setItem(KEY,JSON.stringify({version:1,entries:next}));editing=e.id;if(completed(e)&&(!prior||!completed(prior)))window.WelsonLinks?.signal('kaizen','cycle');render(true);status.textContent=completed(e)?'Cycle documenté. Les récompenses Kaizen ont été recalculées.':'Cycle sauvegardé en cours. Reviens le compléter après ton action.'}catch{status.textContent='Sauvegarde impossible : vérifie le stockage ou le compte.'}
+ try{localStorage.setItem(KEY,JSON.stringify({version:1,entries:next}));page.removeAttribute('data-link-draft');editing=e.id;if(completed(e)&&(!prior||!completed(prior)))window.WelsonLinks?.signal('kaizen','cycle');render(true);status.textContent=completed(e)?'Cycle documenté. Les récompenses Kaizen ont été recalculées.':'Cycle sauvegardé en cours. Reviens le compléter après ton action.'}catch{status.textContent='Sauvegarde impossible : vérifie le stockage ou le compte.'}
 }
 function open(id){
  if(!page)install();if(!page)return;
@@ -283,7 +290,7 @@ function agriPilot(panel,id){
  box.style.cssText='background:#123c34;color:#effff6;padding:14px;border-radius:14px;overflow-wrap:anywhere;text-align:left';
  el('small','BUSINESS ANALYST  /  PROJET',box);
  el('h3','AgriPilot · Tomates sous tunnel',box);
- const owner=()=>{try{return JSON.parse(session()||'null')?.user?.id||'local'}catch{return 'local'}};
+ const owner=()=>session()||'local';
  const account=owner(),key=(account==='local'?'':'second-brain-')+'agripilot:v1:'+JSON.stringify([account,id]);
  const read=()=>{
    const value=JSON.parse(localStorage.getItem(key)??'{}');
@@ -558,7 +565,7 @@ function directTogo(){
  const back=el('button','Retour à Synapse',modal);
  back.style.cssText='color:white;background:#245e50;padding:10px;border:1px solid #9acbbb;border-radius:10px';
  back.onclick=()=>modal.close();
- modal.onclose=()=>{modal.remove();const u=new URL(location.href);u.searchParams.delete('agripilot');history.replaceState(null,'',u)};
+ modal.onclose=()=>{modal.remove();const u=new URL(location.href);u.searchParams.delete('agripilot');window.history.replaceState(null,'',u)};
  modal.showModal();
  const container=el('div',null,modal);
  function display(){
@@ -569,7 +576,7 @@ function directTogo(){
    }
    const match=collect(read(SOURCE)?.tree,{},{}).find(n=>/bus(?:i)?nessanalyst|busnesanalyst|analystedaffaires/.test(n.title.toLowerCase().replace(/[^a-z]/g,'')));
    if(!match)el('p','Bulle introuvable sur cet appareil. La progression de cet accès direct est séparée.',container);
-   const owner=()=>read(AUTH)?.user?.id||'local',account=owner();
+   const owner=()=>session()||'local',account=owner();
    const key=(account==='local'?'':'second-brain-')+'agripilot:v1:'+JSON.stringify([account,match?.id||'direct-togo']);
    psychology(container,key,owner,account);
  }
