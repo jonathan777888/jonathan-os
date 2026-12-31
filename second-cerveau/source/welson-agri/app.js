@@ -200,6 +200,8 @@ function open(area){
    r.onstart=()=>{if(rec===r){speechAllowed=true;$('[data-cmd=mic]').textContent='Arrêter';status('Je t’écoute…')}};
    r.onresult=e=>{
     if(rec!==r||!ok())return;
+    if(e.results[0].isFinal===false)return;
+    window.WelsonLinks?.infer?.('agri',e.results[0][0].transcript,'voice',!persist||!storageOK||!!issue);
     const text=e.results[0][0].transcript.trim(),s=text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.!?]/g,'').trim();
     const m=s.match(/^(?:welson[, ]+)?ouvre (?:le |les |mes )?(diagnostic|chiffres|rapport|dossiers)$/);
     if(m){nav({diagnostic:1,chiffres:2,rapport:3,dossiers:4}[m[1]]);return}
@@ -230,6 +232,7 @@ function open(area){
   const p=project(),photo=sample,question=draft.trim()||'Que vois-tu sur cette photo de terrain ?';
   const prev=p.chat.at(-1);
   const hadFeedback=!!feedback;
+  if(draft.trim())window.WelsonLinks?.infer?.('agri',draft,'write',!persist||!storageOK||!!issue);
   // Only the existing on-device worker gets a generic next step, never the source.
   const suggestion=window.WelsonLinks?.advice('agri')?.tip;
   const context=(suggestion&&!photo?'Petit geste proposé : '+suggestion+'\n':'')+contextFor(p)+(prev?'\nÉchange précédent : '+prev.q.slice(0,132)+' / '+prev.a.slice(0,230):'');
@@ -306,6 +309,8 @@ function open(area){
  async function changed(e){
   if(!ok())return;
   const x=e.target,p=project();
+  if(e.isTrusted&&(x.id==='question'||x.dataset.field&&x.dataset.field!=='name'&&x.type!=='date'))
+    window.WelsonLinks?.infer?.('agri',x.value,'write',!persist||!storageOK||!!issue);
   if(x.id==='project'){
    if(busy&&!confirm('Arrêter l’analyse et changer de dossier ?')){x.value=data.selected;return}
    switchTo(+x.value)

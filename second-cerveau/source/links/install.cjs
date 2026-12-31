@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const bundle = "(()=>{\n'use strict';\nif(window.WelsonLinks)return;\nconst css="+JSON.stringify(read('style.css'))+";\n"+
-  ['core.js','ui.js','pages.js'].map(read).join('\n')+'\n})();';
+  ['core.js','observe.js','ui.js','pages.js'].map(read).join('\n')+'\n})();';
 new vm.Script(bundle,{filename:'welson-links.js'});
 assert.doesNotMatch(bundle,/<\/script/i);
 const version=code=>crypto.createHash('sha256').update(code).digest('hex').slice(0,12);
@@ -14,6 +14,15 @@ function once(code,anchor,replacement){
   return code.replace(anchor,()=>replacement);
 }
 function main(h){
+  h=once(h,"lastQuestion=question;lastSources=retrieve(question);",
+    "window.WelsonLinks?.infer('reflection',question);lastQuestion=question;lastSources=retrieve(question);");
+  h=once(h,"const rs=search(q);","window.WelsonLinks?.infer('memory',q);const rs=search(q);");
+  h=once(h,"nodeAutosaveTimer=null;save();$('mapStatus').textContent='Bloc enregistré.';",
+    "nodeAutosaveTimer=null;if(save())window.WelsonLinks?.signal('map','memo',$('nodeTitle').value+' '+$('nodeBody').value);$('mapStatus').textContent='Bloc enregistré.';");
+  h=once(h,"writeHistory(h.sort((a,b)=>String(b.state?.date||'').localeCompare(String(a.state?.date||''))));renderHistory();",
+    "writeHistory(h.sort((a,b)=>String(b.state?.date||'').localeCompare(String(a.state?.date||''))));renderHistory();if(readHistory().some(e=>e.id===entry.id))window.WelsonLinks?.signal('faith','review');");
+  h=once(h,"writeHistory(h);renderHistory();status.textContent='Étude sauvegardée",
+    "writeHistory(h);renderHistory();if(readHistory()[0]?.id===h[0].id)window.WelsonLinks?.signal('faith','review',study.notes);status.textContent='Étude sauvegardée");
   // Let the existing authenticated client read only the current account's
   // history. Never embed a duplicate service key or pass a token to Synapse.
   const bridge='window.SecondBrainCloudV52={async verifyStudyAccount(){';
@@ -51,7 +60,7 @@ function main(h){
     'function writeHistory(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h.slice(0,60)));return true}catch{return false}}');
   h=once(h,'writeHistory(h); renderHistory();',
     "if(!writeHistory(h)){document.getElementById('relSaveStatus').textContent='Sauvegarde impossible. Vérifie le stockage.';return}renderHistory();"+
-    "if(data.activeSheet==='bilan'&&window.WelsonLinks?.advice('faith')?.aim)window.WelsonLinks.signal('faith','review');");
+    "if(data.activeSheet==='bilan')window.WelsonLinks?.signal('faith','review',Array.from(document.querySelectorAll('#relContent textarea[data-rel-kind=bilan]'),f=>f.value).join(' '));");
   // Both forms share the same check. Keep the draft on cancellation and
   // roll back a failed write so that retrying cannot create a second task.
   const addTask=`function addLinkedTask(task){
@@ -63,7 +72,7 @@ function main(h){
     if(match&&!confirm('Une tâche identique est déjà ouverte pour cette échéance et cette branche. Ajouter un deuxième exemplaire ?'))return false;
     state.tasks.push(task);
     if(!save()){state.tasks.pop();alert('Tâche non enregistrée. Vérifie le stockage de ton appareil.');return false}
-    window.WelsonLinks?.signal('tasks','planned');
+    window.WelsonLinks?.signal('tasks','planned',task.title);
     renderTasks();return true;
   }`;
   h=once(h,'function renderTasks(){',addTask+'\nfunction renderTasks(){');
@@ -82,9 +91,9 @@ function main(h){
   h=once(h,"$('relationLabel').value='';save();renderMap()",
     "$('relationLabel').value='';if(save())window.WelsonLinks?.signal('map','linked');renderMap()");
   h=once(h,"forEach(id=>$(id).value='');save();renderMemories()",
-    "forEach(id=>$(id).value='');if(save())window.WelsonLinks?.signal('memory','memo');renderMemories()");
+    "forEach(id=>$(id).value='');if(save())window.WelsonLinks?.signal('memory','memo',title+' '+content);renderMemories()");
   h=once(h,"save();$('reviewStatus').textContent='Bilan sauvegardé.';",
-    "if(save()){$('page-review').removeAttribute('data-link-draft');if(reviewHasText(state.reviews[$('reviewDate').value]))window.WelsonLinks?.signal('review','review');$('reviewStatus').textContent='Bilan sauvegardé.'}else $('reviewStatus').textContent='Enregistrement impossible.';");
+    "if(save()){$('page-review').removeAttribute('data-link-draft');if(reviewHasText(state.reviews[$('reviewDate').value]))window.WelsonLinks?.signal('review','review',$('improve').value||$('notWorked').value||$('worked').value);$('reviewStatus').textContent='Bilan sauvegardé.'}else $('reviewStatus').textContent='Enregistrement impossible.';");
   h=once(h,'if(session.pos>=session.deck.length)session.complete=true;save();render();',
     "if(session.pos>=session.deck.length)session.complete=true;if(save()&&session.complete)window.WelsonLinks?.signal('learning','practice');render();");
   h=once(h,"    save();render();\n  }catch(err){console.error('V44 action failed'",
@@ -101,6 +110,13 @@ module.exports=function install(base){
   assert.ok(project,'Missing project reference for profile isolation');
   const syn='synapse-entry-vr-v11-voice-motion.js';
   let s=get(syn);
+  s=once(s,'cancel();execute(input.value)',"cancel();window.WelsonLinks?.infer('synapse',input.value);execute(input.value)");
+  s=once(s,'cancel();heard(h)',"cancel();window.WelsonLinks?.infer('synapse',h[0]?.text,'voice');heard(h)");
+  const frame=s.match(/fr\.srcdoc=decodeURIComponent\("([^"]+)"\)/)?.[1];
+  assert.ok(frame,'Missing ECE dialogue');
+  const voice=once(decodeURIComponent(frame),"if(bridge){$('eceChatQuestion').value=",
+    "if(window.frameElement?.closest('#welson-ece-dialog'))parent.WelsonLinks?.infer('ece',transcript,'voice');if(bridge){$('eceChatQuestion').value=");
+  s=once(s,frame,encodeURIComponent(voice));
   s=once(s,'synMinimalBubble(n,showMissions);',
     'synMinimalBubble(n,showMissions);if(!synVr)window.WelsonLinks?.bubble(panel,n);');
   s=once(s,'inspect(nodes.get(n.id)||n);pulseMission();',
@@ -131,11 +147,26 @@ module.exports=function install(base){
       h=once(h,"st.done=true;st.updated=shortDate();save();render();notify('Mission documentée",
         "st.done=true;st.updated=shortDate();if(save())window.WelsonLinks?.signal('projects','mission');render();notify('Mission documentée");
     }
+    if(name==='mes-projets.html'||name==='synapse-vr-lab.html'){
+      h=once(h,"if(test)info('Micro prêt.", "if(!test&&active)window.WelsonLinks?.infer('projects',raw,'voice');if(test)info('Micro prêt.");
+      h=once(h,'stopMic();hear(raw);',"stopMic();if(e.results[0].isFinal!==false)window.WelsonLinks?.infer('projects',raw,'voice');hear(raw);");
+    }
     if(name==='field-guide.html'){
+      h=once(h,'if(words)askECE(words);',"if(words&&e.results[e.resultIndex].isFinal!==false)askECE(words,'voice');");
+      h=once(h,'async function askECE(q){',"async function askECE(q,channel='write'){");
+      h=once(h,'muteEar();waiting=true;const id=++turn;', "window.WelsonLinks?.infer('field',q,channel);muteEar();waiting=true;const id=++turn;");
+      h=h.replaceAll('const t=e.results[i][0].transcript.toLowerCase();',
+        "if(e.results[i].isFinal===false)continue;const t=e.results[i][0].transcript.toLowerCase();window.WelsonLinks?.infer('field',t,'voice');");
+      // Use only input transcripts supplied by an existing live session.
+      // Never interpret model output, camera data or the microphone test.
+      h=once(h,'if(sc.turnComplete){r.command="";',`if(!r.demo&&typeof sc.inputTranscription?.text==='string'){
+        r.userWords=((r.userWords||'')+sc.inputTranscription.text).slice(-500);
+      }
+      if(sc.turnComplete){if(r.userWords)window.WelsonLinks?.infer('field',r.userWords,'voice');r.userWords='';r.command="";`);
       h=once(h,'JSON.stringify({done:[...done]}))}catch{}',
         "JSON.stringify({done:[...done]}));if(done.has(selected))window.WelsonLinks?.signal('field','practice')}catch{}");
       h=once(h,"localStorage.setItem(memoKey,JSON.stringify(values));input.value='';",
-        "localStorage.setItem(memoKey,JSON.stringify(values));window.WelsonLinks?.signal('field','observation');input.value='';");
+        "localStorage.setItem(memoKey,JSON.stringify(values));window.WelsonLinks?.signal('field','observation',text);input.value='';");
     }
     if(name==='pro-ece.html')h=once(h,'src="./ece-experience.js"','src="./ece-experience.js?v='+version(get('ece-experience.js'))+'"');
     // Preserve the locked-down CSP on the journal and the project editor.

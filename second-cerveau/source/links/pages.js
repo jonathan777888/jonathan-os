@@ -179,7 +179,11 @@ function installMain(app){
       const frame=node.querySelector('iframe');
       const attach=()=>{
         const answer=frame?.contentDocument?.getElementById('response');
-        if(answer)mount(answer,'ece',{compact:true,dark:true});
+        if(answer&&!answer.dataset.welsonConnected){
+          answer.dataset.welsonConnected='1';
+          observeWriting(frame.contentDocument,true);
+          mount(answer,'ece',{compact:true,dark:true});
+        }
       };
       frame?.addEventListener('load',attach);
       attach();
@@ -234,6 +238,7 @@ function installPage(){
 }
 function start(){
   read();
+  observeWriting(document);
   // Prevent global keyboard shortcuts in full-screen tools from closing the parent view.
   window.addEventListener('keydown',ev=>{
     if(!current)return;
@@ -250,7 +255,7 @@ function start(){
   });
   window.addEventListener('focus',refresh);
   window.addEventListener('pageshow',refresh);
-  window.addEventListener('pagehide',()=>{clearTimeout(expires);closeLinks()});
+  window.addEventListener('pagehide',()=>{clearTimeout(expires);closeLinks();channel?.close();channel=null;channelKey='';transient=null;revision++});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(expires);else refresh()});
   new MutationObserver(()=>{
     refresh();
@@ -267,6 +272,6 @@ function undoFinish(){
     return log.length===s.log.length?s:{...s,log};
   });
 }
-window.WelsonLinks=Object.freeze({mount,signal,advice,bubble,bubbleArea,undoFinish});
+window.WelsonLinks=Object.freeze({mount,signal,advice,bubble,bubbleArea,undoFinish,infer});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
 else start();

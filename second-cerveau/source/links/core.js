@@ -201,6 +201,81 @@ const has = (map,k) => typeof k==='string' && Object.hasOwn(map,k);
 const scopeOf = k => has(scopes,k) ? k : 'other';
 const day = time => { const d=new Date(time); return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-') };
 const DAY=86400000;
+// The classifier runs synchronously on this device. No phrase or word from
+// the input is returned. Codes are fixed and separate from verified outcomes.
+const intents={
+  ease:['Peu de temps ou d’énergie','ease','Limite-toi à deux minutes.'],
+  block:['Difficulté à résoudre','ease','Commence par le point qui bloque.'],
+  cost:['Budget à vérifier','cost','Privilégie un essai sans dépense.'],
+  water:['Irrigation','water','Prends le débit d’eau comme exemple.'],
+  plan:['Organisation','plan','Fixe une échéance réaliste.'],
+  improve:['Progrès évoqué','gain','Cherche ce qui a fonctionné.'],
+  ask:['Question à éclaircir','check','Commence par une question vérifiable.'],
+  insight:['Nouvelle piste','plan','Teste cette piste à petite échelle.'],
+  learn:['Apprentissage','gain','Explique une notion avec tes mots.'],
+  focus:['Priorité personnelle','reflect','Préserve le temps consacré à ta priorité.'],
+  experiment:['Projet technique','gain','Pars d’un test reproductible.'],
+  crop:['Projet agricole','gain','Appuie-toi sur une observation du terrain.'],
+  work:['Projet professionnel','gain','Garde une preuve de ce que tu sais faire.'],
+  adjust:['Étape modifiée','check','Vérifie l’effet de ta dernière modification.'],
+  ...Object.fromEntries(Object.entries(aims).map(([k,[label,text]])=>[k,[label,'reflect',text]]))
+};
+function detect(raw){
+  if(typeof raw!=='string')return '';
+  const t=raw.slice(-4096).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+    .replace(/[^a-z0-9?]+/g,' ').trim();
+  if(!t||/\b(mot de passe|password|cle api|code secret|code de verification|token|otp|identifiant|bearer)\b/.test(t))return '';
+  const x=t.replace(/\b(?:je (?:ne )?suis (?:pas|plus)|je ne me sens (?:pas|plus)) (?:du tout |tres )?(?:fatiguee?|stresse[e]?|epuisee?|bloquee?|debordee?)\b/g,' disponible ')
+    .replace(/\b(?:pas|plus|aucun) (?:de )?(?:probleme|souci) (?:de )?budget\b/g,' ');
+  if(/\b(pas (?:assez )?de temps|plus de temps (?:aujourd hui|pour moi)|peu de temps|manque (?:de|du) temps|manquer de temps|trop (?:de choses|chargee?)|fatiguee?s?|epuisee?|debordee?|stresse[e]?|surchargee?|besoin (?:d une |de )pause|pas d energie|short on time|tired|overwhelmed|seulement (?:[1-9]|10|15) (?:min|minutes?)|(?:n ai|ai) que (?:[1-9]|10|15|deux|cinq|dix) (?:min|minutes?))\b/.test(x))return 'ease';
+  if(/\b(bloque[e]?|difficulte[s]?|comprends (?:plus|pas)|ne sais pas|ca (?:ne )?marche pas|n arrive pas|echoue|erreur|reprendre|aide moi|stuck)\b/.test(x))return 'block';
+  if(/\b(budget|depense[s]?|couts?|argent|economis\w*|deficit|dette[s]?|trop cher|financ\w*|rentabilite|expense[s]?)\b/.test(x))return 'cost';
+  if(/\b(patien(?:ce|te?s?)|impatien\w*)\b/.test(x))return 'patience';
+  if(/\b(integrite|honnet\w*|dire la verite|sincer\w*)\b/.test(x))return 'honesty';
+  if(/\b(bienveill\w*|gentilles\w*|encourager|pardonner|compassion)\b/.test(x))return 'kindness';
+  if(/\b(maitrise de soi|me maitriser|resister|tentation|distraction[s]?)\b/.test(x))return 'restraint';
+  if(/\b(constance|discipline|habitude[s]?|regulier\w*|tous les jours|chaque jour|routine)\b/.test(x))return 'consistency';
+  if(/\b(priorit\w*|important pour moi|en premier)\b/.test(x))return 'priority';
+  if(/\b(jehovah|jesus|biblique|bible|spirituel\w*|prier\w*|foi)\b/.test(x))return 'focus';
+  if(/\b(irrig\w*|debit|pompage|arroser|arrosage|goutte a goutte)\b/.test(x))return 'water';
+  if(/\b(demain|echeance|organis\w*|planifi\w*|emploi du temps|rendez vous|horaire|urgent\w*|retard|deadline|plan (?:de|du))\b/.test(x))return 'plan';
+  if(/\b(?:pas|jamais|rien) (?:encore )?(?:reussi|fini|termine|compris|avance)\b/.test(x))return 'block';
+  if(/\b(?:j ai |nous avons |on a |enfin )(?:reussi|fini|termine|compris|avance|progresse|resolu|fait des progres)\b|\bca marche\b/.test(x))return 'improve';
+  if(/\b(emploi|metier|candidature|cv|embauche|carriere|poste|entretien|portfolio)\b/.test(x))return 'work';
+  if(/\b(ece|electronique|embarque\w*|capteur\w*|circuit\w*|logiciel|programme[r]?|linux|moteur|synapse|arduino)\b/.test(x))return 'experiment';
+  if(/\b(agri\w*|ferme|plante[s]?|production|recolte\w*|culture[s]?|semis|tomate[s]?|pasteque[s]?)\b/.test(x))return 'crop';
+  if(/\b(appren\w*|revis\w*|etud\w*|cours|exercice[s]?|examen[s]?|formation|comprendre)\b/.test(x))return 'learn';
+  if(/\?|\b(pourquoi|comment|est ce|quel\w*|ou est|question)\b/.test(x))return 'ask';
+  return 'insight';
+}
+const channels={voice:'Voix',write:'Texte',action:'Action'};
+const sourceCode=k=>['faith','psychology','review','personal','reflection'].includes(k)?'personal':scopeOf(k);
+function sanitizeHint(h){
+  if(!h||!has(intents,h.kind)||!has(scopes,h.from)||!has(channels,h.via)||!Number.isSafeInteger(h.at)||h.at<=0)return null;
+  return {kind:h.kind,from:sourceCode(h.from),via:h.via,at:h.at};
+}
+const customHints={
+  block:{tasks:'Isole le blocage et écris la première question à poser.',ece:'Reproduis le problème avec une seule entrée et compare au résultat attendu.',agri:'Repère la donnée manquante qui empêche de décider et mesure-la.',schedule:'Réserve deux minutes pour isoler la difficulté.'},
+  ask:{tasks:'Écris une question et un critère qui permettra de trancher.',agri:'Choisis une observation de terrain qui permettrait de répondre.',ece:'Teste une hypothèse avec une mesure simple.',faith:'Vérifie un point de ta question dans son contexte.'},
+  water:{farm:'Compare deux débits pour le même volume d’eau.',learning:'Explique comment passer des litres par minute à la durée d’arrosage.'},
+  cost:{finance:'Compare une dépense prévue au montant disponible.',review:'Quelle dépense pourrais-tu éviter ou vérifier demain ?',learning:'Essaie une ressource déjà disponible avant tout achat.'},
+  work:{career:'Vérifie une exigence de l’offre et associe-lui une preuve.',tasks:'Choisis une compétence à illustrer par un résultat concret.'},
+  experiment:{ece:'Choisis la grandeur à mesurer et prédis sa valeur avant ton test.'},
+  crop:{agri:'Compare une hypothèse de production à une mesure de terrain.'},
+  learn:{learning:'Explique une notion sans regarder le cours, puis vérifie-la.'},
+  focus:{faith:'Quel geste concret correspond à ta priorité aujourd’hui ?',schedule:'Protège un moment pour ta priorité avant d’ajouter une activité.'}
+};
+const topics={experiment:'ece',crop:'agri',work:'career',learn:'learning'};
+function adapt(s,target,h,base){
+  const [label,bucket,lead]=intents[h.kind];
+  const reduced=bucket==='ease';
+  const tailored=customHints[h.kind]?.[target]||guided[h.kind]?.[target]||
+    transfer[topics[h.kind]]?.[target]||(!topics[h.kind]&&!has(aims,h.kind)&&rules[bucket]?.[target]);
+  const action=tailored||lead+' '+scopes[target][1];
+  const extra=s.aim&&s.aim!==h.kind?(guided[s.aim]?.[target]||aims[s.aim][1]):'';
+  return {...base,hint:h,label,action,tip:action+(extra&&extra!==action?' '+extra:''),minutes:reduced?2:5};
+}
+
 function empty(){ return {version:1,paused:false,aim:'',anchor:'',log:[]} }
 function decode(raw){
   if(raw===null)return empty();
@@ -209,7 +284,9 @@ function decode(raw){
     !Array.isArray(x.log) || x.log.length>60 || x.log.some(e=>!e||!has(scopes,e.from)||!has(events,e.kind)||
       !Number.isSafeInteger(e.at)||e.at<=0||e.at>8640000000000000))throw Error('Format');
   if(x.anchor!==undefined&&x.anchor!==''&&(!x.aim||!has(anchors,x.anchor)))throw Error('Routine');
-  return {version:1,paused:x.paused,aim:x.aim,anchor:x.anchor||'',log:x.log.map(({from,kind,at})=>({from,kind,at}))};
+  const hint=sanitizeHint(x.hint);
+  return {version:1,paused:x.paused,aim:x.aim,anchor:x.anchor||'',log:x.log.map(({from,kind,at})=>({from,kind,at})),
+    ...(x.manual===true?{manual:true}:hint?{hint}:{})};
 }
 // One observation of each kind per area per local day. Suggestions never emit facts.
 function record(s,from,kind,at=Date.now()){
@@ -246,25 +323,28 @@ function context(s,at=Date.now()){
     if(e.kind==='planned'&&day(e.at)===today)planned=true;
     fresh.push(e);
   }
-  return {fresh,pressure,planned};
+  const h=!s.manual&&s.hint;
+  const hint=h&&h.at<=at&&day(h.at)===today&&(!fresh.length||h.at>=fresh[0].at)&&
+    (!pressure||intents[h.kind][1]==='ease')?h:null;
+  return {fresh,pressure,planned,hint};
 }
 function suggest(s,target,at=Date.now(),view=context(s,at)){
   if(s.paused)return null;
   target=scopeOf(target);
   const {fresh,pressure,planned}=view;
-  const relevant=e=>rules[group[e.kind]||'gain']?.[target]||
-    (!group[e.kind]&&transfer[e.from]?.[target]);
-  const cause=pressure||fresh.find(e=>e.from!==target&&relevant(e))||fresh.find(e=>e.from!==target)||fresh[0];
-  if(!cause&&!s.aim)return null;
+  const cause=pressure||fresh[0];
+  if(!cause&&!s.aim&&!view.hint)return null;
   const bucket=cause&&(group[cause.kind]||'gain');
   const local=guided[s.aim]?.[target];
   const custom=cause && (bucket==='gain'&&transfer[cause.from]?.[target]||rules[bucket]?.[target]);
-  const prompt=custom||local||scopes[target][1];
+  const fallback={plan:'Pour cette piste, teste une première étape.',reflect:'Reprends la décision de ton bilan.',gain:'Réutilise ce qui a fonctionné.',water:'Pars du résultat de la simulation.',cost:'Vérifie les frais avant de continuer.',check:'Compare ton intention au résultat.',repeat:'Reprends le geste utile.'};
+  const prompt=custom||local||((fallback[bucket]?fallback[bucket]+' ':'')+scopes[target][1]);
   let tip=prompt;
   if(bucket==='ease'&&!custom) tip='En deux minutes, fais seulement le début. '+prompt;
   if(bucket==='break'&&!custom)tip='Après une courte pause, reprends à ton rythme. '+prompt;
   if(s.aim&&prompt!==local)tip+=' '+(pressure?aims[s.aim][1]:local||aims[s.aim][1]);
-  return {cause,tip,action:prompt,minutes:pressure?2:5,aim:aims[s.aim]?.[0]||'',conflict:!!pressure&&planned};
+  const base={cause,tip,action:prompt,minutes:pressure?2:5,aim:aims[s.aim]?.[0]||'',conflict:!!pressure&&planned};
+  return view.hint?adapt(s,target,view.hint,base):base;
 }
 
 // Offer destinations that actually use this event. Do not attribute an older
@@ -276,6 +356,12 @@ const priorities={
 };
 function effects(s,scope,at=Date.now(),view=context(s,at)){
   if(s.paused)return [];
+  if(view.hint){
+    const k=view.hint.kind;
+    const order=new Set([...Object.keys(guided[k]||{}),...Object.keys(customHints[k]||{}),
+      ...Object.keys(transfer[topics[k]]||{}),...(priorities[intents[k][1]]||[]),'tasks','schedule','kaizen']);
+    return [...order].filter(key=>key!==scope).map(key=>({key,action:suggest(s,key,at,view).action}));
+  }
   const cause=view.pressure||view.fresh[0];
   const type=cause&&(group[cause.kind]||'gain');
   const handoff=type==='gain'?transfer[cause.from]:null;
@@ -293,6 +379,7 @@ function effects(s,scope,at=Date.now(),view=context(s,at)){
   return result;
 }
 function feedback(s,scope,at=Date.now()){
+  if(context(s,at).hint)return '';
   const from=['faith','psychology','review','personal','reflection'].includes(scope)?'personal':scope;
   const today=day(at);
   for(const e of s.log){
@@ -310,4 +397,4 @@ function practiceDays(s,at=Date.now()){
 }
 const taskKey=value=>String(value??'').normalize('NFC').trim().toLocaleLowerCase('fr-CA')
   .replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!]+$/,'').trim();
-if(typeof module==='object'&&module.exports) module.exports={scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey};
+if(typeof module==='object'&&module.exports) module.exports={scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey,detect,intents,sanitizeHint};

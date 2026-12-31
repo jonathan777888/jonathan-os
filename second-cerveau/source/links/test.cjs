@@ -78,3 +78,31 @@ assert.equal(taskKey(" L’essai  DE demain. "),taskKey("l'essai de demain"));
 assert.notEqual(taskKey('Essai 1'),taskKey('Essai 2'));
 assert.equal(suggest(record(start,'tasks','load',t),'ece',new Date(2026,0,15,1).getTime()),null);
 console.log('Welson: routing, privacy, feedback and limits verified.');
+
+const {detect,intents,sanitizeHint}=require('./core.js');
+for(const [raw,code] of [
+  ['Je n’ai que cinq minutes','ease'],['Je suis fatigué','ease'],
+  ['Je suis bloqué sur un exercice','block'],['Je ne suis plus fatigué','insight'],
+  ['je veux être patient','patience'],['Le coût de ce projet augmente','cost'],
+  ['Je veux vendre mes récoltes','crop'],['Je commence les circuits embarqués','experiment'],
+  ['Je dois postuler à un emploi','work'],['J’ai réussi','improve'],['Je n’ai pas encore réussi','block'],
+  ['Je vérifie le débit','water'],['Il faut organiser demain','plan'],['Mon mot de passe est exemple','']
+])assert.equal(detect(raw),code,raw);
+for(const kind of Object.keys(intents)){
+  const hint=sanitizeHint({kind,via:'voice',at:t,from:'faith',raw:'private-fixture'});
+  assert.equal(hint.from,'personal');
+  assert.ok(!JSON.stringify(hint).includes('private-fixture'));
+  const x=decode(JSON.stringify({...empty(),hint}));
+  assert.equal(suggest(x,'tasks',t+13*60*60*1000),null);
+  assert.equal(suggest({...x,paused:true},'agri',t),null);
+  for(const scope of Object.keys(scopes)){
+    const tip=suggest(x,scope,t);
+    assert.equal(tip.hint.kind,kind);
+    assert.ok(tip.action.length>8);
+    assert.notEqual(tip.tip,scopes[scope][1]);
+    assert.equal(tip.minutes,['ease','block'].includes(kind)?2:5);
+  }
+}
+assert.equal(sanitizeHint({kind:'__proto__',via:'voice',from:'tasks',at:t}),null);
+assert.equal(sanitizeHint({kind:'cost',via:'secret',from:'tasks',at:t}),null);
+console.log('Automatic links:',Object.keys(intents).length,'intentions verified in',Object.keys(scopes).length,'contexts.');

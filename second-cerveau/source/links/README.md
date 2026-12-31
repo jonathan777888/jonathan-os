@@ -2,6 +2,17 @@
 
 Les repères, les validations et les gestes de deux minutes relient les interfaces de Second Cerveau et de Synapse. L’entrée directe `#bilan-liens` ouvre la feuille Bilan de « Ma relation avec Jésus ». `#liens` ouvre Kaizen.
 
+## Interprétation automatique
+
+Une saisie dans les champs de travail pris en charge, une transcription finale ou une action métier peut orienter les propositions des 20 activités. Le panneau Welson montre deux pistes puis les autres destinations dans « Voir les effets possibles ailleurs ». Les tâches, résultats et projets restent sous le contrôle de l’utilisateur.
+
+- Dans le bilan, écrire « Je n’ai que cinq minutes ». Après une brève pause, vérifier dans Tâches et Formation ECE que les gestes proposés sont plus courts. Le titre de la carte indique le thème retenu. Dans « Interprétation », on peut le corriger ou le retirer.
+- Les règles de langue française utilisent la fin de la saisie (4 096 caractères maximum). Elles classent par exemple une difficulté, une priorité, un budget ou un projet agricole. Une phrase inconnue suggère une piste générique. Une réussite racontée ne valide aucun exercice. La dernière interprétation s’applique jusqu’au prochain constat ou à minuit. Un repère choisi manuellement reste distinct.
+- Les questions de l’Agent, les notes, le bilan, les tâches, les ateliers, les exercices et plusieurs éditeurs de projets sont reliés par des champs explicitement nommés dans `observe.js` ou via leur commande de validation. Les actions ont des déclencheurs précis, par exemple un exercice terminé, un cycle Kaizen, une simulation, un enregistrement ou une case de révision. Ouvrir une vue, déplacer le pointeur ou préparer un brouillon par programme ne valide rien.
+- Synapse, les outils VR, Welson ECE, Open World et AgriPilot utilisent les transcriptions déjà disponibles. La fonction ne lance ni enregistrement, ni demande d’accès au micro, ni requête distante. Le service vocal choisi conserve son fonctionnement habituel. Aucun accès aux conversations ChatGPT externes.
+- « Désactiver l’interprétation » garde les signaux des actions validées. « Suspendre » met en pause l’ensemble des liens. Les formulaires de connexion, la prière privée, le journal verrouillé, les liens et le code source sont exclus de la lecture de texte. La sauvegarde explicite d’une prière signale uniquement un bilan.
+- Le dernier indice ne contient que des codes de catégorie, de domaine, de canal et une date. Les ateliers bibliques isolés et les dossiers AgriPilot en session seule utilisent la mémoire des onglets ouverts du même profil et de la même version. Sans BroadcastChannel, cet effet temporaire est limité à la page active. Aucun texte ou fichier n’est transmis par ces liens.
+
 ## Comportement
 
 - « Continuer dans une autre activité » propose jusqu’à deux destinations qui utilisent réellement le dernier constat pertinent. « Voir les effets possibles ailleurs » donne accès aux autres activités. Le bouton ouvre la vue correspondante sans cocher de tâche. Une flèche oblique ouvre un nouvel onglet pour conserver la page d’origine.
@@ -9,7 +20,7 @@ Les repères, les validations et les gestes de deux minutes relient les interfac
 - Le suivi sur sept jours compte les jours civils locaux, aujourd’hui compris. Un nouveau repère ou constat permet de valider un autre geste dans la journée. Les recommandations sont recalculées à minuit ou à l’expiration des constats.
 
 - Le repère choisi dans le panneau Welson influence chaque activité. L’utilisateur peut l’associer à une des quatre routines existantes du lundi au vendredi. La carte apparaît alors dans Emploi du temps. Cocher le geste invite à vérifier son effet dans le bilan et Kaizen. On peut annuler le geste.
-- Avec un repère actif, enregistrer une sauvegarde datée du bilan déclenche une réflexion. La lecture de la page, les brouillons, les réponses et les sauvegardes automatiques ne déclenchent rien.
+- Une sauvegarde datée du bilan déclenche une réflexion même sans repère. La simple consultation ne déclenche rien.
 - Certaines actions enregistrées ont des effets automatiques. Par exemple, un exercice ECE validé propose une mesure à essayer en agriculture. Smart Farm réoriente les contrôles de terrain et de coût. Un déficit calculé entraîne une vérification du budget. Un calcul corrigé remplace ce signal.
 - Les actions proposées sont des suggestions. Un brouillon de tâche ou de cycle est soumis à la validation de l’utilisateur. Les liens ne modifient aucun résultat d’examen, trophée ou point d’expérience.
 - Chaque interface propose des constats manuels dont « Peu de temps », « À reprendre » et « Une idée ». Un besoin de simplifier prend le dessus sur l’ouverture de nouvelles activités pour la journée. Le retour « Ça m’a aidé » permet de sortir de ce mode.

@@ -28,7 +28,7 @@ const slots=new Set();
 let expires;
 function nextRefresh(){
   clearTimeout(expires);
-  if(document.hidden||!activeKey||latest.paused||!latest.log.length)return;
+  if(document.hidden||!activeKey||latest.paused||(!latest.log.length&&!latest.hint&&!transient))return;
   const now=Date.now(),midnight=new Date(now);
   midnight.setHours(24,0,0,0);
   const deadlines=latest.log.map(e=>e.at+3*DAY).filter(t=>t>now);
@@ -36,9 +36,15 @@ function nextRefresh(){
 }
 function read(){
   activeKey=storageKey();problem='';latest=empty();
-  if(!activeKey){problem='Ouvre ton profil dans Second Cerveau pour activer les liens.';return}
+  if(transient?.key!==activeKey)transient=null;
+  if(!activeKey){problem='Ouvre ton profil dans Second Cerveau pour activer les liens.';joinSession();return}
   try{latest=decode(localStorage.getItem(activeKey))}
   catch{problem='Historique local illisible ou indisponible. Aucune donnée remplacée.'}
+  if(problem||latest.manual||latest.paused||Math.max(latest.hint?.at||0,latest.log[0]?.at||0)>=(transient?.hint.at||0))transient=null;
+  joinSession();
+}
+function viewNow(now){
+  return context(transient?{...latest,hint:transient.hint}:latest,now);
 }
 function commit(change){
   const previous=activeKey;
@@ -50,17 +56,27 @@ function commit(change){
     if(next===null)localStorage.removeItem(activeKey);
     else localStorage.setItem(activeKey,JSON.stringify(next));
     latest=next||empty();
+    if(!next||latest.manual||latest.paused)transient=null;
+    joinSession();
   }catch{problem='Écriture impossible. Vérifie le stockage local.';paint();return false}
   paint();nextRefresh();
   window.dispatchEvent(new Event('welson:change'));
   return true;
 }
-function signal(area,kind){
+function signal(area,kind,text){
   if(!has(scopes,area)||!has(events,kind)||kind==='aim')return false;
-  return commit(s=>record(s,area,kind))
+  if(activeKey!==storageKey())return false;
+  return commit(s=>{
+    if(s.paused)return s;
+    transient=null;
+    const now=Date.now(),next=record(s,area,kind,now);
+    const intent=!s.manual&&text&&detect(text);
+    if(intent&&intent!=='insight')return {...next,hint:{from:sourceCode(area),via:'write',kind:intent,at:now}};
+    return next.hint?{...next,hint:undefined}:next;
+  });
 }
 function advice(area){
-  read();return problem?null:suggest(latest,area);
+  read();const now=Date.now();return problem?null:suggest(latest,area,now,viewNow(now));
 }
 function element(root,tag,text,cls){
   const n=document.createElement(tag);
@@ -75,7 +91,7 @@ const human = evt=>evt.kind==='aim'?'Repère personnel':scopes[evt.from][0];
 const ago = evt=>new Date(evt.at).toLocaleDateString('fr-CA',{month:'short',day:'numeric'});
 const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
 function paint(only){
-  const now=Date.now(),view=context(latest,now),tips=new Map();
+  const now=Date.now(),view=viewNow(now),tips=new Map();
   for(const item of only?[only]:slots){
     if(!item.host.isConnected){slots.delete(item);continue}
     const {host,trigger,caption,text,scope}=item;
@@ -102,7 +118,7 @@ function paint(only){
     const locked=!activeKey;
     if(host.hidden!==locked)host.hidden=locked;
     const origin=tip?.cause&&tip.cause.from!==scope?human(tip.cause)+' → ':'';
-    setText(caption,'Welson'+(latest.paused?' · En pause':tip?.aim?' · '+tip.aim:tip?' · '+origin+scopes[scope][0]:' · Liens entre activités'));
+    setText(caption,'Welson'+(latest.paused?' · En pause':tip?.hint?' · '+tip.label:tip?.aim?' · '+tip.aim:tip?' · '+origin+scopes[scope][0]:' · Liens entre activités'));
     setText(text,problem|| (latest.paused?'Reprendre les liens':tip?
       (item.brief?'Mon prochain geste':tip.tip):
       item.relation?'Choisir ce que mon bilan changera ailleurs':'Choisir mon prochain petit pas'));
@@ -116,7 +132,7 @@ function refresh(){
   if(current&&current.signature!==signature())fill(current);
 }
 function signature(){
-  return JSON.stringify([activeKey,problem,latest,day(Date.now()),context(latest).fresh.length]);
+  return JSON.stringify([activeKey,problem,latest,transient?.hint,day(Date.now()),context(latest).fresh.length]);
 }
 function closeLinks(){
   if(!current)return;
@@ -128,7 +144,8 @@ function aimPicker(root,item){
   for(const [key,[label]] of Object.entries(aims)){
     const selected=latest.aim===key;
     const pick=button(row,label,()=>{
-      const ok=commit(s=>choose(s,selected?'':key));
+      transient=null;
+      const ok=commit(s=>choose({...s,hint:undefined},selected?'':key));
       if(current===item)fill(item,ok?(selected?'Repère retiré.':'Repère appliqué aux autres activités de cette version.'):'');
     });
     pick.setAttribute('aria-pressed',String(selected));pick.dataset.aim=key;
@@ -164,9 +181,9 @@ function fill(item,msg=''){
   if(!note.textContent)note.hidden=true;
   function respond(message){note.hidden=false;note.textContent=message;note.scrollIntoView({block:'nearest'})}
   if(problem)return;
-  const now=Date.now(),view=context(latest,now),tip=suggest(latest,scope,now,view);
+  const now=Date.now(),view=viewNow(now),tip=suggest(latest,scope,now,view);
   const go=(fn,text)=>{const ok=commit(fn);if(item===current)fill(item,ok?text:'')};
-  const mark=(k,text)=>go(s=>record(s,scope,k),text);
+  const mark=(k,text)=>{transient=null;go(s=>record({...s,hint:undefined},scope,k),text)};
   if(latest.paused){
     element(main,'p','Les liens sont suspendus. Aucune nouvelle action ne sera retenue.');
     button(main,'Reprendre les liens',()=>go(s=>({...s,paused:false}),'Liens réactivés.'),'primary');
@@ -174,7 +191,7 @@ function fill(item,msg=''){
     const pick=()=>{
       const box=element(main,'section');
       element(box,'h3',item.relation?'Ce que je veux appliquer ailleurs':'Mon repère pour toutes les activités');
-      element(box,'p','Welson utilise le repère choisi sans lire tes réponses, prières ou notes. Touche de nouveau le repère pour le retirer.','note');
+      element(box,'p','Ce choix reste actif jusqu’à ce que tu le retires. Touche-le de nouveau pour l’enlever.','note');
       if(item.relation)element(box,'p','Avec un repère actif, une sauvegarde datée du bilan signale aussi que tu as fait le point.','note');
       aimPicker(box,item);
     };
@@ -185,7 +202,24 @@ function fill(item,msg=''){
       element(card,'div',(tip.aim?tip.aim+'  ·  ':'')+(done==='helped'?'Geste utile':done?'Geste réalisé aujourd’hui':'Essai de '+tip.minutes+' min'),'tag');
       if(tip.conflict)element(card,'div','Une nouvelle tâche et un besoin de ralentir se croisent. Choisis un seul geste avant d’ajouter du travail.','alert');
       element(card,'p',tip.tip,'tip');
-      element(card,'p',tip.cause?human(tip.cause)+' · '+ago(tip.cause)+' — '+events[tip.cause.kind]+'.':'Cette proposition vient du repère que tu as choisi.','note');
+      if(tip.hint){
+        const h=tip.hint;
+        element(card,'p',channels[h.via]+' · '+human(h)+' · '+new Date(h.at).toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'})+' · '+(transient?'Session en cours':'Pour aujourd’hui'),'note');
+        const edit=element(card,'details');
+        element(edit,'summary','Interprétation · '+tip.label);
+        const label=element(edit,'label','Corriger pour toutes les activités');
+        const select=element(label,'select');
+        for(const [k,[name]] of Object.entries(intents)){
+          const option=element(select,'option',name);option.value=k;option.selected=k===h.kind;
+        }
+        select.onchange=()=>{
+          const hint={...h,kind:select.value,at:Date.now()};
+          if(transient)shareSession(hint);else go(s=>({...s,hint}),'Propositions mises à jour.');
+        };
+        button(edit,'Retirer cette interprétation',()=>{
+          if(transient)shareSession(null);else go(s=>({...s,hint:undefined}),'Interprétation retirée.');
+        });
+      }else element(card,'p',tip.cause?human(tip.cause)+' · '+ago(tip.cause)+' — '+events[tip.cause.kind]+'.':'Cette proposition vient du repère que tu as choisi.','note');
       const actions=element(card,'div',null,'row');
       if(!done)button(actions,'Je l’ai fait',()=>mark('acted','Geste noté. Quel effet as-tu observé ?'),'primary');
       else if(done==='acted')button(actions,'Ça m’a aidé',()=>mark('helped','Garde ce geste pour ta prochaine routine.'),'primary');
@@ -229,7 +263,7 @@ function fill(item,msg=''){
         const links=element(main,'section',null,'routes');
         const cause=view.pressure||view.fresh[0];
         element(links,'h3','Continuer dans une autre activité');
-        if(cause&&cause!==tip.cause)element(links,'p',events[cause.kind]+'.','note');
+        if(cause&&!tip.hint&&cause!==tip.cause)element(links,'p',events[cause.kind]+'.','note');
         for(const entry of list){
           featured.add(entry.key);
           destination(links,item,entry.key,entry.action);
@@ -275,6 +309,15 @@ function fill(item,msg=''){
       };
     }
   }
+  if(!latest.paused){
+    const auto=element(main,'details');
+    element(auto,'summary',latest.manual?'Interprétation automatique désactivée':'Interprétation automatique activée');
+    element(auto,'p','Sur cet appareil, des règles en français repèrent une intention dans tes textes et transcriptions. Seule la dernière catégorie influence les autres activités de cette version jusqu’à minuit ou au prochain constat. Aucune écoute en arrière-plan.','note');
+    element(auto,'p','Les mots de passe, la prière privée et le journal verrouillé sont exclus. Les suggestions ne valident rien à ta place.','note');
+    button(auto,latest.manual?'Activer l’interprétation':'Désactiver l’interprétation',()=>{
+      transient=null;go(s=>({...s,manual:!s.manual,hint:undefined}),'Réglage mis à jour.');
+    });
+  }
   const options=element(main,'details');
   element(options,'summary','Confidentialité et réglages');
   element(options,'p','Seules la catégorie et la date de chaque action sont enregistrées pour ces liens sur ce navigateur. Le calcul est local. Welson dans AgriPilot peut utiliser la suggestion sur l’appareil. Si tu enregistres ensuite un brouillon, les réglages de son application s’appliquent.','note');
@@ -283,7 +326,7 @@ function fill(item,msg=''){
   if(!latest.paused)button(settings,'Suspendre',()=>go(s=>({...s,paused:true}),'Liens suspendus.'));
   button(settings,'Effacer les liens',()=>{
     if(confirm('Effacer le repère et l’historique des liens de ce profil ? Tes données d’origine seront conservées.'))
-      go(s=>({...empty(),paused:s.paused}),'Historique des liens effacé.');
+      {transient=null;go(s=>({...empty(),paused:s.paused,manual:!!s.manual}),'Historique des liens effacé.');}
   },'danger');
   panel.scrollTop=0;
 }
