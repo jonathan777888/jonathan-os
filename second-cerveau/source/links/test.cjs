@@ -106,3 +106,27 @@ for(const kind of Object.keys(intents)){
 assert.equal(sanitizeHint({kind:'__proto__',via:'voice',from:'tasks',at:t}),null);
 assert.equal(sanitizeHint({kind:'cost',via:'secret',from:'tasks',at:t}),null);
 console.log('Automatic links:',Object.keys(intents).length,'intentions verified in',Object.keys(scopes).length,'contexts.');
+
+const {chatChoices,context}=require('./core.js');
+assert.equal(Object.keys(chatChoices).length,20);
+for(const kind of Object.keys(intents)){
+  const v={...context(start,t),chat:[{kind,at:t}]};
+  for(const target of Object.keys(chatChoices)){
+    const action=suggest(start,target,t,v);
+    assert.equal(action.hint.kind,kind);
+    assert.equal(action.hint.via,'chat');
+    assert.ok(action.tip.length>8);
+    assert.equal(suggest({...start,manual:true},target,t,v),null);
+    assert.equal(suggest({...start,paused:true},target,t,v),null);
+    assert.equal(suggest({...start,chatAfter:t},target,t,v),null);
+    assert.equal(suggest(start,target,t+7*86400000,v),null);
+  }
+}
+const feed={...context(start,t),chat:[{kind:'crop',at:t},{kind:'work',at:t-1000},{kind:'experiment',at:t-2000}]};
+assert.equal(suggest(start,'career',t,feed).hint.kind,'work');
+assert.equal(suggest(start,'agri',t,feed).hint.kind,'crop');
+assert.equal(suggest(start,'ece',t,feed).hint.kind,'experiment');
+assert.equal(suggest(start,'learning',t,{...feed,hint:{kind:'ease',at:t,from:'review',via:'write'}}).hint.kind,'ease');
+const loadNow=record(start,'tasks','load',t);
+assert.equal(suggest(loadNow,'career',t,{...context(loadNow,t),chat:feed.chat}).minutes,2);
+console.log('ChatGPT: 20 topics × 20 activities, expiry, pause and local priority verified.');

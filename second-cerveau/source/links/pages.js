@@ -86,6 +86,7 @@ function destination(root,item,k,tip){
 function followRoute(){
   if(!document.querySelector('.app > #page-map')||window!==window.top)return;
   const hash=location.hash;
+  if(hash==='#instant'){instant.open();return}
   const k=hash==='#bilan-liens'?'faith':hash==='#liens'?'kaizen':hash.startsWith('#liens-')?hash.slice(7):'';
   if(!canVisit(k)||!activeKey)return;
   if(hash.startsWith('#liens-'))history.replaceState(history.state,'',location.pathname+location.search);
@@ -246,12 +247,13 @@ function start(){
     if(ev.key==='Escape'){ev.preventDefault();closeLinks()}
   },true);
   const app=document.querySelector('.app:has(#page-map)');
+  instant.start(app);
   if(app)installMain(app);else installPage();
   window.addEventListener('storage',e=>{
     if(!e.key||e.key===AUTH||e.key===META||e.key.startsWith(PREFIX))refresh();
   });
   window.addEventListener('secondbrain:auth-change',()=>{
-    refresh();if(location.hash.startsWith('#liens-'))followRoute();
+    refresh();instant.pull();if(location.hash.startsWith('#liens-'))followRoute();
   });
   window.addEventListener('focus',refresh);
   window.addEventListener('pageshow',refresh);
@@ -259,7 +261,8 @@ function start(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(expires);else refresh()});
   new MutationObserver(()=>{
     refresh();
-    if(location.hash.startsWith('#liens-')||location.hash==='#liens'||location.hash==='#bilan-liens')followRoute();
+    instant.pull();
+    if(location.hash==='#instant'||location.hash.startsWith('#liens-')||location.hash==='#liens'||location.hash==='#bilan-liens')followRoute();
   }).observe(document.documentElement,{attributes:true,attributeFilter:['data-syn-lock']});
   nextRefresh();
 }

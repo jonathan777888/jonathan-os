@@ -1,0 +1,113 @@
+'use strict';
+// Run after building both targets. All network traffic stays in a test fixture.
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const base=path.resolve(process.argv[2]||'public');
+const keys=Object.keys(require('./core.js').chatChoices);
+const btn=(p,name)=>p.getByRole('button',{name,exact:true});
+const run=async(browser,prefix,width)=>{
+  const ctx=await browser.newContext({viewport:{width,height:855},timezoneId:'America/Toronto'});
+  const problems=[];
+  ctx.on('page',p=>p.on('pageerror',e=>problems.push(e.message.slice(0,120))));
+  ctx.setDefaultTimeout(6000);
+  await ctx.route('**/*',route=>{
+    const u=new URL(route.request().url()),file=path.resolve(base,'.'+u.pathname);
+    return u.host==='localhost'&&file.startsWith(base+path.sep)&&fs.statSync(file,{throwIfNoEntry:false})?.isFile()
+      ?route.fulfill({path:file}):route.abort();
+  });
+  const home='http://localhost/'+prefix+'index.html#instant';
+  const p=await ctx.newPage();
+  await p.addInitScript(()=>{
+    const user={id:'fixture-owner',email:'fixture@example.com',is_anonymous:false};
+    const session={user};
+    const now=Math.floor(Date.now()/1000)-60;
+    const feed={enabled:true,topics:{work:now,water:now-2,experiment:now-3,other:now,plan:now-864000},
+      changed_at:new Date(now*1000).toISOString(),checked_at:new Date().toISOString()};
+    window.fixture={writes:[],backupWrite:false,feed};
+    window.supabase={createClient(url){
+      localStorage.setItem('sb-'+new URL(url).hostname.split('.')[0]+'-auth-token',JSON.stringify(session));
+      return {
+        auth:{onAuthStateChange(cb){window.fixture.auth=cb},async getSession(){return {data:{session}}},async getUser(){return {data:{user}}}},
+        from(table){
+          let mutation,owner;
+          return {
+            select(){return this},
+            eq(k,v){if(k==='user_id')owner=v;return this},
+            update(data){if(table!=='welson_chat_feed')window.fixture.backupWrite=true;mutation=data;return this},
+            async maybeSingle(){
+              if(owner!==user.id)return {error:new Error('account')};
+              if(table==='second_brain_sync')return {data:{payload:{},updated_at:new Date().toISOString()}};
+              if(table!=='welson_chat_feed')return {data:null};
+              if(mutation){
+                const r=mutation.request;window.fixture.writes.push(r);
+                if(Array.isArray(r))for(const k of r)feed.topics[k]=Math.floor(Date.now()/1000);
+                else if(r==='clear')feed.topics={};
+                else feed.enabled=r==='resume';
+                feed.changed_at=new Date().toISOString();
+              }
+              return {data:structuredClone(feed)};
+            }
+          };
+        }
+      };
+    }};
+  });
+  try{
+    await p.goto(home);
+    const card=p.locator('#welson-instant');
+    await card.locator('[data-chat-topic=work]').waitFor();
+    assert.equal(await card.locator('[data-chat-topic]').count(),3);
+    assert.equal(await p.locator('#cloudConflictV52').isVisible(),true);
+    assert.equal(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    const advice=await p.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,WelsonLinks.advice(k)?.hint])),keys);
+    for(const k of keys)assert.equal(advice[k]?.via,'chat',k);
+    assert.equal(advice.agri.kind,'water');assert.equal(advice.career.kind,'work');assert.equal(advice.ece.kind,'experiment');
+    assert.equal(await p.evaluate(()=>fixture.writes.length),0);
+    const show=card.getByText('Voir les suggestions par activité',{exact:true});
+    await show.click();
+    await card.locator('[data-destination]').nth(19).waitFor({state:'attached'});
+    assert.equal(await card.locator('[data-destination]').count(),20);
+    await show.click();
+    await card.getByText('Appliquer un échange maintenant',{exact:true}).click();
+    await card.locator('textarea').fill('Mon budget est serré. Essai privé 6532.');
+    await btn(card,'Repérer les thèmes').click();
+    assert.equal(await card.locator('textarea').inputValue(),'');
+    await btn(card,'Appliquer les thèmes').click();
+    await card.locator('[data-chat-topic=cost]').waitFor();
+    assert.equal(await p.evaluate(()=>WelsonLinks.advice('finance').hint.kind),'cost');
+    const sample=(role,text,parent=null)=>({parent,message:{author:{role},content:{content_type:'text',parts:[text]}}});
+    const json=[{current_node:'b',mapping:{a:sample('user','J’ai une ferme.'),b:sample('assistant','Patience','a'),c:sample('user','Je suis bloqué.')}}];
+    await card.locator('input[type=file]').setInputFiles({name:'conversations.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(json))});
+    await card.locator('[data-topic=crop]').waitFor();
+    assert.equal(await card.locator('[data-topic]').count(),1);
+    assert.equal(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    await btn(card,'Appliquer les thèmes').click();
+    await card.locator('[data-chat-topic=crop]').waitFor();
+    assert.deepEqual(await p.evaluate(()=>fixture.writes),[['cost'],['crop']]);
+    assert.equal(await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('6532')),false);
+    await btn(card,'Suspendre les thèmes').click();
+    await btn(card,'Reprendre les thèmes').waitFor();
+    assert.equal(await p.evaluate(()=>WelsonLinks.advice('agri')),null);
+    await btn(card,'Reprendre les thèmes').click();
+    await card.locator('[data-chat-topic=crop]').waitFor();
+    p.once('dialog',d=>d.accept());await btn(card,'Effacer les thèmes').click();
+    await card.locator('[data-chat-topic=work]').waitFor({state:'detached'});
+    assert.equal(await p.evaluate(()=>fixture.backupWrite),false);
+    assert.equal(await p.locator('#cloudConflictV52').isVisible(),true);
+    await p.evaluate(()=>{fixture.feed.topics={learn:Math.floor(Date.now()/1000)-10}});
+    await btn(card,'Actualiser').click();await card.locator('[data-chat-topic=learn]').waitFor();
+    await p.evaluate(()=>{fixture.auth('SIGNED_OUT',null)});
+    assert.equal(await card.locator('[data-chat-topic]').count(),0);
+    assert.equal(await p.evaluate(()=>WelsonLinks.advice('learning')),null);
+    assert.deepEqual(problems,[]);
+    console.log('PASS',prefix||'stable',width,'20 activities, isolation, conflict, pause, import, expiry.');
+  }catch(e){
+    console.log('Errors',problems,await p.locator('#welson-instant').count(),(await p.locator('#welson-instant').allInnerTexts()).join('').slice(0,350));
+    throw e;
+  }finally{await ctx.close()}
+};
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']});
+ try{for(const path of ['','synapse-cloud-pilot/'])for(const w of [390,1280])await run(b,path,w)}
+ finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

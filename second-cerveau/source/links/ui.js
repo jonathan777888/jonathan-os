@@ -44,7 +44,7 @@ function read(){
   joinSession();
 }
 function viewNow(now){
-  return context(transient?{...latest,hint:transient.hint}:latest,now);
+  return {...context(transient?{...latest,hint:transient.hint}:latest,now),chat:instant.list(now)};
 }
 function commit(change){
   const previous=activeKey;
@@ -118,13 +118,14 @@ function paint(only){
     const locked=!activeKey;
     if(host.hidden!==locked)host.hidden=locked;
     const origin=tip?.cause&&tip.cause.from!==scope?human(tip.cause)+' → ':'';
-    setText(caption,'Welson'+(latest.paused?' · En pause':tip?.hint?' · '+tip.label:tip?.aim?' · '+tip.aim:tip?' · '+origin+scopes[scope][0]:' · Liens entre activités'));
+    setText(caption,'Welson'+(latest.paused?' · En pause':tip?.hint?(tip.hint.via==='chat'?' · ChatGPT · ':' · ')+tip.label:tip?.aim?' · '+tip.aim:tip?' · '+origin+scopes[scope][0]:' · Liens entre activités'));
     setText(text,problem|| (latest.paused?'Reprendre les liens':tip?
       (item.brief?'Mon prochain geste':tip.tip):
       item.relation?'Choisir ce que mon bilan changera ailleurs':'Choisir mon prochain petit pas'));
     const label=tip?.tip||'Relier mes activités';
     if(trigger.title!==label)trigger.title=label;
   }
+  instant.render();
   if(current&&(!current.host.isConnected||current.key!==activeKey||!activeKey))closeLinks();
 }
 function refresh(){
@@ -132,7 +133,7 @@ function refresh(){
   if(current&&current.signature!==signature())fill(current);
 }
 function signature(){
-  return JSON.stringify([activeKey,problem,latest,transient?.hint,day(Date.now()),context(latest).fresh.length]);
+  return JSON.stringify([activeKey,problem,latest,transient?.hint,instant.revision(),day(Date.now()),context(latest).fresh.length]);
 }
 function closeLinks(){
   if(!current)return;
@@ -198,13 +199,14 @@ function fill(item,msg=''){
     if(!tip)pick();
     if(tip){
       const card=element(main,'section',null,'intent');
-      const done=feedback(latest,scope,now);
+      const done=tip.hint?'':feedback(latest,scope,now);
       element(card,'div',(tip.aim?tip.aim+'  ·  ':'')+(done==='helped'?'Geste utile':done?'Geste réalisé aujourd’hui':'Essai de '+tip.minutes+' min'),'tag');
       if(tip.conflict)element(card,'div','Une nouvelle tâche et un besoin de ralentir se croisent. Choisis un seul geste avant d’ajouter du travail.','alert');
       element(card,'p',tip.tip,'tip');
       if(tip.hint){
         const h=tip.hint;
-        element(card,'p',channels[h.via]+' · '+human(h)+' · '+new Date(h.at).toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'})+' · '+(transient?'Session en cours':'Pour aujourd’hui'),'note');
+        if(h.via==='chat')element(card,'p','ChatGPT · '+tip.label+' · '+ago(h),'note');
+        else element(card,'p',channels[h.via]+' · '+human(h)+' · '+new Date(h.at).toLocaleTimeString('fr-CA',{hour:'2-digit',minute:'2-digit'})+' · '+(transient?'Session en cours':'Pour aujourd’hui'),'note');
         const edit=element(card,'details');
         element(edit,'summary','Interprétation · '+tip.label);
         const label=element(edit,'label','Corriger pour toutes les activités');
@@ -213,11 +215,12 @@ function fill(item,msg=''){
           const option=element(select,'option',name);option.value=k;option.selected=k===h.kind;
         }
         select.onchange=()=>{
-          const hint={...h,kind:select.value,at:Date.now()};
+          const hint={...h,via:h.via==='chat'?'write':h.via,kind:select.value,at:Date.now()};
           if(transient)shareSession(hint);else go(s=>({...s,hint}),'Propositions mises à jour.');
         };
         button(edit,'Retirer cette interprétation',()=>{
-          if(transient)shareSession(null);else go(s=>({...s,hint:undefined}),'Interprétation retirée.');
+          if(h.via==='chat')go(s=>({...s,chatAfter:Date.now()}),'Thèmes reçus masqués sur cet appareil jusqu’au prochain échange.');
+          else if(transient)shareSession(null);else go(s=>({...s,hint:undefined}),'Interprétation retirée.');
         });
       }else element(card,'p',tip.cause?human(tip.cause)+' · '+ago(tip.cause)+' — '+events[tip.cause.kind]+'.':'Cette proposition vient du repère que tu as choisi.','note');
       const actions=element(card,'div',null,'row');
@@ -318,15 +321,20 @@ function fill(item,msg=''){
       transient=null;go(s=>({...s,manual:!s.manual,hint:undefined}),'Réglage mis à jour.');
     });
   }
+  if(byId('welson-instant'))button(main,'ChatGPT · Instant',()=>{closeLinks();instant.open()});
+  else {
+    const link=element(main,'a','ChatGPT · Instant','route');
+    link.href='./index.html#instant';link.target='_blank';link.rel='noopener noreferrer';
+  }
   const options=element(main,'details');
   element(options,'summary','Confidentialité et réglages');
-  element(options,'p','Seules la catégorie et la date de chaque action sont enregistrées pour ces liens sur ce navigateur. Le calcul est local. Welson dans AgriPilot peut utiliser la suggestion sur l’appareil. Si tu enregistres ensuite un brouillon, les réglages de son application s’appliquent.','note');
+  element(options,'p','Les actions sur le site restent locales. Les thèmes ChatGPT et leurs dates peuvent venir de ton compte. Gère-les dans ChatGPT · Instant. Welson dans AgriPilot peut utiliser la suggestion sur l’appareil. Si tu enregistres ensuite un brouillon, les réglages de son application s’appliquent.','note');
   element(options,'p','En mode local, les autres utilisateurs de ce profil peuvent voir ces repères. Les constats orientent les conseils pendant trois jours au maximum. Le repère choisi reste actif jusqu’à son retrait.','note');
   const settings=element(options,'div',null,'row');
   if(!latest.paused)button(settings,'Suspendre',()=>go(s=>({...s,paused:true}),'Liens suspendus.'));
   button(settings,'Effacer les liens',()=>{
     if(confirm('Effacer le repère et l’historique des liens de ce profil ? Tes données d’origine seront conservées.'))
-      {transient=null;go(s=>({...empty(),paused:s.paused,manual:!!s.manual}),'Historique des liens effacé.');}
+      {transient=null;go(s=>({...empty(),chatAfter:Date.now(),paused:s.paused,manual:!!s.manual}),'Historique des liens effacé.');}
   },'danger');
   panel.scrollTop=0;
 }

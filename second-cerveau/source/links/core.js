@@ -248,7 +248,7 @@ function detect(raw){
   if(/\?|\b(pourquoi|comment|est ce|quel\w*|ou est|question)\b/.test(x))return 'ask';
   return 'insight';
 }
-const channels={voice:'Voix',write:'Texte',action:'Action'};
+const channels={chat:'ChatGPT',voice:'Voix',write:'Texte',action:'Action'};
 const sourceCode=k=>['faith','psychology','review','personal','reflection'].includes(k)?'personal':scopeOf(k);
 function sanitizeHint(h){
   if(!h||!has(intents,h.kind)||!has(scopes,h.from)||!has(channels,h.via)||!Number.isSafeInteger(h.at)||h.at<=0)return null;
@@ -259,9 +259,9 @@ const customHints={
   ask:{tasks:'Écris une question et un critère qui permettra de trancher.',agri:'Choisis une observation de terrain qui permettrait de répondre.',ece:'Teste une hypothèse avec une mesure simple.',faith:'Vérifie un point de ta question dans son contexte.'},
   water:{farm:'Compare deux débits pour le même volume d’eau.',learning:'Explique comment passer des litres par minute à la durée d’arrosage.'},
   cost:{finance:'Compare une dépense prévue au montant disponible.',review:'Quelle dépense pourrais-tu éviter ou vérifier demain ?',learning:'Essaie une ressource déjà disponible avant tout achat.'},
-  work:{career:'Vérifie une exigence de l’offre et associe-lui une preuve.',tasks:'Choisis une compétence à illustrer par un résultat concret.'},
+  work:{career:'Vérifie une exigence de l’offre et associe-lui une preuve.',evidence:'Ajoute un résultat mesurable à une expérience qui correspond au poste.',tasks:'Choisis une compétence à illustrer par un résultat concret.'},
   experiment:{ece:'Choisis la grandeur à mesurer et prédis sa valeur avant ton test.'},
-  crop:{agri:'Compare une hypothèse de production à une mesure de terrain.'},
+  crop:{agri:'Compare une hypothèse de production à une mesure de terrain.',farm:'Sélectionne une culture et vérifie ses besoins en eau avec une mesure de terrain.'},
   learn:{learning:'Explique une notion sans regarder le cours, puis vérifie-la.'},
   focus:{faith:'Quel geste concret correspond à ta priorité aujourd’hui ?',schedule:'Protège un moment pour ta priorité avant d’ajouter une activité.'}
 };
@@ -286,6 +286,7 @@ function decode(raw){
   if(x.anchor!==undefined&&x.anchor!==''&&(!x.aim||!has(anchors,x.anchor)))throw Error('Routine');
   const hint=sanitizeHint(x.hint);
   return {version:1,paused:x.paused,aim:x.aim,anchor:x.anchor||'',log:x.log.map(({from,kind,at})=>({from,kind,at})),
+    ...(Number.isSafeInteger(x.chatAfter)&&x.chatAfter>0?{chatAfter:x.chatAfter}:{}),
     ...(x.manual===true?{manual:true}:hint?{hint}:{})};
 }
 // One observation of each kind per area per local day. Suggestions never emit facts.
@@ -328,12 +329,34 @@ function context(s,at=Date.now()){
     (!pressure||intents[h.kind][1]==='ease')?h:null;
   return {fresh,pressure,planned,hint};
 }
+// Local edits and choices win. For an imported conversation, use the most
+// recent relevant subject for each activity and a general fallback elsewhere.
+const chatChoices={
+  map:['insight','plan','priority'],review:['improve','focus','adjust','consistency'],
+  memory:['learn','insight','ask'],tasks:['plan','work','priority','block'],schedule:['plan','priority','consistency'],
+  learning:['learn','ask'],kaizen:['consistency','improve','adjust'],synapse:['experiment','insight','plan'],
+  faith:['focus','patience','honesty','kindness','restraint','priority'],reflection:['ask','block','insight'],
+  projects:['experiment','adjust'],ece:['experiment','learn'],field:['experiment','water','crop'],
+  farm:['water','crop'],career:['work'],evidence:['work','improve'],agri:['crop','water','cost'],
+  finance:['cost','water','plan'],psychology:['ease','kindness','restraint','patience','block'],
+  backup:['adjust','plan']
+};
+function chatHint(s,target,at,view){
+  if(!view.chat?.length||s.paused||s.manual||view.pressure||view.hint)return null;
+  const floor=Math.max(s.chatAfter||0,view.fresh[0]?.at||0,s.log.find(e=>e.kind==='aim')?.at||0);
+  const possible=view.chat.filter(t=>t.at>floor&&t.at<=at&&at-t.at<7*DAY&&
+    has(intents,t.kind)&&(!['ease','block'].includes(t.kind)||day(at)===day(t.at)));
+  const best=possible[0]?.kind==='ease'?possible[0]:
+    possible.find(t=>chatChoices[target]?.includes(t.kind))||possible[0];
+  return best?{via:'chat',from:'personal',kind:best.kind,at:best.at}:null;
+}
 function suggest(s,target,at=Date.now(),view=context(s,at)){
   if(s.paused)return null;
   target=scopeOf(target);
   const {fresh,pressure,planned}=view;
   const cause=pressure||fresh[0];
-  if(!cause&&!s.aim&&!view.hint)return null;
+  const hint=view.hint||chatHint(s,target,at,view);
+  if(!cause&&!s.aim&&!hint)return null;
   const bucket=cause&&(group[cause.kind]||'gain');
   const local=guided[s.aim]?.[target];
   const custom=cause && (bucket==='gain'&&transfer[cause.from]?.[target]||rules[bucket]?.[target]);
@@ -344,7 +367,7 @@ function suggest(s,target,at=Date.now(),view=context(s,at)){
   if(bucket==='break'&&!custom)tip='Après une courte pause, reprends à ton rythme. '+prompt;
   if(s.aim&&prompt!==local)tip+=' '+(pressure?aims[s.aim][1]:local||aims[s.aim][1]);
   const base={cause,tip,action:prompt,minutes:pressure?2:5,aim:aims[s.aim]?.[0]||'',conflict:!!pressure&&planned};
-  return view.hint?adapt(s,target,view.hint,base):base;
+  return hint?adapt(s,target,hint,base):base;
 }
 
 // Offer destinations that actually use this event. Do not attribute an older
@@ -356,8 +379,9 @@ const priorities={
 };
 function effects(s,scope,at=Date.now(),view=context(s,at)){
   if(s.paused)return [];
-  if(view.hint){
-    const k=view.hint.kind;
+  const hint=view.hint||chatHint(s,scope,at,view);
+  if(hint){
+    const k=hint.kind;
     const order=new Set([...Object.keys(guided[k]||{}),...Object.keys(customHints[k]||{}),
       ...Object.keys(transfer[topics[k]]||{}),...(priorities[intents[k][1]]||[]),'tasks','schedule','kaizen']);
     return [...order].filter(key=>key!==scope).map(key=>({key,action:suggest(s,key,at,view).action}));
@@ -397,4 +421,4 @@ function practiceDays(s,at=Date.now()){
 }
 const taskKey=value=>String(value??'').normalize('NFC').trim().toLocaleLowerCase('fr-CA')
   .replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!]+$/,'').trim();
-if(typeof module==='object'&&module.exports) module.exports={scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey,detect,intents,sanitizeHint};
+if(typeof module==='object'&&module.exports) module.exports={scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey,detect,intents,sanitizeHint,chatChoices};

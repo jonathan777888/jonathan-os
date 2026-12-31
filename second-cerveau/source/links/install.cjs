@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const bundle = "(()=>{\n'use strict';\nif(window.WelsonLinks)return;\nconst css="+JSON.stringify(read('style.css'))+";\n"+
-  ['core.js','observe.js','ui.js','pages.js'].map(read).join('\n')+'\n})();';
+  ['core.js','observe.js','ui.js','instant.js','pages.js'].map(read).join('\n')+'\n})();';
 new vm.Script(bundle,{filename:'welson-links.js'});
 assert.doesNotMatch(bundle,/<\/script/i);
 const version=code=>crypto.createHash('sha256').update(code).digest('hex').slice(0,12);
@@ -26,7 +26,20 @@ function main(h){
   // Let the existing authenticated client read only the current account's
   // history. Never embed a duplicate service key or pass a token to Synapse.
   const bridge='window.SecondBrainCloudV52={async verifyStudyAccount(){';
-  h=once(h,bridge,`window.SecondBrainCloudV52={async readStudyHistory(){
+  h=once(h,bridge,`window.SecondBrainCloudV52={async chatTopics(expected,request){
+    // This feed is separate from the profile backup. Never resolve a save
+    // conflict, download the backup or send local content in this operation.
+    const id=user?.id,version=epoch;
+    const valid=()=>client&&id&&id===expected&&version===epoch&&user?.id===id&&
+      !user.is_anonymous&&!restorePending&&!hasOtherAccountData()&&window.synStudyAccess?.ready()!==false;
+    if(!valid())throw Error('Profil indisponible');
+    const cols='topics,enabled,changed_at,checked_at';
+    const source=client.from('welson_chat_feed');
+    const call=request===undefined?source.select(cols):source.update({request}).select(cols);
+    const result=await call.eq('user_id',id).maybeSingle();
+    if(result.error||!valid()||(request!==undefined&&!result.data))throw Error('Lecture indisponible');
+    return result.data;
+  },async readStudyHistory(){
     const id=user?.id,version=epoch;
     if(!client||!id||user.is_anonymous||restorePending||hasOtherAccountData())return null;
     const result=await client.from(TABLE).select('history:payload->>second-brain-bible-canvas-v18-history').eq('user_id',id).maybeSingle();

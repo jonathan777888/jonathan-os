@@ -60,3 +60,19 @@ li button{flex:none;font-size:13px}
 [role=status] button{display:block;margin-top:6px}
 @media(max-width:410px){main{padding:13px;gap:14px}.intent{padding:12px}.strip{padding:10px;gap:9px}header{padding:14px 16px}.tip{font-size:16px}}
 @media print{:host{display:none!important}}
+:host(#welson-instant){scroll-margin:18px 0;margin:0 0 15px}
+.chat{background:#fffef9;border:1px solid #c3d8cd;border-top:4px solid #27614f;border-radius:18px;padding:clamp(14px,3vw,24px);gap:12px}
+.chatHead,.topics{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chatHead{justify-content:space-between}
+.chatHead h2{font-size:21px}
+.chat .badge,.topics span{padding:5px 10px;border-radius:14px;background:#e3f2e8;color:#185342;font-size:13px;font-weight:650}
+.topics span{background:#f5f3e8;color:#5d5231}
+.chat textarea{display:block;resize:vertical;width:100%;border:1px solid #93b1a3;border-radius:12px;padding:12px;font:16px/1.4 system-ui}
+.chat details{padding:0;border:1px solid #d0ded5;border-radius:12px;min-width:0}
+.chat details>*{margin:10px 13px}
+.chat details>summary{margin:0;padding:13px;font-weight:650;cursor:pointer}
+.chat details>textarea{width:calc(100% - 26px)}
+.chat .topics button[aria-pressed=true]{color:#154f3e;background:#e3f3e9;border-color:#6c9983}
+.chat .topics button[aria-pressed=true]::before{content:'✓ '}
+.chat button.primary{background:#1a5549;color:white}
+.chat button.primary:hover{background:#103f34}
