@@ -87,6 +87,7 @@ function followRoute(){
   if(!document.querySelector('.app > #page-map')||window!==window.top)return;
   const hash=location.hash;
   if(hash==='#instant'){instant.open();return}
+  if(hash==='#influence'||hash.startsWith('#influence-')){const area=hash.slice(11);influence.open(area);return}
   const k=hash==='#bilan-liens'?'faith':hash==='#liens'?'kaizen':hash.startsWith('#liens-')?hash.slice(7):'';
   if(!canVisit(k)||!activeKey)return;
   if(hash.startsWith('#liens-'))history.replaceState(history.state,'',location.pathname+location.search);
@@ -248,6 +249,7 @@ function start(){
   },true);
   const app=document.querySelector('.app:has(#page-map)');
   instant.start(app);
+  influence.start(app);
   if(app)installMain(app);else installPage();
   window.addEventListener('storage',e=>{
     if(!e.key||e.key===AUTH||e.key===META||e.key.startsWith(PREFIX))refresh();
@@ -262,7 +264,7 @@ function start(){
   new MutationObserver(()=>{
     refresh();
     instant.pull();
-    if(location.hash==='#instant'||location.hash.startsWith('#liens-')||location.hash==='#liens'||location.hash==='#bilan-liens')followRoute();
+    if(location.hash.startsWith('#influence')||location.hash==='#instant'||location.hash.startsWith('#liens-')||location.hash==='#liens'||location.hash==='#bilan-liens')followRoute();
   }).observe(document.documentElement,{attributes:true,attributeFilter:['data-syn-lock']});
   nextRefresh();
 }

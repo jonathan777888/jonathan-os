@@ -211,6 +211,7 @@ const instant=(()=>{
     const message=element(panel,'div');message.setAttribute('role','status');
     const tools=element(panel,'div',null,'row');
     const fetch=button(tools,'Actualiser',()=>{notice='';pull()});
+    button(tools,'RPG · Niveaux d’influence',()=>influence.open());
     const toggle=button(tools,'Suspendre les thèmes',()=>transfer(data?.enabled?'pause':'resume'));
     const clear=button(tools,'Effacer les thèmes',()=>{
       if(confirm(owner===local?'Effacer les thèmes locaux ?':'Effacer les thèmes ChatGPT des deux versions de ton compte ? Tes sauvegardes resteront intactes.'))transfer('clear');

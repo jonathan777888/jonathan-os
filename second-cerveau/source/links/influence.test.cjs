@@ -1,0 +1,31 @@
+const assert=require('node:assert/strict');
+const {influenceNames,proofTypes,normalizeProof,decodeInfluence,addInfluence,influenceStats,localDay}=require('./influence-core.js');
+const t=new Date(2026,0,2,12).getTime(),d=86400000;
+const a={from:'faith',to:'ece',kind:'resultat',note:'Comparer les mesures au résultat attendu.'};
+assert.equal(Object.keys(influenceNames).length,19);
+assert.equal(influenceStats([],'faith'),null);
+assert.throws(()=>addInfluence([],{...a,to:'faith'},t));
+assert.throws(()=>addInfluence([],{...a,to:'faith',from:'chat'},t));
+assert.throws(()=>addInfluence([],{...a,from:'ece'},t));
+assert.throws(()=>addInfluence([],{...a,note:'  '},t));
+assert.throws(()=>addInfluence([],{...a,kind:'__proto__'},t));
+let rows=[];assert.equal(influenceStats(rows,'ece').rank,1);
+for(let i=0;i<10;i++){
+ rows=addInfluence(rows,a,t+i*d);
+ assert.equal(influenceStats(rows,'ece').xp,(i+1)*25);
+ const rank=i>=5?4:i>=2?3:2;
+ assert.equal(influenceStats(rows,'ece').rank,rank);
+ assert.throws(()=>addInfluence(rows,{...a,from:'chat'},t+i*d+1000));
+}
+assert.equal(influenceStats(rows,'ece').diversity,true);
+rows=addInfluence(rows,{...a,from:'chat'},t+10*d);
+assert.equal(influenceStats(rows,'ece').rank,5);
+assert.equal(influenceStats(rows,'agri').xp,0);
+assert.equal(influenceStats(rows,'ece','faith').xp,250);
+assert.equal(influenceStats(rows,'faith'),null);
+assert.deepEqual(decodeInfluence(JSON.stringify({version:1,proofs:rows}),t+11*d),rows);
+assert.throws(()=>decodeInfluence(JSON.stringify({version:1,proofs:[rows[0],rows[0]]}),t+11*d));
+assert.equal(normalizeProof({...rows[0],at:t+999*d},t+11*d),null);
+assert.equal(normalizeProof({...rows[0],to:'faith'},t+11*d),null);
+assert.equal(localDay(t),rows.at(-1).date);
+console.log('PASS RPG: proof validation, 19 practical blocks, spiritual exclusion, all 5 levels, one award/day, replay rejection, diverse sources, safe restore.');

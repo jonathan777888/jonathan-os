@@ -130,3 +130,5 @@ assert.equal(suggest(start,'learning',t,{...feed,hint:{kind:'ease',at:t,from:'re
 const loadNow=record(start,'tasks','load',t);
 assert.equal(suggest(loadNow,'career',t,{...context(loadNow,t),chat:feed.chat}).minutes,2);
 console.log('ChatGPT: 20 topics × 20 activities, expiry, pause and local priority verified.');
+
+require('./influence.test.cjs');

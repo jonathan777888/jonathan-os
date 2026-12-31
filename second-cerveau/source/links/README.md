@@ -57,3 +57,13 @@ Depuis la racine du dépôt, le test des règles s’exécute avec `node second-
 Le mode facultatif « Réactif » vise 720p et jusqu’à 60 images par seconde. La résolution et la cadence réelles dépendent de la source, de l’appareil et du réseau. Les autres modes et les préférences optiques sont conservés. Le rendu utilise les nouvelles images vidéo lorsque le navigateur le permet. La loupe et le calibrage fonctionnent aussi sur une image fixe.
 
 Le test `node second-cerveau/source/engineering-lab/projection.browser.cjs public` affiche une mire animée dans deux pages Chromium avec une liaison simulée. Sur une machine qui accepte les connexions WebRTC locales, ajouter `REAL_RTC=1` pour utiliser les deux pairs du navigateur. Aucune capture du bureau réel n’est nécessaire.
+
+## Influence RPG
+
+Le lien `#influence` ouvre le registre dans Kaizen. Le menu de Welson et le panneau ChatGPT · Instant y donnent également accès. L’utilisateur choisit l’origine et l’activité bénéficiaire, puis documente un résultat, une mesure, un exercice, un livrable ou une action vérifiée. Une preuve déclarée et confirmée par jour et par activité bénéficiaire ajoute 25 XP. Les seuils sont 0, 25, 75, 150 et 250 XP. Le dernier niveau nécessite au moins deux origines distinctes. Une même activité ne peut pas être simultanément origine et destination.
+
+Les dix-neuf activités pratiques ont leur progression propre. La relation spirituelle est sans niveau et sans XP. Une conviction peut être déclarée comme origine d’un geste pratique. Ni la lecture d’une conversation, ni un thème ChatGPT, ni une suggestion de Welson ne crée de preuve ou de point. Les preuves sont déclarées par l’utilisateur et ne constituent pas une certification externe.
+
+Le registre est séparé des sauvegardes et de la base Supabase. Il reste dans le stockage local du navigateur, non chiffré, et est partagé entre les deux versions sur le même navigateur et profil vérifié. Aucun contenu de preuve n’est transmis. Le filtre par origine permet de retrouver les répercussions confirmées, sans changer les niveaux des activités. Une preuve peut être retirée avec recalcul. Les anciens historiques, notes et résultats des applications restent inchangés.
+
+Tests: `node second-cerveau/source/links/influence.test.cjs` et `node second-cerveau/source/links/influence.browser.cjs public`. Les essais navigateur bloquent le réseau externe et utilisent des preuves fictives.

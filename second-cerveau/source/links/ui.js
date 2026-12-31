@@ -126,6 +126,7 @@ function paint(only){
     if(trigger.title!==label)trigger.title=label;
   }
   instant.render();
+  influence.render();
   if(current&&(!current.host.isConnected||current.key!==activeKey||!activeKey))closeLinks();
 }
 function refresh(){
@@ -320,6 +321,14 @@ function fill(item,msg=''){
     button(auto,latest.manual?'Activer l’interprétation':'Désactiver l’interprétation',()=>{
       transient=null;go(s=>({...s,manual:!s.manual,hint:undefined}),'Réglage mis à jour.');
     });
+  }
+  if(byId('welson-influence'))button(main,'RPG · Niveaux d’influence',()=>{
+    const from=tip?.hint?.via==='chat'?'chat':tip?.cause?.from;
+    closeLinks();influence.open(scope,from);
+  });
+  else {
+    const rpgLink=element(main,'a','RPG · Niveaux d’influence','route');
+    rpgLink.href='./index.html#influence-'+scope;rpgLink.target='_blank';rpgLink.rel='noopener noreferrer';
   }
   if(byId('welson-instant'))button(main,'ChatGPT · Instant',()=>{closeLinks();instant.open()});
   else {
