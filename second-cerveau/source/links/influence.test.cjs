@@ -58,3 +58,30 @@ assert.equal(potentialStats(changed,'ece',now+potentialWindow).rank,3);
 assert.equal(potentialStats([{to:'ece',at:now-100,direction:1},{to:'ece',at:now-100,direction:-1}],'ece',now).rank,3);
 assert.equal(influenceStats([],'ece').xp,0);
 console.log('PASS influence potentielle: niveaux 1–5, sens, expiration, doublons, données anciennes neutres, exclusion spirituelle et XP distincte.');
+
+const {reflectionEffect,thoughtLevels,impactLabel}=require('./influence-core.js');
+const markers={psychology:'[0] [psychologie=2,confiance=5] Essai privé',
+  review:'[0] [relations=1] Mise en situation',kaizen:'[0] [discipline=4] Exercice',
+  career:'[0] [travail=3] Entretien',faith:'[0] [impact=4] Ignorer'};
+const sample=row(-150,markers);
+const groups=thoughtLevels([row(-250,{ece:'[+] [impact=4] Test'}),sample],now);
+assert.deepEqual(groups.map(g=>g.at),[now-150,now-250]);
+assert.deepEqual(groups[0].levels.map(l=>[impactLabel(l),l.rank]),[
+  ['Confiance en soi',5],['Discipline personnelle',4],['Vie professionnelle',3],
+  ['Psychologie',2],['Relations humaines',1]]);
+assert.equal(impactLabel(groups[1].levels[0]),'Formation ECE');
+assert.doesNotMatch(JSON.stringify(groups),/privé|Fiction|Ignorer/);
+assert.deepEqual(potentialEvents([sample],now),[]);
+assert.equal(reflectionEffect('psychology',markers.psychology).text,'Essai privé');
+assert.equal(reflectionEffect('ece','[+] [impact=2] Test').direction,1);
+for(const [dest,tag] of [['faith','impact=2'],['faith','travail=4'],['psychology','foi=1'],
+ ['review','confiance=4'],['kaizen','discipline=1,discipline=4'],['ece','impact=6'],['ece','impact=0'],
+ ['ece','impact=3,impact=3'],['__proto__','impact=1'],['map','constructor=1']]){
+  assert.deepEqual(reflectionEffect(dest,'[0] ['+tag+'] Essai').levels,[]);
+}
+for(const value of ['[0] 5/5 possible','[impact=2] Test','[0] [impact=3] ','[0] [impact=2] '+'a'.repeat(500)]){
+  assert.deepEqual(reflectionEffect('map',value).levels,[]);
+}
+assert.deepEqual(thoughtLevels([row(1,markers),row(-potentialWindow,markers),
+  {...sample,spoken:null},null,row(-300,{map:'[0] Ancien',review:'[-] Ancien'})],now),[]);
+console.log('PASS portée par pensée, correspondances, absence de texte mémorisé, dates, isolation et XP.');

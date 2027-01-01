@@ -61,6 +61,43 @@ function effectDirection(value){
   const m=/^\[([+0-])\] (\S[\s\S]*)$/.exec(value);
   return m?{direction:m[1]==='+'?1:m[1]==='-'?-1:0,text:m[2]}:{direction:0,text:value};
 }
+// A possible reach is independent from the direction of a decision, from
+// earned XP and from spiritual practice. Never infer a number from prose.
+const impactDomains={
+  psychologie:['psychology','Psychologie'],confiance:['psychology','Confiance en soi'],
+  relations:['review','Relations humaines'],discipline:['kaizen','Discipline personnelle'],
+  travail:['career','Vie professionnelle']
+};
+const impactLabel=({key,to})=>key==='impact'?influenceNames[to]:impactDomains[key][1];
+function reflectionEffect(to,value){
+  const parsed=effectDirection(value),plain={...parsed,levels:[]};
+  if(!own(influenceNames,to)||!parsed.text||parsed.text===value)return plain;
+  const match=/^\[([a-z]+=[1-5](?:,[a-z]+=[1-5])?)\] (\S[\s\S]*)$/.exec(parsed.text);
+  if(!match)return plain;
+  const levels=[];
+  for(const pair of match[1].split(',')){
+    const [key,n]=pair.split('=');
+    if(key==='impact'){
+      if(Object.values(impactDomains).some(([block])=>block===to))return plain;
+    }else if(!own(impactDomains,key)||impactDomains[key][0]!==to)return plain;
+    if(levels.some(item=>item.key===key))return plain;
+    levels.push({key,to,rank:Number(n)});
+  }
+  return {direction:parsed.direction,text:match[2],levels};
+}
+function thoughtLevels(rows,now=Date.now()){
+  const groups=[];
+  for(const row of rows){
+    const at=typeof row?.spoken==='string'?Date.parse(row.spoken):NaN;
+    if(!Number.isFinite(at)||at>now||at<=now-potentialWindow||!row.effects||
+      typeof row.effects!=='object'||Array.isArray(row.effects))continue;
+    const levels=Object.entries(row.effects).flatMap(([to,effect])=>reflectionEffect(to,effect).levels);
+    if(!levels.length)continue;
+    levels.sort((a,b)=>b.rank-a.rank||impactLabel(a).localeCompare(impactLabel(b),'fr'));
+    groups.push({at,levels});
+  }
+  return groups.sort((a,b)=>b.at-a.at);
+}
 function potentialEvents(rows,now=Date.now()){
   const events=[];
   for(const row of rows){
@@ -92,4 +129,4 @@ function potentialStats(events,to,now=Date.now()){
   const last=list.sort((a,b)=>b.at-a.at)[0]||null;
   return {rank,label:potentialLabels[rank-1],up,down,last};
 }
-if(typeof module==='object'&&module.exports)module.exports={influenceNames,influenceSources,proofTypes,ranks,xpThresholds,localDay,proofKey,normalizeProof,decodeInfluence,addInfluence,influenceStats,effectDirection,potentialEvents,potentialStats,potentialWindow};
+if(typeof module==='object'&&module.exports)module.exports={influenceNames,influenceSources,proofTypes,ranks,xpThresholds,localDay,proofKey,normalizeProof,decodeInfluence,addInfluence,influenceStats,effectDirection,potentialEvents,potentialStats,potentialWindow,impactLabel,reflectionEffect,thoughtLevels};

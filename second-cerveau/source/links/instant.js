@@ -308,11 +308,17 @@ const instant=(()=>{
           element(block,'small',row.spoken?'Exprimé le '+new Date(row.spoken).toLocaleString('fr-CA'):'Heure du message inconnue · aucun effet sur les niveaux');
           for(const [scope,effect] of Object.entries(row.effects)){
             if(!has(scopes,scope))continue;
-            const tagged=effectDirection(effect);
+            const tagged=reflectionEffect(scope,effect);
             const item=element(block,'div',null,'thoughtEffect');
-            element(item,'strong',scopes[scope][0]);
+            element(item,'strong',scope==='faith'?'Repère biblique':scopes[scope][0]);
+            const spoken=typeof row.spoken==='string'?Date.parse(row.spoken):NaN;
+            if(Number.isFinite(spoken)&&spoken<=Date.now()&&tagged.levels.length){
+              const tags=element(item,'div',null,'impactTags');
+              for(const level of tagged.levels)element(tags,'span',impactLabel(level)+' · '+level.rank+'/5');
+              element(item,'small','Portée possible au moment de la réflexion');
+            }
             if(row.spoken&&own(influenceNames,scope)&&tagged.direction)element(item,'small',tagged.direction>0?'↑ Orientation favorable':'↓ À réorienter');
-            element(item,'p',tagged.text);
+            element(item,'p',scope==='faith'?tagged.text.replace(/^\[[a-z]+=\d+(?:,[a-z]+=\d+)*\] /,''):tagged.text);
           }
         }
         if(before)button(view,'Plus récentes',()=>readPage());
@@ -380,7 +386,7 @@ const instant=(()=>{
       }
     };
     form.ontoggle=()=>{if(!form.open){input.value='';file.value='';preview.replaceChildren();apply.hidden=true}};
-    element(panel,'small','Les thèmes alimentent les suggestions pendant sept jours. Les décisions explicitement orientées peuvent changer l’influence potentielle dans Kaizen. Les XP de pratique, tâches et réponses restent inchangés.');
+    element(panel,'small','Kaizen affiche la portée possible des pensées datées et la tendance des décisions sur sept jours. Seule une preuve enregistrée apporte des XP.');
     card={journal,forget,updateJournal,host,title,status,summary,sync,stamp:checkedTime,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message};
     render();
     function wake(){
@@ -392,5 +398,5 @@ const instant=(()=>{
     document.addEventListener('visibilitychange',()=>{if(document.hidden)disconnect();else pull()});
     if(document.readyState==='complete')wake();
   }
-  return {list,start,pull,open,render,reflectionAccess,stamp,revision:()=>version};
+  return {list,start,pull,open,render,reflectionAccess,stamp,lastChecked:()=>data?.checked_at,revision:()=>version};
 })();

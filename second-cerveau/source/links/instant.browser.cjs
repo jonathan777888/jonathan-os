@@ -24,7 +24,10 @@ const run=async(browser,prefix,width)=>{
     const feed={enabled:true,topics:{work:now,water:now-2,experiment:now-3,other:now,plan:now-864000},
       changed_at:new Date(now*1000).toISOString(),checked_at:new Date().toISOString()};
     window.fixture={writes:[],backupWrite:false,feed,reads:0,fetches:0,channels:[],broadcasts:[],reflections:[
-      {received:new Date().toISOString(),spoken:new Date(Date.now()-60000).toISOString(),body:'<em>Fiction privée</em>',effects:{learning:'[+] Exercice fictif',agri:'[-] Décision fictive',faith:'[+] Aucun score spirituel'}},
+      {received:new Date().toISOString(),spoken:new Date(Date.now()-60000).toISOString(),body:'<em>Fiction privée</em>',effects:{
+        learning:'[+] Exercice fictif',agri:'[-] Décision fictive',faith:'[+] [impact=3] Aucun score spirituel',
+        psychology:'[0] [psychologie=2,confiance=5] Estimation fictive',career:'[0] [travail=1] Piste de test',
+        kaizen:'[0] [discipline=4] Démarche fictive',review:'[0] [relations=3] Observation fictive'}},
       {received:new Date(Date.now()-100000).toISOString(),spoken:new Date(Date.now()-100000).toISOString(),body:'Ancienne fiction privée',effects:{ece:'Hypothèse fictive historique'}}
     ]};
     const send=BroadcastChannel.prototype.postMessage;
@@ -94,6 +97,9 @@ const run=async(browser,prefix,width)=>{
     const journal=card.getByText('Mes réflexions privées · effets possibles',{exact:true});
     await journal.click();
     await card.getByText('Exercice fictif').waitFor();
+    assert.equal(await card.locator('.impactTags span').count(),5);
+    await card.getByText('Confiance en soi · 5/5',{exact:true}).waitFor();
+    assert.doesNotMatch(await card.locator('.thought').first().innerText(),/psychologie=|confiance=|impact=/);
     assert.equal(await card.getByText('<em>Fiction privée</em>',{exact:true}).count(),1);
     await p.waitForTimeout(250);
     const count=await p.evaluate(()=>{fixture.emit('other-account');return fixture.fetches});
@@ -129,6 +135,16 @@ const run=async(browser,prefix,width)=>{
     assert.equal(await rpg.locator('[data-rpg-block=ece] [data-potential-rank="3"]').count(),1);
     assert.equal(await rpg.locator('[data-rpg-block=faith]').count(),0);
     assert.equal(await rpg.locator('[data-rpg-block] [data-potential-rank]').count(),19);
+    const reach=rpg.locator('.impactPanel');
+    assert.equal(await reach.locator('.impactRow').count(),5);
+    await reach.locator('[data-domain=confiance][data-rank="5"]').click();
+    assert.match(await rpg.locator('.rpgHero .rpgReach').innerText(),/Confiance en soi 5\/5/);
+    assert.match(await rpg.locator('[data-rpg-block=review] .rpgReach').innerText(),/Relations humaines 3\/5/);
+    assert.equal(await rpg.locator('[data-rpg-block=psychology] [data-potential-rank="3"]').count(),1);
+    assert.ok(await reach.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    assert.equal(await rpg.locator('.practiceLandmark [aria-current=step]').innerText(),'Principe à méditer');
+    assert.doesNotMatch(await rpg.locator('.practiceLandmark').innerText(),/\/5|XP/);
+    assert.ok(!(await rpg.evaluate(e=>e.shadowRoot.textContent)).includes('Estimation fictive'));
     assert.match(await rpg.locator('.rpgHero').innerText(),/Éveil · 0 XP/);
     assert.ok(!(await rpg.evaluate(e=>e.shadowRoot.textContent)).includes('Fiction privée'));
     await rpg.locator('[data-rpg-block=learning]').click();
@@ -136,9 +152,16 @@ const run=async(browser,prefix,width)=>{
     await p.evaluate(()=>{
       fixture.reflections[0].spoken=new Date(Date.now()-2000).toISOString();
       fixture.reflections[0].effects.learning='[-] Réorientation fictive';
+      fixture.reflections[0].effects.career='[0] [travail=2] Autre effet fictif';
       fixture.bump();
     });
     await rpg.locator('[data-rpg-block=learning] [data-potential-rank="2"]').waitFor({timeout:3000});
+    await reach.locator('[data-domain=travail][data-rank="2"]').waitFor();
+    assert.equal(await reach.locator('.impactRow').count(),1);
+    await reach.locator('select').selectOption('1');
+    assert.equal(await reach.locator('.impactRow').count(),5);
+    await reach.locator('select').selectOption('0');
+    assert.equal(await reach.locator('.impactRow').count(),1);
     await p.evaluate(()=>{fixture.reflections[0].effects.learning='[+] Décision fictive'});
     await btn(rpg,'Actualiser l’influence').click();
     await rpg.locator('[data-rpg-block=learning] [data-potential-rank="4"]').waitFor();
@@ -186,6 +209,7 @@ const run=async(browser,prefix,width)=>{
     assert.equal(await p.evaluate(()=>WelsonLinks.advice('agri')),null);
     await btn(card,'RPG · Niveaux d’influence').click();
     assert.equal(await rpg.locator('[data-potential-rank]').count(),0);
+    assert.equal(await rpg.locator('.impactRow,.rpgReach').count(),0);
     await btn(rpg,'Voir mes réflexions privées').click();
     await btn(card,'Reprendre les thèmes').click();
     await card.locator('[data-chat-topic=crop]').waitFor();
@@ -203,7 +227,8 @@ const run=async(browser,prefix,width)=>{
     assert.equal(await card.locator('[data-chat-topic]').count(),0);
     assert.equal(await p.evaluate(()=>WelsonLinks.advice('learning')),null);
     assert.equal(await rpg.locator('[data-potential-rank]').count(),0);
-    assert.ok(!await p.evaluate(()=>/Fiction privée|Pensée fictive en direct|Piste neutre|Untrusted fixture payload/.test(JSON.stringify([localStorage,sessionStorage,fixture.broadcasts]))));
+    assert.equal(await rpg.locator('.impactRow,.rpgReach').count(),0);
+    assert.ok(!await p.evaluate(()=>/Fiction privée|Pensée fictive en direct|Piste neutre|Untrusted fixture payload|confiance=|Estimation fictive|psychologie=/.test(JSON.stringify([localStorage,sessionStorage,fixture.broadcasts]))));
     assert.deepEqual(problems,[]);
     console.log('PASS',prefix||'stable',width,'20 activities, live journal, pagination, levels, isolation, conflict, pause, import, expiry.');
   }catch(e){

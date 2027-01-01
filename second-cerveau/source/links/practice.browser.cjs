@@ -30,6 +30,9 @@ async function run(browser,prefix,width){
    await p.goto(home+'#jehovah');
    await p.locator('#jhCenter[open] [data-jh=level]').click();
    await primary.waitFor();
+   const step=practice.locator('.practiceLandmark [aria-current=step]');
+   assert.equal(await step.innerText(),'Principe à méditer');
+   assert.match(await practice.locator('.practiceLandmark').innerText(),/Hébreux 13:16/);
    assert.equal(await p.locator('#ladder-estimate,#relation-estimate,#ladderFinish,[data-rpg-block=faith]').count(),0);
    assert.match(await practice.innerText(),/Romains 12:17-21/);
    assert.ok(await practice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
@@ -46,6 +49,7 @@ async function run(browser,prefix,width){
    await practice.locator('.practicePlan select').selectOption('study');
    await primary.click();
    const pending=await saved();
+   assert.equal(await step.innerText(),'Geste choisi');
    assert.equal(pending.appliedAt,0);
    assert.equal(pending.aim,'kindness');
    assert.equal(pending.anchor,'study');
@@ -65,7 +69,17 @@ async function run(browser,prefix,width){
    await p.goto(home+'#mise-en-pratique');
    await primary.waitFor();
    assert.match(await primary.innerText(),/Annuler/);
+   assert.equal(await step.innerText(),'Geste confirmé aujourd’hui');
+   await p.goto(home+'#influence');
+   const panel=p.locator('#welson-influence');
+   await panel.locator('.practiceLink').waitFor();
+   assert.equal(await panel.locator('.practiceLandmark [aria-current=step]').innerText(),'Geste confirmé aujourd’hui');
+   assert.match(await panel.locator('.rpgUnscored').innerText(),/Geste confirmé aujourd’hui/);
+   assert.equal(await panel.locator('[data-domain]').count(),0);
+   await panel.locator('.practiceLink').click();
+   await primary.waitFor();
    await primary.click();
+   assert.equal(await step.innerText(),'Geste choisi');
    assert.deepEqual(await saved(),pending);
    await practice.getByText('Tâches →',{exact:true}).click();
    await p.locator('#page-tasks.active [data-welson-links] .strip').click();
@@ -82,6 +96,7 @@ async function run(browser,prefix,width){
    assert.ok((await saved()).appliedAt>0);
    await checkPrivate();
    await practice.getByText('Retirer le geste',{exact:true}).click();
+   assert.equal(await step.innerText(),'Principe à méditer');
    assert.equal((await saved()).aim,'');
    assert.equal((await saved()).appliedAt,undefined);
    await practice.locator('summary').click();await field.fill(marker);

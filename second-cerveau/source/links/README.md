@@ -72,7 +72,22 @@ Le registre est séparé des sauvegardes et de la base Supabase. Il reste dans l
 
 Tests: `node second-cerveau/source/links/influence.test.cjs` et `node second-cerveau/source/links/influence.browser.cjs public`. Les essais navigateur bloquent le réseau externe et utilisent des preuves fictives.
 
-### Double progression
+### Portée par pensée et tendance des décisions
+
+Dans Kaizen, « Portée possible de mes pensées » affiche les estimations de la pensée datée la plus récente sur sept jours. Le menu des dates permet d’en choisir une autre. Chaque ligne ouvre l’activité liée. La portée de 1 à 5 décrit un effet envisagé, sans progression cumulée. La tendance des décisions et les XP documentés restent indépendants. L’historique des estimations reste accessible dans le journal privé. Une recherche sans confirmation depuis plus de trois heures est signalée.
+
+Les nouveaux effets peuvent contenir une balise de portée après le signe, puis un espace et une explication. La limite de 500 caractères inclut ces éléments. Seules les correspondances suivantes sont acceptées, avec un chiffre de 1 à 5 par domaine.
+
+| Activité | Balises admises |
+| --- | --- |
+| `psychology` | `[psychologie=2]`, `[confiance=4]` ou les deux dans une balise séparés par une virgule |
+| `review` | `[relations=3]` |
+| `kaizen` | `[discipline=2]` |
+| `career` | `[travail=1]` |
+| Autre activité pratique | `[impact=4]` |
+| `faith` | Aucun indicateur numérique |
+
+Les exemples sont fictifs. Les valeurs hors plage, les doublons dans une balise et les domaines inconnus ne produisent aucune estimation. Le tableau ne déduit aucun niveau d’un texte libre et ne conserve que les codes des domaines, les dates et les nombres en mémoire pendant l’affichage. Aucun contenu personnel n’est inclus dans les liens.
 
 Le niveau d’expérience et le registre de preuves restent inchangés. Un indicateur distinct d’influence potentielle est calculé sur les sept derniers jours à partir des décisions pratiques attestées reçues dans les réflexions privées. Les effets textuels marqués `[+]`, `[-]` et `[0]` représentent respectivement une décision favorable, une décision à réorienter et une hypothèse neutre. Les textes antérieurs ou non marqués ainsi que les messages sans date attestée restent neutres. Une difficulté ou un doute ne constitue pas une décision défavorable. La foi demeure hors niveau.
 
@@ -81,6 +96,8 @@ Pour chaque activité, la dernière décision orientée d’un jour UTC est comp
 Les tests de décision sont inclus dans `influence.test.cjs`. Les tests navigateur à profil fictif dans `instant.browser.cjs` vérifient le signal du compte, une notification pendant une lecture, la pagination, le mode de secours, les deux directions, l’absence de XP automatique, la neutralité des anciens textes, la suspension, le changement de compte et l’absence de texte privé dans le stockage.
 
 ## Jéhovah · Mettre en pratique
+
+« Ce qui plaît à Jéhovah » décrit le principe biblique et l’étape du geste du jour. Le choix puis la confirmation manuelle font évoluer ce repère dans Kaizen et dans la bulle. Il n’attribue aucune note à la relation avec Dieu et ne prétend pas déduire son jugement (Hébreux 13:16 et 1 Samuel 16:7).
 
 Ouvrir la bulle Jéhovah puis « Mettre en pratique », ou suivre `#mise-en-pratique`. Les anciens liens vers l’échelle restent accessibles. L’application ne calcule plus de niveau spirituel et ne lit plus de phase de foi dans les bilans. Elle conserve les anciennes données. Seuls les trophées techniques donnent des points dans le compteur de l’Academy.
 
