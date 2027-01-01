@@ -122,7 +122,7 @@ const run=async(browser,prefix,width)=>{
     assert.equal(await p.evaluate(()=>fixture.reads),2);
     assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await p.evaluate(()=>{fixture.channels.at(-1).state('CHANNEL_ERROR')});
-    await card.getByText('Actualisation chaque minute',{exact:true}).waitFor();
+    await card.getByText('Reconnexion en cours',{exact:true}).waitFor();
     await p.evaluate(()=>{fixture.channels.at(-1).state('SUBSCRIBED')});
     await card.locator('.chatSync[data-live=true]').waitFor();
     await journal.click();
@@ -167,6 +167,20 @@ const run=async(browser,prefix,width)=>{
     await rpg.locator('[data-rpg-block=learning] [data-potential-rank="4"]').waitFor();
     assert.match(await rpg.locator('.rpgHero').innerText(),/Éveil · 0 XP/);
     assert.ok(await rpg.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    // A live receipt can update reach and the meditation, never the decision level.
+    await p.evaluate(()=>{
+      fixture.reflections.unshift({spoken:null,received:new Date(Date.now()-50).toISOString(),body:'Échantillon sans date',
+        effects:{faith:'[0] [direct] [repere=motive] Méditation fictive',review:'[0] [direct] [relations=2] Hypothèse fictive'}});
+      fixture.bump();
+    });
+    await reach.locator('[data-domain=relations][data-rank="2"]').waitFor({timeout:3000});
+    assert.match(await reach.innerText(),/Heure de réception/);
+    assert.match(await rpg.locator('.practiceLandmark').innerText(),/Galates 1:10/);
+    assert.doesNotMatch(await rpg.locator('.practiceLandmark').innerText(),/XP|\/5|fictive/);
+    assert.equal(await rpg.locator('[data-rpg-block=review] [data-potential-rank="3"]').count(),1);
+    assert.equal(await rpg.locator('[data-rpg-block=learning] [data-potential-rank="4"]').count(),1);
+    await p.evaluate(()=>{fixture.reflections.shift();fixture.bump()});
+    await reach.locator('[data-domain=travail][data-rank="2"]').waitFor();
     await btn(rpg,'Voir mes réflexions privées').click();
     await p.evaluate(()=>{
       for(let i=0;i<9;i++)fixture.reflections.push({received:new Date(Date.now()-200000-i*1000).toISOString(),
@@ -186,13 +200,26 @@ const run=async(browser,prefix,width)=>{
     await card.locator('[data-destination]').nth(19).waitFor({state:'attached'});
     assert.equal(await card.locator('[data-destination]').count(),20);
     await show.click();
-    await card.getByText('Appliquer un échange maintenant',{exact:true}).click();
+    await card.locator('textarea').fill('Puis-je dire non avec bienveillance ?');
+    await card.locator('.draftVerse').getByText(/2 Corinthiens 9:7/).waitFor();
+    assert.equal(await p.evaluate(()=>fixture.writes.length),0);
+    assert.equal(await card.locator('[data-topic=kindness]').count(),1);
+    await card.locator('textarea').fill('mot de passe TEST 456');
+    assert.equal(await card.locator('[data-topic]').count(),0);
+    assert.equal(await card.locator('.draftVerse').innerText(),'');
     await card.locator('textarea').fill('Mon budget est serré. Essai privé 6532.');
-    await btn(card,'Repérer les thèmes').click();
-    assert.equal(await card.locator('textarea').inputValue(),'');
+    await card.locator('[data-topic=cost]').waitFor();
+    assert.match(await card.locator('.topicReach').innerText(),/Portée 4\/5/);
+    assert.equal(await p.evaluate(()=>fixture.writes.length),0);
     await btn(card,'Appliquer les thèmes').click();
     await card.locator('[data-chat-topic=cost]').waitFor();
+    assert.equal(await card.locator('textarea').inputValue(),'');
     assert.equal(await p.evaluate(()=>WelsonLinks.advice('finance').hint.kind),'cost');
+    await btn(card,'RPG · Niveaux d’influence').click();
+    await rpg.locator('.topicReach').getByText(/Portée 4\/5/).waitFor();
+    assert.equal(await rpg.locator('[data-rpg-block] .topicFlag').count(),4);
+    assert.ok(!await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage,fixture.broadcasts]).includes('6532')));
+    await btn(rpg,'Voir mes réflexions privées').click();
     const sample=(role,text,parent=null)=>({parent,message:{author:{role},content:{content_type:'text',parts:[text]}}});
     const json=[{current_node:'b',mapping:{a:sample('user','J’ai une ferme.'),b:sample('assistant','Patience','a'),c:sample('user','Je suis bloqué.')}}];
     await card.locator('input[type=file]').setInputFiles({name:'conversations.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(json))});

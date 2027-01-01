@@ -3,10 +3,12 @@
 // The state describes a voluntary gesture, never a judgement about the person.
 const gestureSteps=['Principe à méditer','Geste choisi','Geste confirmé aujourd’hui'];
 function gestureStage(chosen,confirmed){return confirmed?2:chosen?1:0}
-function practiceLandmark(parent,key,chosen,confirmed){
+function practiceLandmark(parent,key,chosen,confirmed,compact=false){
   const box=element(parent,'div',null,'practiceLandmark');
   element(box,'strong','Ce qui plaît à Jéhovah');
-  element(box,'p','Selon Hébreux 13:16, Dieu prend plaisir à nous voir faire le bien et partager.');
+  const g=own(gestures,key)?gestures[key]:null;
+  if(g)element(box,'p',g.title+' · '+g.verse,'practiceFocus');
+  element(box,'p',g?.why||'Selon Hébreux 13:16, Dieu prend plaisir à nous voir faire le bien et partager.');
   const steps=element(box,'ol');
   steps.setAttribute('aria-label','Mon geste du jour');
   const current=gestureStage(chosen,confirmed);
@@ -14,10 +16,8 @@ function practiceLandmark(parent,key,chosen,confirmed){
     const step=element(steps,'li',label);
     if(index===current)step.setAttribute('aria-current','step');
   });
-  if(key&&own(gestures,key)){
-    const g=gestures[key];
-    element(box,'p',g.title+' · '+g.verse,'practiceFocus');
-    element(box,'p',confirmed?g.result:g.action);
+  if(g){
+    if(!compact)element(box,'p',confirmed?g.result:g.action);
   }else if(!chosen){
     element(box,'p','Quel bien aimerais-tu faire, même si personne ne le remarquait ?','practiceFocus');
     element(box,'small','Méditation d’après Matthieu 6:1-4');
@@ -78,8 +78,7 @@ const practiceView=(()=>{
       const completed=selected&&done;
       body.replaceChildren();
       const meditation=element(body,'section',null,'practiceText');
-      practiceLandmark(meditation,'',selected,completed);
-      element(meditation,'strong','Méditation d’après '+g.verse,'verse');
+      practiceLandmark(meditation,key,selected,completed,true);
       element(meditation,'p',g.thought);
       element(meditation,'strong',completed?g.result:g.question);
       if(g.example&&!completed)element(meditation,'p',g.example,'example');
@@ -147,5 +146,11 @@ const practiceView=(()=>{
     topic.onchange=preview;
     preview();
   }
-  return {mount:mountPractice,render};
+  function previewKey(key,expected){
+    if(!expected||profile!==expected||activeKey!==expected||storageKey()!==expected||
+      latest.paused||problem||!own(gestures,key)||root?.querySelector('textarea')?.value)return;
+    const topic=root?.querySelector('[data-lesson]');
+    if(topic&&topic.value!==key){topic.value=key;topic.onchange()}
+  }
+  return {mount:mountPractice,render,previewKey};
 })();

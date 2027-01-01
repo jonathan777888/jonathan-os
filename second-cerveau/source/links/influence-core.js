@@ -69,8 +69,34 @@ const impactDomains={
   travail:['career','Vie professionnelle']
 };
 const impactLabel=({key,to})=>key==='impact'?influenceNames[to]:impactDomains[key][1];
+const principleCodes=['kindness','restraint','honesty','patience','priority','consistency','trust','motive','responsibility'];
+function reflectionPrinciple(raw){
+  if(typeof raw!=='string'||raw.length>500||!raw.startsWith('[0] '))return '';
+  const explicit=/^\[0\] (?:\[direct\] )?\[repere=([a-z]+)\] \S/.exec(raw);
+  if(explicit)return principleCodes.includes(explicit[1])?explicit[1]:'';
+  // Legacy meditations carry verse references, without a topic code.
+  // Restrict the fallback to known references in the qualitative field.
+  if(raw.startsWith('[0] ['))return '';
+  const refs={'Psaume 90:1':'trust','Hébreux 11:6':'trust','Galates 1:10':'motive',
+    '2 Corinthiens 9:7':'motive','Galates 6:5':'responsibility','Proverbes 28:13':'responsibility',
+    'Romains 12:21':'kindness','Proverbes 15:1':'restraint','Proverbes 12:22':'honesty',
+    'Jacques 1:19':'patience','Matthieu 6:33':'priority','Galates 6:9':'consistency'};
+  return refs[raw.match(/(?:Psaume 90:1|Hébreux 11:6|Galates 1:10|2 Corinthiens 9:7|Galates 6:5|Proverbes 28:13|Romains 12:21|Proverbes 15:1|Proverbes 12:22|Jacques 1:19|Matthieu 6:33|Galates 6:9)(?!\d)/)?.[0]]||'';
+}
+function directReceipt(row){
+  if(row?.spoken!==null||typeof row.received!=='string'||!Number.isFinite(Date.parse(row.received))||
+    !row.effects||typeof row.effects!=='object'||Array.isArray(row.effects))return false;
+  const pairs=Object.entries(row.effects);
+  return pairs.length>0&&pairs.every(([k,v])=>(k==='faith'||own(influenceNames,k))&&
+    typeof v==='string'&&v.length<=500&&/^\[0\] \[direct\] \S/.test(v));
+}
 function reflectionEffect(to,value){
-  const parsed=effectDirection(value),plain={...parsed,levels:[]};
+  const parsed=effectDirection(value);
+  if(parsed.text!==value){
+    parsed.text=parsed.text.replace(/^\[direct\] /,'');
+    if(to==='faith')parsed.text=parsed.text.replace(/^\[repere=[a-z]+\] /,'');
+  }
+  const plain={...parsed,levels:[]};
   if(!own(influenceNames,to)||!parsed.text||parsed.text===value)return plain;
   const match=/^\[([a-z]+=[1-5](?:,[a-z]+=[1-5])?)\] (\S[\s\S]*)$/.exec(parsed.text);
   if(!match)return plain;
@@ -88,13 +114,15 @@ function reflectionEffect(to,value){
 function thoughtLevels(rows,now=Date.now()){
   const groups=[];
   for(const row of rows){
-    const at=typeof row?.spoken==='string'?Date.parse(row.spoken):NaN;
+    const receipt=directReceipt(row);
+    const at=receipt?Date.parse(row.received):typeof row?.spoken==='string'?Date.parse(row.spoken):NaN;
     if(!Number.isFinite(at)||at>now||at<=now-potentialWindow||!row.effects||
       typeof row.effects!=='object'||Array.isArray(row.effects))continue;
     const levels=Object.entries(row.effects).flatMap(([to,effect])=>reflectionEffect(to,effect).levels);
-    if(!levels.length)continue;
+    const principle=reflectionPrinciple(row.effects.faith);
+    if(!levels.length&&!principle)continue;
     levels.sort((a,b)=>b.rank-a.rank||impactLabel(a).localeCompare(impactLabel(b),'fr'));
-    groups.push({at,levels});
+    groups.push({at,levels,principle,receipt});
   }
   return groups.sort((a,b)=>b.at-a.at);
 }

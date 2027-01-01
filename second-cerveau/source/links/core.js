@@ -290,9 +290,22 @@ function adapt(s,target,h,base){
 }
 
 // Fixed choices only. The editable meditation never enters this state.
+// These three choices belong to a private exercise. They are not new
+// subscription topics and never enter the shared list of twenty codes.
+Object.assign(aims,{
+  trust:['Confiance en Jéhovah','Identifie ce qui peut t’aider à avancer sereinement.'],
+  motive:['Agir de bon gré','Choisis une action que tu peux offrir librement.'],
+  responsibility:['Assumer ma part','Distingue ce qui dépend de toi et choisis une petite réparation.']
+});
+Object.assign(habits,{
+  trust:'je repère un souci et une action à ma portée.',
+  motive:'je vérifie pourquoi je veux dire oui.',
+  responsibility:'je choisis un point que je peux corriger.'
+});
 const gestures={
   kindness:{
     title:'Vaincre le mal par le bien',verse:'Romains 12:17-21 · Jean 18:22, 23',
+    why:'Renoncer à te venger et poser une limite avec respect, c’est suivre l’exemple de Jésus. Hébreux 13:16 rappelle que faire le bien plaît à Dieu.',
     thought:'Quand un garde l’a frappé, Jésus lui a demandé pourquoi. Il a dénoncé le geste sans rendre le coup.',
     question:'Comment poser une limite sans blesser à mon tour ?',
     example:'« Je veux bien en parler quand nous serons calmes. Pour le moment, je me retire. »',
@@ -301,6 +314,7 @@ const gestures={
     kaizen:'Repère le mot que tu as changé pour éviter une accusation.'},
   restraint:{
     title:'Répondre avec douceur',verse:'Proverbes 15:1 · Jacques 1:19, 20',
+    why:'Prendre le temps de répondre avec douceur favorise la paix et peut éviter que la colère dirige tes paroles.',
     thought:'Une réponse douce peut calmer la colère. Je peux prendre le temps de choisir mes mots.',
     question:'Quel signe m’indique que j’ai besoin d’une pause ?',
     action:'Faire une pause avant de répondre et reformuler une phrase avec douceur.',
@@ -308,6 +322,7 @@ const gestures={
     kaizen:'Choisis un signal qui te rappellera de faire une pause.'},
   honesty:{
     title:'Dire la vérité',verse:'Éphésiens 4:25 · Proverbes 12:22',
+    why:'Jéhovah prend plaisir à la fidélité. Rectifier une inexactitude est une façon concrète de respecter la vérité.',
     thought:'Je peux reconnaître ce que j’ignore et corriger une erreur avec franchise.',
     question:'Quel fait dois-je vérifier avant de l’affirmer ?',
     action:'Vérifier une affirmation et corriger ce qui est inexact.',
@@ -315,6 +330,7 @@ const gestures={
     kaizen:'Garde la source qui t’a permis de vérifier ce fait.'},
   patience:{
     title:'Écouter avant de parler',verse:'Jacques 1:19 · Proverbes 18:13',
+    why:'En laissant l’autre finir, tu appliques le conseil de Dieu d’écouter volontiers et tu réduis le risque de le juger trop vite.',
     thought:'En écoutant jusqu’au bout, je laisse à l’autre le temps de se faire comprendre.',
     question:'Quelle idée ai-je peut-être mal comprise ?',
     action:'Laisser une personne finir sa phrase puis reformuler son idée pour vérifier ma compréhension.',
@@ -322,18 +338,45 @@ const gestures={
     kaizen:'Repère ce qui t’a aidé à écouter sans interrompre.'},
   priority:{
     title:'Discerner ce qui compte',verse:'Philippiens 1:10 · Matthieu 6:33',
+    why:'Réserver du temps au Royaume est une façon de donner la priorité à ce que Jésus a enseigné.',
     thought:'Je peux examiner ce qui mérite mon temps avant de remplir ma journée.',
     question:'À quoi ai-je envie de réserver un moment aujourd’hui ?',
     action:'Libérer un créneau pour une priorité en reportant une tâche moins urgente.',
     result:'À quoi ai-je consacré le temps libéré ?',
     kaizen:'Note quelle distraction tu as pu écarter.'},
   consistency:{
-    title:'Persévérer dans le bien',verse:'Galates 6:9, 10',
+    title:'Persévérer dans le bien',verse:'Galates 6:9, 10 · Hébreux 13:16',
+    why:'Un encouragement discret est une manière de continuer à faire le bien, ce qui plaît à Dieu.',
     thought:'Même un geste discret peut faire du bien à quelqu’un.',
     question:'Qui pourrait avoir besoin d’un encouragement ?',
     action:'Remercier une personne pour une chose précise qu’elle a faite.',
     result:'Qu’ai-je remarqué en exprimant ma reconnaissance ?',
-    kaizen:'Choisis un moment naturel pour répéter ce geste.'}
+    kaizen:'Choisis un moment naturel pour répéter ce geste.'},
+  trust:{
+    title:'Chercher refuge auprès de Jéhovah',verse:'Psaume 90:1 · Hébreux 11:6',
+    why:'Hébreux 11:6 relie la foi au désir de plaire à Dieu. Chercher son soutien dans une difficulté peut être une expression de cette confiance.',
+    thought:'Le psalmiste décrit Jéhovah comme une demeure. Je peux lui confier ce qui me préoccupe, même si je ressens encore de la peur.',
+    question:'Quel souci aimerais-je confier à Jéhovah aujourd’hui ?',
+    action:'Relire le Psaume 90:1 et prendre un moment pour parler à Jéhovah en privé.',
+    result:'Après ce moment, quel petit pas me paraît possible ?',
+    kaizen:'Repère ce qui t’a aidé à trouver un moment de calme.'},
+  motive:{
+    title:'Agir de bon gré',verse:'Galates 1:10 · 2 Corinthiens 9:7',
+    why:'À propos des dons, Paul explique que Dieu aime celui qui donne avec joie. Cela invite à examiner ses raisons d’aider, sans céder à la pression.',
+    thought:'Je peux être bienveillant et dire non avec respect. Une décision importante mérite aussi que je prenne le temps de réfléchir à mes motivations.',
+    question:'Si personne ne me félicitait, pourquoi ferais-je ce choix ?',
+    example:'« Je ne suis pas disponible aujourd’hui. Merci d’avoir pensé à moi. »',
+    action:'Avant de répondre à une demande, choisir librement ce que je peux offrir ou décliner avec respect.',
+    result:'Qu’est-ce qui a guidé ma réponse ?',
+    kaizen:'Repère une situation où tu as pu réfléchir avant de répondre.'},
+  responsibility:{
+    title:'Assumer ma part',verse:'Galates 6:5 · Proverbes 28:13',
+    why:'Reconnaître une erreur et changer de conduite met en pratique le conseil biblique qui associe cette démarche à la compassion.',
+    thought:'Je peux reconnaître ma part de responsabilité sans porter celle de tout le monde.',
+    question:'Qu’est-ce qui dépend réellement de moi ?',
+    action:'Identifier une erreur précise et choisir une première façon de la corriger.',
+    result:'Qu’ai-je pu corriger, même en partie ?',
+    kaizen:'Repère un moyen d’éviter la même erreur la prochaine fois.'}
 };
 const practicing=s=>has(gestures,s.aim)&&Number.isSafeInteger(s.appliedAt);
 const applied=(s,now=Date.now())=>practicing(s)&&s.appliedAt>0&&s.appliedAt<=now&&day(s.appliedAt)===day(now);
@@ -431,6 +474,22 @@ const chatChoices={
   finance:['cost','water','plan'],psychology:['ease','kindness','restraint','patience','block'],
   backup:['adjust','plan']
 };
+// A separate, reproducible measure of the breadth of a topic. Each practical
+// destination with a specific rule counts once. Generic fallback tips do not.
+function topicReach(keys){
+  const codes=new Set(keys.filter(k=>has(intents,k)));
+  return Object.keys(chatChoices).filter(to=>to!=='faith'&&[...codes].some(k=>
+    chatChoices[to].includes(k)||has(customHints[k]||{},to)||has(guided[k]||{},to)));
+}
+// A suggestion on the draft only. Nothing here is a cloud topic or a score.
+function draftPrinciple(raw,keys){
+  if(!keys.length||typeof raw!=='string')return '';
+  const t=raw.slice(0,4000).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]+/g,' ');
+  if(/\b(approbation|plaire aux autres|plaire aux gens|peur de decevoir|dire non|de bon gre|culpabilis\w*)\b/.test(t))return 'motive';
+  if(/\b(responsabilite|assumer ma part|reparer mon erreur|corriger mon erreur)\b/.test(t))return 'responsibility';
+  if(/\b(jehovah|dieu)\b/.test(t)&&/\b(refuge|confiance|demeure|abri|maison|appuyer)\b/.test(t))return 'trust';
+  return keys.find(k=>has(gestures,k))||'';
+}
 function chatHint(s,target,at,view){
   if(!view.chat?.length||s.paused||s.manual||view.pressure||view.hint)return null;
   const floor=Math.max(s.chatAfter||0,view.fresh[0]?.at||0,s.log.find(e=>e.kind==='aim')?.at||0);
@@ -515,4 +574,4 @@ function practiceDays(s,at=Date.now()){
 }
 const taskKey=value=>String(value??'').normalize('NFC').trim().toLocaleLowerCase('fr-CA')
   .replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!]+$/,'').trim();
-if(typeof module==='object'&&module.exports) module.exports={gestures,planGesture,confirmGesture,applied,practicing,scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey,detect,intents,sanitizeHint,chatChoices};
+if(typeof module==='object'&&module.exports) module.exports={gestures,planGesture,confirmGesture,applied,practicing,scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey,detect,intents,sanitizeHint,chatChoices,topicReach,draftPrinciple};

@@ -166,3 +166,16 @@ assert.throws(()=>decode(JSON.stringify({...scheduled,appliedAt:'no'})));
 assert.equal(planGesture(start,'__proto__','study'),start);
 assert.equal(planGesture(start,'kindness','invalid'),start);
 console.log('Gestes vérifiés · choix, action déclarée, annulation, pause et changement de jour.');
+const {topicReach,draftPrinciple}=require('./core.js');
+assert.equal(Object.keys(gestures).length,9);
+for(const g of Object.values(gestures))assert.ok(g.why.length>35&&g.verse);
+for(const k of Object.keys(intents)){
+  const routes=topicReach([k]);
+  assert.ok(routes.length&&routes.every(to=>to!=='faith'&&scopes[to]),k);
+  assert.deepEqual(topicReach([k,k,'constructor']),routes);
+}
+assert.deepEqual(topicReach(['motive','trust','responsibility','fake']),[]);
+assert.equal(draftPrinciple('Dire non avec bienveillance',['kindness']),'motive');
+assert.equal(draftPrinciple('Dire non avec bienveillance',[]),'');
+assert.equal(draftPrinciple('Placer ma confiance en Dieu',['focus']),'trust');
+assert.equal(draftPrinciple('Je veux assumer ma part.',['insight']),'responsibility');

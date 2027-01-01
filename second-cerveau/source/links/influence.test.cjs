@@ -85,3 +85,19 @@ for(const value of ['[0] 5/5 possible','[impact=2] Test','[0] [impact=3] ','[0] 
 assert.deepEqual(thoughtLevels([row(1,markers),row(-potentialWindow,markers),
   {...sample,spoken:null},null,row(-300,{map:'[0] Ancien',review:'[-] Ancien'})],now),[]);
 console.log('PASS portée par pensée, correspondances, absence de texte mémorisé, dates, isolation et XP.');
+const direct={spoken:null,received:new Date(now-100).toISOString(),body:'Fiction',
+  effects:{faith:'[0] [direct] [repere=motive] Repère fictif',review:'[0] [direct] [relations=2] Exemple fictif'}};
+assert.deepEqual(thoughtLevels([direct],now),[{at:now-100,receipt:true,principle:'motive',levels:[{key:'relations',to:'review',rank:2}]}]);
+assert.deepEqual(potentialEvents([direct],now),[]);
+assert.equal(reflectionEffect('faith',direct.effects.faith).text,'Repère fictif');
+assert.equal(reflectionEffect('review',direct.effects.review).text,'Exemple fictif');
+assert.deepEqual(thoughtLevels([{...direct,effects:{faith:direct.effects.faith}}],now)[0].levels,[]);
+assert.equal(thoughtLevels([row(-1,{faith:'[0] Lire le Psaume 90:1.'})],now)[0].principle,'trust');
+for(const faith of ['[0] [direct] [repere=constructor] Faux','[0] Psaume 90:11','[0] [direct] [impact=4] Faux']){
+  assert.deepEqual(thoughtLevels([{...direct,effects:{faith}},row(-1,{faith})],now),[]);
+}
+for(const bad of [{received:new Date(now+1).toISOString()},{received:null},{spoken:'invalide'},
+  {effects:{...direct.effects,learning:'[+] [direct] Création impossible'}},{effects:{...direct.effects,review:'[0] Ancien'}}]){
+  assert.deepEqual(thoughtLevels([{...direct,...bad}],now),[]);
+}
+console.log('PASS réception et message distincts, repères qualitatifs, aucun XP ni tendance sans date.');

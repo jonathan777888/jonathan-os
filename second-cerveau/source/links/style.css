@@ -76,6 +76,14 @@ li button{flex:none;font-size:13px}
 .chat .topics button[aria-pressed=true]::before{content:'✓ '}
 .chat button.primary{background:#1a5549;color:white}
 .chat button.primary:hover{background:#103f34}
+.chat .quickForm{min-width:0;gap:9px;padding:14px;border:1px solid #c9dbd1;background:#f5f8f3;border-radius:15px}
+.quickForm h3{font-size:18px}
+.quickForm .topics:empty,.quickForm small:empty{display:none}
+.topicReach,.draftVerse{display:grid;gap:6px;min-width:0;padding:13px 15px;border-radius:12px;background:#e8f2eb;color:#174d40}
+.topicReach p,.draftVerse p{margin:0;font-size:15px;line-height:1.45}
+.draftVerse{background:#fcf5e6;color:#513b20;border:1px solid #e8d5a9}
+.topicReach .impactTags{margin:0}
+.topicFlag{font-size:13px;font-weight:650;color:#21634e}
 .chatSync{display:inline-flex;align-items:center;gap:8px;color:#685022;font-weight:650;font-size:14px}
 .chatSync::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
 .chatSync[data-live=true]{color:#12614b}

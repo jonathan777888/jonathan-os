@@ -1,6 +1,19 @@
 // Only a closed set of topics and dates may enter the advice engine.
 // Pasted messages are analysed locally. Private journal entries are fetched
 // separately for the active account and never sent over a browser channel.
+function showTopicReach(parent,keys,draft=false){
+  const targets=topicReach(keys);
+  parent.replaceChildren();parent.hidden=!targets.length;
+  if(targets.length){
+    const n=targets.length;
+    element(parent,'strong',(draft?'Aperçu local':'Derniers thèmes')+' · Portée '+Math.min(5,n)+'/5');
+    element(parent,'p',keys.map(k=>intents[k][0]).join(' · '));
+    element(parent,'small',n+' activité'+(n>1?'s liées':' liée')+' · Un niveau par activité, jusqu’à 5. Aucun XP.');
+    const list=element(parent,'div',null,'impactTags');
+    for(const to of targets)element(list,'span',influenceNames[to]);
+  }
+  return targets;
+}
 const instant=(()=>{
   const local=PREFIX+'local',week=7*DAY;
   let owner='',data=null,card=null,version=0,busy=false,channel=null,serial=0,notice='',poll;
@@ -38,7 +51,7 @@ const instant=(()=>{
     if(owner&&owner!==local)try{sessionStorage.removeItem(cacheName(owner))}catch{}
     disconnect();card?.forget();channel?.close();channel=null;serial++;version++;owner=key;busy=false;notice='';
     data=owner?load(owner):null;
-    if(card){card.input.value='';card.file.value='';card.preview.replaceChildren();card.apply.hidden=true}
+    card?.clearInput();
     if(owner&&owner!==local&&typeof BroadcastChannel==='function'){
       try{
         // Only sanitized codes and dates cross between matching, verified tabs.
@@ -82,7 +95,7 @@ const instant=(()=>{
         if(live)changed(); // Catch any update between the first read and subscribe.
         if(state==='CLOSED'){
           disconnect();card.sync.dataset.live='false';
-          setText(card.sync,'Actualisation chaque minute');return;
+          setText(card.sync,'Reconnexion en cours');return;
         }
         queueMicrotask(()=>{if(current())render()});
       });
@@ -120,7 +133,7 @@ const instant=(()=>{
       if(writing){
         notice=request==='clear'?'Thèmes effacés.':request==='pause'?'Réception suspendue.':
           request==='resume'?'Réception réactivée.':key===local?'Thèmes appliqués sur cet appareil.':'Thèmes appliqués aux deux versions de ton compte.';
-        if(card){card.preview.replaceChildren();card.apply.hidden=true;card.message.scrollIntoView({block:'nearest'})}
+        if(card){card.clearInput();card.message.scrollIntoView({block:'nearest'})}
       }else if(!next)notice='Aucun flux de thèmes associé à ce compte.';
       else if(card?.error)notice='';
       if(card)card.error=false;
@@ -173,23 +186,21 @@ const instant=(()=>{
     card.journal.hidden=!connected||disabled||!data?.enabled;
     if(card.journal.hidden||document.hidden||sleeping||!host.getClientRects().length)card.forget();
     else card.updateJournal();
-    const entries=list(Date.now()),checked=data?.checked_at;
+    const entries=list(Date.now());
     const sig=JSON.stringify([version,owner,disabled,busy,notice,live,navigator.onLine,latest,transient?.hint,entries.map(t=>t.kind)]);
     if(sig===card.sig)return;
     card.sig=sig;
-    const stale=checked&&Date.now()-Date.parse(checked)>3*3600000;
-    setText(status,!owner?'En attente':disabled||!active?'En pause':!connected?'Mode local':!data?'Flux indisponible':stale?'À vérifier':checked?'Compte relié':'Compte connecté');
+    setText(status,!owner?'En attente':disabled||!active?'En pause':!connected?'Mode local':!data?'Flux indisponible':'Compte connecté');
     const ticking=live&&navigator.onLine&&!card.error;
     const date=t=>new Date(t).toLocaleString('fr-CA',{dateStyle:'short',timeStyle:'medium'});
     sync.hidden=!connected||!ok||!data?.enabled;
     sync.dataset.live=String(ticking);
-    setText(sync,!navigator.onLine?'Hors connexion':ticking?'Affichage en direct':'Actualisation chaque minute');
-    setText(card.stamp,connected?(checked?'Dernière recherche dans ChatGPT le '+date(checked):'Recherche ChatGPT en attente')+
-      (stamp()?' · Flux modifié le '+date(stamp()):''):'Mode local sur ce navigateur');
+    setText(sync,!navigator.onLine?'Hors connexion':ticking?'Affichage en direct':'Reconnexion en cours');
+    setText(card.stamp,connected?(stamp()?'Dernière modification du flux le '+date(stamp()):'En attente du flux'):'Mode local sur ce navigateur');
     setText(summary,!owner?'Ouvre le bon profil pour accéder aux thèmes.':disabled?'Réactive les liens et l’interprétation dans Welson.':
       !active?'Les thèmes sont en pause. Reprends la réception pour les utiliser.':
-      connected?'Welson recherche tes pensées dans les échanges ChatGPT accessibles environ chaque heure. Certaines peuvent manquer. Ouvre le journal pour voir leurs effets dès réception.':
-      'Connecte-toi à Second Cerveau pour recevoir les thèmes sur tes appareils. Tu peux déjà essayer un message ici.');
+      connected?'Applique les thèmes pour les envoyer aux deux versions. Le texte reste sur cet appareil. Cette page ne lit pas tes conversations ChatGPT.':
+      'Essaie une pensée ici. En mode local, les thèmes restent sur ce navigateur.');
     tags.replaceChildren();
     for(const t of entries){
       const chip=element(tags,'span',intents[t.kind][0]);
@@ -197,6 +208,8 @@ const instant=(()=>{
     }
     tags.hidden=!entries.length;card.destinations.hidden=!entries.length;previewEffects();message.hidden=!notice;setText(message,notice);
     tools.hidden=!owner;form.hidden=!ok||!active||!!(connected&&!data);
+    if(form.hidden)card.clearInput();
+    card.input.disabled=card.file.disabled=busy&&card.sending;
     toggle.hidden=!data;setText(toggle,active?'Suspendre les thèmes':'Reprendre les thèmes');
     clear.hidden=!data||!Object.keys(data.topics).length;
     fetch.hidden=!connected||disabled;
@@ -251,7 +264,7 @@ const instant=(()=>{
     });
     window.addEventListener('pagehide',()=>{
       sleeping=true;disconnect();clearInterval(poll);serial++;busy=false;
-      if(card){card.input.value='';card.file.value='';card.preview.replaceChildren();card.apply.hidden=true}
+      card?.clearInput();
     });
     if(!app||!byId('page-backup'))return;
     const host=document.createElement('div');host.id='welson-instant';
@@ -264,6 +277,7 @@ const instant=(()=>{
     const summary=element(panel,'p');
     const sync=element(panel,'span',null,'chatSync');sync.setAttribute('role','status');
     const checkedTime=element(panel,'small');
+    const form=element(panel,'section',null,'quickForm');
     const tags=element(panel,'div',null,'topics');
     const journal=element(panel,'details');
     element(journal,'summary','Mes réflexions privées · effets possibles');
@@ -305,17 +319,19 @@ const instant=(()=>{
           const block=element(view,'article',null,'thought');
           element(block,'small','Reçu le '+new Date(row.received).toLocaleString('fr-CA'));
           element(block,'p',row.body,'thoughtText');
-          element(block,'small',row.spoken?'Exprimé le '+new Date(row.spoken).toLocaleString('fr-CA'):'Heure du message inconnue · aucun effet sur les niveaux');
+          const receipt=directReceipt(row);
+          element(block,'small',row.spoken?'Exprimé le '+new Date(row.spoken).toLocaleString('fr-CA'):
+            receipt?'Portée estimée à la réception · heure du message inconnue':'Heure du message inconnue · aucun effet sur les niveaux');
           for(const [scope,effect] of Object.entries(row.effects)){
             if(!has(scopes,scope))continue;
             const tagged=reflectionEffect(scope,effect);
             const item=element(block,'div',null,'thoughtEffect');
             element(item,'strong',scope==='faith'?'Repère biblique':scopes[scope][0]);
-            const spoken=typeof row.spoken==='string'?Date.parse(row.spoken):NaN;
+            const spoken=receipt?Date.parse(row.received):typeof row.spoken==='string'?Date.parse(row.spoken):NaN;
             if(Number.isFinite(spoken)&&spoken<=Date.now()&&tagged.levels.length){
               const tags=element(item,'div',null,'impactTags');
               for(const level of tagged.levels)element(tags,'span',impactLabel(level)+' · '+level.rank+'/5');
-              element(item,'small','Portée possible au moment de la réflexion');
+              element(item,'small',receipt?'Portée possible à la réception':'Portée possible au moment de la réflexion');
             }
             if(row.spoken&&own(influenceNames,scope)&&tagged.direction)element(item,'small',tagged.direction>0?'↑ Orientation favorable':'↓ À réorienter');
             element(item,'p',scope==='faith'?tagged.text.replace(/^\[[a-z]+=\d+(?:,[a-z]+=\d+)*\] /,''):tagged.text);
@@ -348,49 +364,96 @@ const instant=(()=>{
     const clear=button(tools,'Effacer les thèmes',()=>{
       if(confirm(owner===local?'Effacer les thèmes locaux ?':'Effacer les thèmes ChatGPT des deux versions de ton compte ? Tes sauvegardes resteront intactes.'))transfer('clear');
     },'danger');
-    const form=element(panel,'details');
-    element(form,'summary','Appliquer un échange maintenant');
-    element(form,'p','Colle tes propres messages depuis Instant ou choisis un fichier conversations.json. Le texte reste sur cet appareil. Vérifie les thèmes avant de les utiliser.','note');
+    element(form,'h3','Appliquer un échange maintenant');
+    element(form,'small','Écris ou colle une pensée. Vérifie les thèmes proposés puis applique-les. Aucun texte ne sera ajouté au journal.');
     const input=element(form,'textarea');input.rows=3;input.autocomplete='off';input.spellcheck=false;
+    input.maxLength=16000;
     input.placeholder='Ex. Je prépare une candidature.';input.setAttribute('aria-label','Mon message ChatGPT');
-    const pick=element(form,'div',null,'row');
     const file=element(form,'input');file.type='file';file.accept='.json,application/json';file.hidden=true;
     const preview=element(form,'div',null,'topics');
-    const apply=button(form,'Appliquer les thèmes',()=>{
-      const keys=Array.from(preview.querySelectorAll('button[aria-pressed=true]'),b=>b.dataset.topic).filter(k=>has(intents,k));
-      if(keys.length&&valid(owner)&&!latest.manual&&!latest.paused)transfer(keys);
+    const hint=element(form,'small');hint.setAttribute('role','status');
+    const pick=element(form,'div',null,'row');
+    const reach=element(form,'div',null,'topicReach');
+    const verse=element(form,'div',null,'draftVerse');
+    const selected=()=>Array.from(preview.querySelectorAll('button[aria-pressed=true]'),b=>b.dataset.topic).filter(k=>has(intents,k));
+    const apply=button(pick,'Appliquer les thèmes',async()=>{
+      const keys=selected();
+      if(!keys.length||!valid(owner)||latest.manual||latest.paused||busy||!data?.enabled&&owner!==local)return;
+      const target=owner;
+      card.sending=true;
+      try{await transfer(keys)}
+      finally{if(owner===target){card.sending=false;input.disabled=file.disabled=false}}
     },'primary');apply.hidden=true;
+    let generation=0;
+    function clearInput(){
+      generation++;input.value='';file.value='';preview.replaceChildren();apply.hidden=true;
+      reach.replaceChildren();verse.replaceChildren();reach.hidden=verse.hidden=true;hint.textContent='';
+    }
+    function updateDraft(){
+      const keys=selected();
+      apply.hidden=!keys.length;
+      showTopicReach(reach,keys,true);
+      const code=draftPrinciple(input.value,keys),g=gestures[code];
+      verse.replaceChildren();verse.hidden=!g;
+      if(g){
+        element(verse,'strong','Piste biblique sur cet appareil · '+g.verse);
+        element(verse,'p',g.why);
+        element(verse,'p',g.question);
+        const profile=storageKey();
+        button(verse,'Voir le geste proposé',()=>{
+          if(!profile||profile!==storageKey()||!valid(owner))return;
+          location.hash='mise-en-pratique';
+          requestAnimationFrame(()=>practiceView.previewKey(code,profile));
+        },'practiceLink');
+      }
+    }
     function display(keys){
-      preview.replaceChildren();apply.hidden=!keys.length;
-      notice=keys.length?'Désélectionne les thèmes que tu veux ignorer.':'Aucun thème reconnu. Essaie une phrase simple sans coordonnées ni identifiants.';
+      preview.replaceChildren();
+      hint.textContent=keys.length?'Touche un thème pour le retirer ou le rétablir.':'Aucun thème reconnu. Essaie une phrase simple sans coordonnées ni identifiants.';
       for(const k of keys){
         const b=button(preview,intents[k][0],()=>{
           b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
-          apply.hidden=!preview.querySelector('[aria-pressed=true]');
+          updateDraft();
         });
         b.dataset.topic=k;b.setAttribute('aria-pressed','true');
       }
-      render();
+      updateDraft();
     }
-    button(pick,'Repérer les thèmes',()=>{const t=input.value;input.value='';display(analyze(t))},'primary');
+    input.oninput=()=>{
+      generation++;
+      if(!input.value.trim()||!valid(owner)||latest.paused||latest.manual||form.hidden)return clearInput();
+      if(!card.error){notice='';message.hidden=true}
+      display(analyze(input.value));
+    };
+    input.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing&&!apply.hidden){e.preventDefault();apply.click()}
+    });
     button(pick,'Choisir un fichier JSON',()=>file.click());
     file.onchange=async()=>{
-      const f=file.files[0],key=owner;if(!f)return;file.value='';input.value='';preview.replaceChildren();apply.hidden=true;
+      const f=file.files[0],key=owner;if(!f)return;
+      clearInput();const job=generation;
       try{
         if(f.size>48*1024*1024)throw Error('Size');
         const text=await f.text();
-        if(!valid(key)||key!==owner)return;
+        if(!valid(key)||key!==owner||job!==generation||form.hidden)return;
         display(analyze(text,true));
       }catch{
-        if(valid(key)&&key===owner){notice='Fichier illisible ou trop volumineux. Utilise conversations.json de 48 Mo maximum.';render()}
+        if(valid(key)&&key===owner&&job===generation){notice='Fichier illisible ou trop volumineux. Utilise conversations.json de 48 Mo maximum.';render()}
       }
     };
-    form.ontoggle=()=>{if(!form.open){input.value='';file.value='';preview.replaceChildren();apply.hidden=true}};
-    element(panel,'small','Kaizen affiche la portée possible des pensées datées et la tendance des décisions sur sept jours. Seule une preuve enregistrée apporte des XP.');
-    card={journal,forget,updateJournal,host,title,status,summary,sync,stamp:checkedTime,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message};
+    clearInput();
+    new MutationObserver(()=>{if(!host.getClientRects().length)clearInput()})
+      .observe(byId('page-backup'),{attributes:true,attributeFilter:['class','hidden','style']});
+    element(panel,'small','Kaizen distingue les activités liées aux thèmes, les estimations du journal et les actions confirmées. Seule une preuve enregistrée apporte des XP.');
+    card={journal,forget,updateJournal,host,title,status,summary,sync,stamp:checkedTime,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message,clearInput,sending:false};
     render();
     function wake(){
-      sleeping=false;clearInterval(poll);poll=setInterval(pull,60000);pull();
+      sleeping=false;clearInterval(poll);
+      // Fallback reads of the user's own feed only. Never schedule a send.
+      let ticks=0;
+      poll=setInterval(()=>{if(navigator.onLine&&(!live||++ticks>=6)){ticks=0;pull()}},10000);
+      pull();
     }
     window.addEventListener('pageshow',wake);
     window.addEventListener('online',pull);

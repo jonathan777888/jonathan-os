@@ -33,6 +33,15 @@ async function run(browser,prefix,width){
    const step=practice.locator('.practiceLandmark [aria-current=step]');
    assert.equal(await step.innerText(),'Principe à méditer');
    assert.match(await practice.locator('.practiceLandmark').innerText(),/Hébreux 13:16/);
+   for(const [key,verse] of [['motive','Galates 1:10'],['trust','Psaume 90:1'],['responsibility','Galates 6:5']]){
+     await practice.locator('[data-lesson]').selectOption(key);
+     const markerText=await practice.locator('.practiceLandmark').innerText();
+     assert.ok(markerText.includes(verse));
+     assert.doesNotMatch(markerText,/\/5|XP|%/);
+     assert.equal(await step.innerText(),'Principe à méditer');
+     assert.equal(await saved(),null);
+   }
+   await practice.locator('[data-lesson]').selectOption('kindness');
    assert.equal(await p.locator('#ladder-estimate,#relation-estimate,#ladderFinish,[data-rpg-block=faith]').count(),0);
    assert.match(await practice.innerText(),/Romains 12:17-21/);
    assert.ok(await practice.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
