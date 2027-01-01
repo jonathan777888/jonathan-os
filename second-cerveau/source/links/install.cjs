@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 const bundle = "(()=>{\n'use strict';\nif(window.WelsonLinks)return;\nconst css="+JSON.stringify(read('style.css'))+";\n"+
-  ['core.js','influence-core.js','observe.js','ui.js','instant.js','influence.js','pages.js'].map(read).join('\n')+'\n})();';
+  ['core.js','influence-core.js','observe.js','ui.js','practice.js','instant.js','influence.js','pages.js'].map(read).join('\n')+'\n})();';
 new vm.Script(bundle,{filename:'welson-links.js'});
 assert.doesNotMatch(bundle,/<\/script/i);
 const version=code=>crypto.createHash('sha256').update(code).digest('hex').slice(0,12);

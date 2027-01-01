@@ -171,7 +171,20 @@ const guided = {
   honesty:{agri:'Marque une hypothèse commerciale à vérifier et cherche une source.',
     evidence:'Distingue ta contribution personnelle de l’aide reçue.',
     career:'Associe chaque compétence annoncée à une preuve vérifiable.',ece:'Note aussi la mesure qui contredit ta prévision.'},
-  kindness:{review:'Qu’as-tu appris de ton essai, même si le résultat te déçoit ?',psychology:'Décris un fait sans jugement sur toi ou sur les autres.'},
+  kindness:{agri:'Reformule une critique de client en demande précise avant de proposer une solution.',
+    ece:'Dans ton retour sur un essai, décris le défaut observé sans juger la personne.',
+    projects:'Propose une correction concrète sans blâmer l’auteur de l’erreur.',
+    reflection:'Demande un exemple de réponse courtoise sans transmettre le message reçu.',
+    evidence:'Dans ton compte rendu, reconnais aussi la contribution de la personne qui t’a aidé.',
+    farm:'Avant de modifier un réglage, explique le changement à la personne qui prendra la relève.',
+    field:'Demande la permission avant de partager une observation qui concerne quelqu’un.',
+    map:'Relie une difficulté à une solution qui respecte les personnes concernées.',
+    memory:'Note une formule qui aide à apaiser un échange, sans citer de nom.',
+    backup:'Vérifie les destinataires avant de partager un document de travail.',
+    career:'En cas de refus, prépare une réponse courtoise si tu le souhaites.',
+    learning:'Explique à un camarade une étape que tu as trouvée difficile.',
+    finance:'Avant de proposer ton aide, vérifie ce que ton budget permet.',
+    review:'Qu’as-tu appris de ton essai, même si le résultat te déçoit ?',psychology:'Décris un fait sans jugement sur toi ou sur les autres.'},
   consistency:{tasks:'Place une tâche de deux minutes juste après une routine existante.',schedule:'Réserve le même petit créneau demain.',ece:'Après ton cours, refais un calcul de mémoire.'},
   restraint:{finance:'Avant un achat, compare son coût au budget disponible.',synapse:'Ferme une mission avant d’en commencer une autre.',agri:'Teste une seule modification avant d’engager des frais.'}
 };
@@ -232,8 +245,8 @@ function detect(raw){
   if(/\b(budget|depense[s]?|couts?|argent|economis\w*|deficit|dette[s]?|trop cher|financ\w*|rentabilite|expense[s]?)\b/.test(x))return 'cost';
   if(/\b(patien(?:ce|te?s?)|impatien\w*)\b/.test(x))return 'patience';
   if(/\b(integrite|honnet\w*|dire la verite|sincer\w*)\b/.test(x))return 'honesty';
-  if(/\b(bienveill\w*|gentilles\w*|encourager|pardonner|compassion)\b/.test(x))return 'kindness';
-  if(/\b(maitrise de soi|me maitriser|resister|tentation|distraction[s]?)\b/.test(x))return 'restraint';
+  if(/\b(bienveill\w*|gentilles\w*|encourager|pardonner|compassion|(?:vaincre|surmonter|combattre) le mal par le bien|(?:repondre au mal par|rendre) le bien(?: pour le mal)?)\b/.test(x))return 'kindness';
+  if(/\b(maitrise de soi|me maitriser|repondre (?:avec douceur|calmement)|resister|tentation|distraction[s]?)\b/.test(x))return 'restraint';
   if(/\b(constance|discipline|habitude[s]?|regulier\w*|tous les jours|chaque jour|routine)\b/.test(x))return 'consistency';
   if(/\b(priorit\w*|important pour moi|en premier)\b/.test(x))return 'priority';
   if(/\b(jehovah|jesus|biblique|bible|spirituel\w*|prier\w*|foi)\b/.test(x))return 'focus';
@@ -276,6 +289,79 @@ function adapt(s,target,h,base){
   return {...base,hint:h,label,action,tip:action+(extra&&extra!==action?' '+extra:''),minutes:reduced?2:5};
 }
 
+// Fixed choices only. The editable meditation never enters this state.
+const gestures={
+  kindness:{
+    title:'Vaincre le mal par le bien',verse:'Romains 12:17-21 · Jean 18:22, 23',
+    thought:'Quand un garde l’a frappé, Jésus lui a demandé pourquoi. Il a dénoncé le geste sans rendre le coup.',
+    question:'Comment poser une limite sans blesser à mon tour ?',
+    example:'« Je veux bien en parler quand nous serons calmes. Pour le moment, je me retire. »',
+    action:'Écrire une réponse respectueuse qui pose une limite, sans obligation de l’envoyer.',
+    result:'Qu’est-ce qui m’a aidé à trouver des mots calmes ?',
+    kaizen:'Repère le mot que tu as changé pour éviter une accusation.'},
+  restraint:{
+    title:'Répondre avec douceur',verse:'Proverbes 15:1 · Jacques 1:19, 20',
+    thought:'Une réponse douce peut calmer la colère. Je peux prendre le temps de choisir mes mots.',
+    question:'Quel signe m’indique que j’ai besoin d’une pause ?',
+    action:'Faire une pause avant de répondre et reformuler une phrase avec douceur.',
+    result:'Qu’est-ce que cette pause a changé dans ma réponse ?',
+    kaizen:'Choisis un signal qui te rappellera de faire une pause.'},
+  honesty:{
+    title:'Dire la vérité',verse:'Éphésiens 4:25 · Proverbes 12:22',
+    thought:'Je peux reconnaître ce que j’ignore et corriger une erreur avec franchise.',
+    question:'Quel fait dois-je vérifier avant de l’affirmer ?',
+    action:'Vérifier une affirmation et corriger ce qui est inexact.',
+    result:'Quelle précision ai-je apportée ?',
+    kaizen:'Garde la source qui t’a permis de vérifier ce fait.'},
+  patience:{
+    title:'Écouter avant de parler',verse:'Jacques 1:19 · Proverbes 18:13',
+    thought:'En écoutant jusqu’au bout, je laisse à l’autre le temps de se faire comprendre.',
+    question:'Quelle idée ai-je peut-être mal comprise ?',
+    action:'Laisser une personne finir sa phrase puis reformuler son idée pour vérifier ma compréhension.',
+    result:'Qu’ai-je découvert en écoutant ?',
+    kaizen:'Repère ce qui t’a aidé à écouter sans interrompre.'},
+  priority:{
+    title:'Discerner ce qui compte',verse:'Philippiens 1:10 · Matthieu 6:33',
+    thought:'Je peux examiner ce qui mérite mon temps avant de remplir ma journée.',
+    question:'À quoi ai-je envie de réserver un moment aujourd’hui ?',
+    action:'Libérer un créneau pour une priorité en reportant une tâche moins urgente.',
+    result:'À quoi ai-je consacré le temps libéré ?',
+    kaizen:'Note quelle distraction tu as pu écarter.'},
+  consistency:{
+    title:'Persévérer dans le bien',verse:'Galates 6:9, 10',
+    thought:'Même un geste discret peut faire du bien à quelqu’un.',
+    question:'Qui pourrait avoir besoin d’un encouragement ?',
+    action:'Remercier une personne pour une chose précise qu’elle a faite.',
+    result:'Qu’ai-je remarqué en exprimant ma reconnaissance ?',
+    kaizen:'Choisis un moment naturel pour répéter ce geste.'}
+};
+const practicing=s=>has(gestures,s.aim)&&Number.isSafeInteger(s.appliedAt);
+const applied=(s,now=Date.now())=>practicing(s)&&s.appliedAt>0&&s.appliedAt<=now&&day(s.appliedAt)===day(now);
+function planGesture(s,aim,anchor,now=Date.now()){
+  if(s.paused||!has(gestures,aim)||(anchor!==''&&!has(anchors,anchor)))return s;
+  if(practicing(s)&&s.aim===aim)return {...s,anchor};
+  const plan={...choose(s,aim,now),anchor,appliedAt:0};
+  delete plan.hint;
+  return plan;
+}
+function confirmGesture(s,done,now=Date.now()){
+  if(s.paused||!practicing(s)||typeof done!=='boolean'||applied(s,now)===done)return s;
+  return {...s,appliedAt:done?now:0};
+}
+function gestureTip(s,target,now){
+  if(!practicing(s))return '';
+  const g=gestures[s.aim],done=applied(s,now);
+  switch(target){
+    case 'tasks':return done?'Geste confirmé. Tu peux revenir sur son effet dans le bilan du jour.':g.action;
+    case 'schedule':return routine(s)||g.action;
+    case 'review':return done?g.result:'Quel moment conviendrait pour essayer ce geste ?';
+    case 'kaizen':return done?g.kaizen:'Repère une occasion concrète d’essayer ce geste.';
+    case 'faith':return done?g.result:g.question;
+    case 'synapse':return done?'Geste confirmé. Fais le point dans le bilan du jour.':g.action;
+    default:return '';
+  }
+}
+
 function empty(){ return {version:1,paused:false,aim:'',anchor:'',log:[]} }
 function decode(raw){
   if(raw===null)return empty();
@@ -284,8 +370,10 @@ function decode(raw){
     !Array.isArray(x.log) || x.log.length>60 || x.log.some(e=>!e||!has(scopes,e.from)||!has(events,e.kind)||
       !Number.isSafeInteger(e.at)||e.at<=0||e.at>8640000000000000))throw Error('Format');
   if(x.anchor!==undefined&&x.anchor!==''&&(!x.aim||!has(anchors,x.anchor)))throw Error('Routine');
+  if(x.appliedAt!==undefined&&(!has(gestures,x.aim)||!Number.isSafeInteger(x.appliedAt)||x.appliedAt<0||x.appliedAt>8640000000000000))throw Error('Geste');
   const hint=sanitizeHint(x.hint);
   return {version:1,paused:x.paused,aim:x.aim,anchor:x.anchor||'',log:x.log.map(({from,kind,at})=>({from,kind,at})),
+    ...(practicing(x)?{appliedAt:x.appliedAt}:{}),
     ...(Number.isSafeInteger(x.chatAfter)&&x.chatAfter>0?{chatAfter:x.chatAfter}:{}),
     ...(x.manual===true?{manual:true}:hint?{hint}:{})};
 }
@@ -304,9 +392,11 @@ function record(s,from,kind,at=Date.now()){
 function choose(s,aim,at=Date.now()){
   if(s.paused||s.aim===aim||!(aim===''||has(aims,aim)))return s;
   const base={...s,aim,anchor:aim?s.anchor:'',log:s.log.filter(e=>e.kind!=='aim')};
+  delete base.appliedAt;
   return aim?record(base,'personal','aim',at):base;
 }
 function routine(s){
+  if(!s.paused&&s.anchor&&practicing(s))return anchors[s.anchor]+' · '+gestures[s.aim].action;
   return !s.paused&&s.aim&&s.anchor?anchors[s.anchor]+', '+habits[s.aim]:'';
 }
 // Walk the newest events once, even when several views need advice together.
@@ -358,16 +448,20 @@ function suggest(s,target,at=Date.now(),view=context(s,at)){
   const hint=view.hint||chatHint(s,target,at,view);
   if(!cause&&!s.aim&&!hint)return null;
   const bucket=cause&&(group[cause.kind]||'gain');
-  const local=guided[s.aim]?.[target];
+  const step=gestureTip(s,target,at);
+  const local=step||guided[s.aim]?.[target];
   const custom=cause && (bucket==='gain'&&transfer[cause.from]?.[target]||rules[bucket]?.[target]);
   const fallback={plan:'Pour cette piste, teste une première étape.',reflect:'Reprends la décision de ton bilan.',gain:'Réutilise ce qui a fonctionné.',water:'Pars du résultat de la simulation.',cost:'Vérifie les frais avant de continuer.',check:'Compare ton intention au résultat.',repeat:'Reprends le geste utile.'};
-  const prompt=custom||local||((fallback[bucket]?fallback[bucket]+' ':'')+scopes[target][1]);
+  const prompt=(!pressure&&step)||custom||local||((fallback[bucket]?fallback[bucket]+' ':'')+scopes[target][1]);
   let tip=prompt;
   if(bucket==='ease'&&!custom) tip='En deux minutes, fais seulement le début. '+prompt;
   if(bucket==='break'&&!custom)tip='Après une courte pause, reprends à ton rythme. '+prompt;
   if(s.aim&&prompt!==local)tip+=' '+(pressure?aims[s.aim][1]:local||aims[s.aim][1]);
-  const base={cause,tip,action:prompt,minutes:pressure?2:5,aim:aims[s.aim]?.[0]||'',conflict:!!pressure&&planned};
-  return hint?adapt(s,target,hint,base):base;
+  const base={cause:!pressure&&step?undefined:cause,tip,action:prompt,minutes:pressure?2:5,aim:aims[s.aim]?.[0]||'',conflict:!!pressure&&planned};
+  if(!hint)return base;
+  const tipWithHint=adapt(s,target,hint,base);
+  if(step&&hint.kind!=='ease'&&hint.kind!=='block')tipWithHint.tip=tipWithHint.action+' '+step;
+  return tipWithHint;
 }
 
 // Offer destinations that actually use this event. Do not attribute an older
@@ -390,14 +484,14 @@ function effects(s,scope,at=Date.now(),view=context(s,at)){
   const type=cause&&(group[cause.kind]||'gain');
   const handoff=type==='gain'?transfer[cause.from]:null;
   const local=guided[s.aim];
-  const order=new Set([...(priorities[type]||[]),...Object.keys(handoff||{}),
+  const order=new Set([...(practicing(s)&&!view.pressure?(applied(s,at)?['review','kaizen']:['tasks','schedule']):[]),...(priorities[type]||[]),...Object.keys(handoff||{}),
     ...Object.keys(rules[type]||{}),...Object.keys(local||{}),'tasks','schedule','kaizen']);
   const result=[];
   for(const key of order){
     if(key===scope)continue;
     const pick=suggest(s,key,at,view);
-    if(!pick||pick.cause!==cause)continue;
-    if(cause&&!handoff?.[key]&&!rules[type]?.[key])continue;
+    if(!pick||pick.cause!==cause&&!gestureTip(s,key,at))continue;
+    if(cause&&!handoff?.[key]&&!rules[type]?.[key]&&!gestureTip(s,key,at))continue;
     result.push({key,action:pick.action});
   }
   return result;
@@ -421,4 +515,4 @@ function practiceDays(s,at=Date.now()){
 }
 const taskKey=value=>String(value??'').normalize('NFC').trim().toLocaleLowerCase('fr-CA')
   .replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!]+$/,'').trim();
-if(typeof module==='object'&&module.exports) module.exports={scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey,detect,intents,sanitizeHint,chatChoices};
+if(typeof module==='object'&&module.exports) module.exports={gestures,planGesture,confirmGesture,applied,practicing,scopes,events,aims,decode,choose,record,suggest,empty,day,routine,context,effects,feedback,practiceDays,taskKey,detect,intents,sanitizeHint,chatChoices};

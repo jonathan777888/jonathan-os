@@ -122,3 +122,36 @@ li button{flex:none;font-size:13px}
 .rpgPotentialMeta{font-size:12px;color:#345680;line-height:1.4;font-weight:650}
 .rpgPotentialMeta[data-direction="1"]{color:#216547}
 .rpgPotentialMeta[data-direction="-1"]{color:#854d1f}
+
+/* A single prompt and its practical application in the hub and map. */
+.practice{background:#fffdf7;border:1px solid #cfdbcf;border-radius:18px;overflow:hidden;box-shadow:0 4px 18px #113f3809}
+.practice>.alert{margin:15px}
+.practice>button{margin:0 15px 15px}
+.practiceHead{background:linear-gradient(114deg,#113d35,#205d4b);padding:19px 23px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.practiceHead small{font:700 10px system-ui;letter-spacing:.15em;color:#f2d59c}
+.practiceHead h2{font:normal 29px/1.2 Georgia,serif;color:#fffdf2;margin-top:3px}
+.practice select,.practice textarea{font:16px/1.4 system-ui;max-width:100%;min-width:0;padding:10px;color:#173e34;border-radius:10px}
+.practice select{width:100%}
+.practiceHead select{width:min(100%,315px);background:#fffdf5}
+.practiceBody{display:grid;grid-template-columns:1.1fr 1fr;gap:0}
+.practiceBody section{align-content:start;gap:12px;padding:23px;font-size:16px}
+.practiceBody .verse{color:#875919;font:700 14px/1.45 system-ui}
+.practiceBody label{display:grid;gap:10px;font-weight:650}
+.practiceBody textarea{resize:vertical;border:1px solid #93ad9d;background:white;width:100%}
+.practiceBody textarea:focus-visible{outline:3px solid #cf972a;outline-offset:2px}
+.practiceText .example{font:18px/1.42 Georgia,serif;color:#38584b;border-left:3px solid #ddb866;padding-left:12px}
+.practicePlan{background:#eff5eb}
+.practicePlan .note,.practicePlan label{color:#395849;font-size:14px}
+.planActions{display:flex;flex-wrap:wrap;gap:7px}
+.planActions button{font-size:14px;flex-grow:1}
+.planActions .quiet{background:transparent;text-decoration:underline;border:none}
+@media(max-width:740px){
+ .practiceHead,.practiceBody section{padding:15px}
+ .practiceHead select{width:100%}
+ .practiceBody{grid-template-columns:1fr}
+ .practiceBody section{gap:9px}
+ .practiceHead h2{font-size:25px}
+}
+.practiceText summary{padding:5px 0;color:#205d4b;font-weight:650}
+.practiceText summary:focus-visible{outline:2px solid #875919}
+.practiceText details[open] summary{margin-bottom:6px}

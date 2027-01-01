@@ -60,17 +60,17 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   if(!valid()||!collection)return check();
   index=-1;
   const {cards,total}=collection;
-  heading('🏆 '+cards.length+' trophée'+(cards.length===1?'':'s'),total+' XP');
+  heading('🏆 '+cards.length+' trophée'+(cards.length===1?'':'s'),total?total+' XP techniques':'');
   const rows=el('div',null,active,'sv-award-list');
   cards.forEach((c,i)=>{
    const b=button(rows,'',()=>show(i),'sv-award-row');
    el('strong',c.name,b);
    el('span',c.ref,b);
-   el('b','+'+c.xp+' XP',b);
+   if(c.xp)el('b','+'+c.xp+' XP',b);
   });
   const footer=el('div',null,active,'sv-award-foot');
   if(!session)button(footer,'Connexion Cloud',account,'sv-reward-link');
-  else el('span','XP de trophées',footer);
+  else el('span','Ma collection',footer);
   button(footer,'Actualiser',open,'sv-reward-link');paint();
  }
  function show(i){
@@ -78,7 +78,7 @@ function synVrShelf({panel,mirror,account,allowed,update}){
   const cards=collection.cards;
   index=(i+cards.length)%cards.length;
   const card=cards[index];
-  heading(card.name,'+'+card.xp+' XP');
+  heading(card.name,card.xp?'+'+card.xp+' XP':'');
   const nav=el('div',null,active,'sv-award-nav');
   button(nav,'‹',()=>show(index-1),'sv-reward-link').setAttribute('aria-label','Trophée précédent');
   button(nav,'Tous · '+(index+1)+' / '+cards.length,list,'sv-reward-main');

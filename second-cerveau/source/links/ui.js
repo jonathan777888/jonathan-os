@@ -28,7 +28,7 @@ const slots=new Set();
 let expires;
 function nextRefresh(){
   clearTimeout(expires);
-  if(document.hidden||!activeKey||latest.paused||(!latest.log.length&&!latest.hint&&!transient))return;
+  if(document.hidden||!activeKey||latest.paused||(!latest.log.length&&!latest.hint&&!transient&&!practicing(latest)))return;
   const now=Date.now(),midnight=new Date(now);
   midnight.setHours(24,0,0,0);
   const deadlines=latest.log.map(e=>e.at+3*DAY).filter(t=>t>now);
@@ -104,11 +104,14 @@ function paint(only){
       setText(caption,aims[latest.aim][0]+' · 2 min');
       setText(text,message);
       const setAt=latest.log.find(e=>e.kind==='aim')?.at||0;
-      const done=latest.log.some(e=>e.kind==='habit'&&e.at>=setAt&&e.at<=now&&day(e.at)===day(now));
+      const step=practicing(latest);
+      const done=step?applied(latest,now):latest.log.some(e=>e.kind==='habit'&&e.at>=setAt&&e.at<=now&&day(e.at)===day(now));
       setText(trigger,done?'✓ Fait aujourd’hui · Annuler':'Je l’ai fait');
       trigger.setAttribute('aria-pressed',String(done));
-      trigger.onclick=()=>commit(s=>{
+      const key=activeKey;
+      trigger.onclick=()=>key===storageKey()&&commit(s=>{
         if(s.paused||routine(s)!==message)return s;
+        if(step)return confirmGesture(s,!done);
         return done?{...s,log:s.log.filter(e=>e.kind!=='habit'||day(e.at)!==day(Date.now()))}:record(s,'schedule','habit');
       });
       continue;
@@ -125,6 +128,7 @@ function paint(only){
     const label=tip?.tip||'Relier mes activités';
     if(trigger.title!==label)trigger.title=label;
   }
+  practiceView.render();
   instant.render();
   influence.render();
   if(current&&(!current.host.isConnected||current.key!==activeKey||!activeKey))closeLinks();
@@ -200,7 +204,10 @@ function fill(item,msg=''){
     if(!tip)pick();
     if(tip){
       const card=element(main,'section',null,'intent');
-      const done=tip.hint?'':feedback(latest,scope,now);
+      const plannedAim=latest.aim;
+      const linked=practicing(latest)&&!tip.hint&&!view.pressure&&tip.action===gestureTip(latest,scope,now);
+      const confirmable=linked&&['tasks','schedule','synapse'].includes(scope);
+      const done=linked?(applied(latest,now)?'confirmed':''):tip.hint?'':feedback(latest,scope,now);
       element(card,'div',(tip.aim?tip.aim+'  ·  ':'')+(done==='helped'?'Geste utile':done?'Geste réalisé aujourd’hui':'Essai de '+tip.minutes+' min'),'tag');
       if(tip.conflict)element(card,'div','Une nouvelle tâche et un besoin de ralentir se croisent. Choisis un seul geste avant d’ajouter du travail.','alert');
       element(card,'p',tip.tip,'tip');
@@ -225,7 +232,14 @@ function fill(item,msg=''){
         });
       }else element(card,'p',tip.cause?human(tip.cause)+' · '+ago(tip.cause)+' — '+events[tip.cause.kind]+'.':'Cette proposition vient du repère que tu as choisi.','note');
       const actions=element(card,'div',null,'row');
-      if(!done)button(actions,'Je l’ai fait',()=>mark('acted','Geste noté. Quel effet as-tu observé ?'),'primary');
+      if(confirmable)button(actions,done?'Annuler ma confirmation':'Je l’ai fait aujourd’hui',()=>{
+        if(item.key!==storageKey())return refresh();
+        go(s=>s.aim===plannedAim?confirmGesture(s,!done):s,'');
+      },'primary');
+      else if(linked){
+        if(getTab('map'))button(actions,'Revoir mon geste',()=>{closeLinks();location.hash='mise-en-pratique'},'primary');
+      }
+      else if(!done)button(actions,'Je l’ai fait',()=>mark('acted','Geste noté. Quel effet as-tu observé ?'),'primary');
       else if(done==='acted')button(actions,'Ça m’a aidé',()=>mark('helped','Garde ce geste pour ta prochaine routine.'),'primary');
       button(actions,'Simplifier',()=>mark('smaller','Un geste plus court est proposé pour aujourd’hui.'));
       if(item.prepare)button(card,item.prepare.label,()=>{
@@ -234,12 +248,14 @@ function fill(item,msg=''){
       });
       if(document.getElementById('taskTitle')&&!['synapseLiveVR'].includes(window.frameElement?.id)&&
           !document.querySelector('dialog[open]')&&!document.fullscreenElement){
-        button(card,'Préparer une tâche',()=>{
+        const canPrepare=!linked||(confirmable&&!done);
+        if(canPrepare)button(card,'Préparer une tâche',()=>{
           const field=document.getElementById('taskTitle');
           const tab=document.querySelector('button.tab[data-page="tasks"]');
           if(!tab||!field)return respond('Ouvre les tâches depuis Second Cerveau.');
-          if(field.value.trim()&&field.value!==tip.action)return respond('Termine ton brouillon dans Tâches avant de préparer un autre geste.');
-          const existing=[...document.querySelectorAll('#taskList .taskline:not(.done) strong')].find(n=>taskKey(n.textContent)===taskKey(tip.action));
+          const draft=linked?gestures[plannedAim].action:tip.action;
+          if(field.value.trim()&&field.value!==draft)return respond('Termine ton brouillon dans Tâches avant de préparer un autre geste.');
+          const existing=[...document.querySelectorAll('#taskList .taskline:not(.done) strong')].find(n=>taskKey(n.textContent)===taskKey(draft));
           if(existing){
             respond('Ce geste est déjà dans tes tâches ouvertes.');
             button(note,'Voir la tâche',()=>{
@@ -249,9 +265,9 @@ function fill(item,msg=''){
             return;
           }
           closeLinks();tab.click();
-          field.value=tip.action;field.focus();field.scrollIntoView({block:'center'});
+          field.value=draft;field.focus();field.scrollIntoView({block:'center'});
         });
-        element(card,'small','Tu vérifieras le brouillon avant de l’enregistrer.');
+        if(canPrepare)element(card,'small','Tu vérifieras le brouillon avant de l’enregistrer.');
         if(!item.relation&&latest.aim)button(card,'Revenir à mon bilan',()=>{
           closeLinks();
           document.querySelector('.tab[data-page="jesus-relation"]')?.click();

@@ -66,3 +66,9 @@
 @media(max-width:600px){#jhCenter .jhRansom{padding:9px 12px;font-size:13px}.jhRansom small{font-size:12px}.jhRansom>i{width:17px;height:17px}}
 
 #jhCenter{scroll-padding-top:115px}
+#jhCenter .jhPractice{display:flex;align-items:center;gap:14px;width:calc(100% - 32px);margin:14px 16px 0;padding:12px 15px;background:#f6ebcf;border:1px solid #ddc89d;color:#234637;border-radius:14px;text-align:left}
+#jhCenter .jhPractice:hover{background:#ecdfbb}
+#jhCenter .jhPractice i{color:#906428;display:flex}
+#jhCenter .jhPractice b{display:block;font-size:17px}
+#jhCenter .jhPractice small{display:block;font-size:13px;color:#475f52}
+#jhCenter .jhPractice>svg{flex:none;margin-left:auto;width:17px}

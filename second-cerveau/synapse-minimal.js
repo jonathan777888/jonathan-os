@@ -534,8 +534,12 @@ function synLabOpenBubble(){
   else requestAnimationFrame(synOpenAgri);
   return
  }
- if(location.hash==='#jehovah'||location.hash==='#jehovah-vr'){
-  if(window===window.top)requestAnimationFrame(()=>synFaithOpen(location.hash==='#jehovah-vr'));
+ if(['#jehovah','#jehovah-vr','#mise-en-pratique'].includes(location.hash)){
+  const entry=location.hash;
+  if(window===window.top)requestAnimationFrame(()=>{
+   if(location.hash!==entry||entry==='#mise-en-pratique'&&document.querySelector('#page-map.active #spiritualLadderCard.jhFocus'))return;
+   synFaithOpen(entry==='#jehovah-vr')
+  });
   return
  }
  if(/^#ecran-pc(?:=[0-9a-f]{88})?$/.test(location.hash)){
@@ -633,7 +637,7 @@ function synMinimalInstall(){
  menuButton.className='syn-min-menu-button';menuButton.setAttribute('aria-expanded','false');menuButton.setAttribute('aria-controls','syn-min-menu');
  const menu=synMinimalEl('div',null,top,'syn-min-menu');menu.id='syn-min-menu';menu.hidden=true;
  const quick=synMinimalEl('div',null,menu,'syn-min-quick');
- const faithShortcut=synMinimalButton(quick,'Jéhovah · Mes 10 outils',wrap(()=>synFaithOpen()));
+ const faithShortcut=synMinimalButton(quick,'Jéhovah · Mes outils',wrap(()=>synFaithOpen()));
  faithShortcut.dataset.faithCenter='1';
  synMinimalButton(quick,'Welson · AgriPilot',wrap(synOpenAgri)).dataset.agriMenu='1';
  synMinimalButton(quick,'Écran Windows en VR',wrap(()=>synScreenPC()));
@@ -835,7 +839,7 @@ function synMinimalBubble(n,mode){
   biblical.dataset.jehovahWorkshops='1';
   biblical.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #c9b697;background:#f1e5d0;color:#443a2a;border-radius:12px;font-weight:700;text-align:left';
   title.after(biblical);
-  const faith=synMinimalButton(panel,'Mon espace Jéhovah · 10 outils',()=>synFaithOpen());
+  const faith=synMinimalButton(panel,'Mon espace Jéhovah',()=>synFaithOpen());
   faith.dataset.faithCenter='1';
   faith.style.cssText='display:block;width:100%;min-height:44px;margin:10px 0;padding:12px;border:1px solid #92c4b3;background:#195144;color:#fff;border-radius:12px;font-weight:700;text-align:left';
   title.after(faith);

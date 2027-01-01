@@ -1,7 +1,7 @@
 /* Synapse Kaizen — dashboard over existing progress; no changes to source records. */
 (() => {
 'use strict';
-const KEY='second-brain-kaizen-v1', SOURCE='second-brain-current', MISSION='second-brain-synapse-missions-v1', SKILL='second-brain-synapse-skills-v1', XP='second-brain-synapse-v5-progress', LADDER='spiritual-ladder-local-v1';
+const KEY='second-brain-kaizen-v1', SOURCE='second-brain-current', MISSION='second-brain-synapse-missions-v1', SKILL='second-brain-synapse-skills-v1', XP='second-brain-synapse-v5-progress';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const nonneg=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -52,10 +52,10 @@ function session(){
  catch{return null}
 }
 function data(){
- const source=read(SOURCE),m=read(MISSION),s=read(SKILL),xp=read(XP),ladder=read(LADDER);
+ const source=read(SOURCE),m=read(MISSION),s=read(SKILL),xp=read(XP);
  let entries=null;try{entries=journal(read(KEY))}catch{}
  const hidden=window.SynapseArchive?.hiddenTree(source?.tree)||new Set();
- return {items:collect(source?.tree,m,s).map(x=>({...x,archived:hidden.has(x.id)})),entries,missing:!source?.tree||m===undefined||s===undefined,xp:object(xp)?xp:null,ladder:object(ladder)?ladder:null,academy:window.SynapseKaizenAcademy?.progress?.()||null};
+ return {items:collect(source?.tree,m,s).map(x=>({...x,archived:hidden.has(x.id)})),entries,missing:!source?.tree||m===undefined||s===undefined,xp:object(xp)?xp:null,academy:window.SynapseKaizenAcademy?.progress?.()||null};
 }
 function el(tag,text,parent,cls){const x=document.createElement(tag);if(text!==null&&text!==undefined)x.textContent=text;if(cls)x.className=cls;if(parent)parent.append(x);return x}
 function button(parent,label,cb){const b=el('button',label,parent);b.type='button';b.addEventListener('click',cb);return b}
@@ -147,7 +147,6 @@ function render(force=false){
  }
  const mc=card(metrics,'Missions Synapse',done+' / '+total,'Missions enregistrées, archives comprises');bar(mc,done,total);
  const sc=card(metrics,'Compétences',mastered+' / '+skillTotal,'Compétences maîtrisées, archives comprises');bar(sc,mastered,skillTotal);
- const lc=card(metrics,'Parcours personnel',d.ladder?(d.ladder.finished?'25':String(Math.min(24,nonneg(d.ladder.current))))+' / 25':'Non chargé','Marches de ton parcours existant · stockage de cet appareil');if(d.ladder)bar(lc,d.ladder.finished?25:Math.min(24,nonneg(d.ladder.current)),25);
  card(metrics,'Retours au centre',d.xp?String(nonneg(d.xp.returns)):'Non chargé','Historique de Synapse, pas une mesure de ta valeur spirituelle.');
  const cycles=entries.filter(completed),today=day();
  card(metrics,'Kaizen',cycles.length+' cycles',cycles.filter(e=>e.date===today).length+' aujourd’hui · '+new Set(cycles.map(e=>e.date)).size+' jours documentés');

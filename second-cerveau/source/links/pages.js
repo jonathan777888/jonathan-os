@@ -166,6 +166,9 @@ function installSection(page){
   mount(page,scope,{compact:true});
 }
 function installMain(app){
+  // The map card is installed in a DOMContentLoaded handler of the cloud module.
+  if(document.readyState==='complete')practiceView.mount();
+  else window.addEventListener('DOMContentLoaded',practiceView.mount,{once:true});
   for(const page of app.querySelectorAll(':scope > .page'))installSection(page);
   // New tabs created by extensions share the same controls, even with an unknown id.
   new MutationObserver(changes=>{

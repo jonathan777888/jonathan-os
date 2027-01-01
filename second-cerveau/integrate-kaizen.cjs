@@ -15,10 +15,6 @@ for(const [slot,file] of Object.entries({STYLE:'lab.css',DESK_STYLE:'desk.css',E
 const vrSource=labSource('synapse-vr-2d.html');
 labPage=once(labPage,'/* LAB_PROJECT */',JSON.stringify(vrSource).replace(/</g,'\\u003c'));
 for(const [,body] of labPage.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(body);
-const probe=JSON.stringify({nutriments:{rows:[['Autre','...'],['Mon niveau estimé le 2 août 2000','Exemple — prochaine étape']]}});
-assert.deepEqual(relationLevel.extractRow(probe),['2 août 2000','Exemple','Prochaine étape']);
-assert.equal(relationLevel.extractRow('{"nutriments":{"rows":[["Autre","texte"]]}}'),null);
-assert.equal(relationLevel.extractRow('invalid'),null);
 const src=path.join(__dirname,'kaizen-dashboard.js');
 const code=fs.readFileSync(src,'utf8');new vm.Script(code);
 const archiveSrc=path.join(__dirname,'synapse-archives.js');
@@ -76,6 +72,25 @@ assert.equal(kz.achievements([e,{...e,date:'2026-12-17'},{...e,date:'2026-12-18'
 assert.equal(kz.completed({...e,result:''}),false);
 assert.throws(()=>kz.journal(undefined));
 function once(s,a,b){assert.equal(s.split(a).length,2,'Unique Kaizen anchor: '+a);return s.replace(a,()=>b)}
+// The pinned sites and Academy include an older trophy counter. Count only
+// technical work, keeping all personal artwork and descriptions available.
+function technicalTrophies(s){
+ const old='xp[trophyCategory(reward)]+=100;xp.total+=100;';
+ if(s.includes(old)){
+  s=once(s,old,"if(trophyCategory(reward)!=='technical')continue;xp.technical+=100;xp.total+=100;");
+  s=once(s,"+' technical-learning XP · '+xp.personal+' personal XP'","+' technical-learning XP'");
+  s=once(s,"return '+100 XP · '+(trophyCategory(reward)==='technical'?'Technical learning':'Personal growth');",
+    "return trophyCategory(reward)==='technical'?'+100 XP · Technical learning':'Personal growth · no XP';");
+ }
+ const helpers=s.match(/function trophyCategory\(reward\)[\s\S]*?function trophyLabel\(reward\)[\s\S]*?\n}/g);
+ assert.equal(helpers?.length,1,'Expected one Academy trophy module');
+ const ctx={};vm.runInNewContext(helpers[0],ctx,{timeout:1000});
+ const technical={reward_key:'technical-test'},personal={reward_key:'personal-test'};
+ const totals=ctx.trophyXP([technical,personal,technical]);
+ assert.equal(totals.total,100);assert.equal(totals.personal,0);
+ assert.doesNotMatch(ctx.trophyLabel(personal),/\+?\d+ XP/);
+ return s;
+}
 const privateArtworkRuntime="function academyRenderPrivateArtwork(item,reward){\n const art=reward?.artwork_base64;\n // Only a bounded WebP data URI returned from the authenticated rewards endpoint.\n if(typeof art!=='string'||art.length<20||art.length>600000||!art.startsWith('UklGR')||!/^[A-Za-z0-9+/]+={0,2}$/.test(art))return false;\n const image=document.createElement('img');\n image.alt=reward.title||'Trophée privé';image.src='data:image/webp;base64,'+art;\n image.loading='lazy';image.decoding='async';\n image.style.cssText='display:block;width:100%;max-width:340px;height:auto;margin:12px auto;border-radius:12px;object-fit:contain';\n item.append(image);item.dataset.artwork='private';return true;\n}";
 function addPrivateArtwork(s){
  s=once(s,'async function academyReadPrivateRewards(raw,current,signal){','async function academyReadPrivateRewards(raw,current,signal,withArtwork=false){');
@@ -113,7 +128,7 @@ for(const base of ['public','public/synapse-cloud-pilot']){
  fs.copyFileSync(path.join(__dirname,'source','pro-ece.html'),path.join(base,'pro-ece.html'));
  fs.copyFileSync(src,path.join(base,'kaizen-dashboard.js'));
  fs.copyFileSync(archiveSrc,path.join(base,'synapse-archives.js'));
- const syn=path.join(base,'synapse-entry.js');let s=fs.readFileSync(syn,'utf8');
+ const syn=path.join(base,'synapse-entry.js');let s=technicalTrophies(fs.readFileSync(syn,'utf8'));
  // IndexedDB returns new Blob objects on every cloud refresh. Reuse a
  // profile only when its account, track and persisted revision still match.
  if(base==='public/synapse-cloud-pilot'){
@@ -211,14 +226,14 @@ async function musicRead(scope){`);
   h=h.replace(/synapse-entry\.js\?v=[^"]+academy-private-rewards-v5"/g,'synapse-entry-vr-v11-voice-motion.js"');
   assert.ok(h.includes('kaizen-dashboard.js?v=6')&&h.includes('synapse-entry-vr-v11-voice-motion.js"'));
   fs.writeFileSync(p,h);
-  assert.ok(h.includes('ladder-estimate') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
+  assert.ok(h.includes('spiritualLadderCard') && !h.includes('ladder-estimate') && !h.includes('Mon niveau estimé</h3>') && !h.includes('ladderFinish') && !h.includes('ladderCriteria'));
   if(name==='index.html'){
    for(const alias of ['echelle.html','mon-niveau.html','synapse-archives-v2.html','synapse-minimal.html']){
     fs.writeFileSync(path.join(base,alias),h);
    }
   }
  }
- const academy=path.join(base,'synapse-engineer-academy.html');let h=fs.readFileSync(academy,'utf8');
+ const academy=path.join(base,'synapse-engineer-academy.html');let h=technicalTrophies(fs.readFileSync(academy,'utf8'));
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./index.html#kaizen" style="color:#9ceacb;padding:10px 12px;font-weight:700">↗ Kaizen dashboard</a>');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./mes-projets.html" style="padding:10px 13px;border:1px solid #407d74;border-radius:10px;color:#9ceacb;font-weight:700">Mes projets</a>');
  h=once(h,'<div class="head-actions">','<div class="head-actions"><a href="./field-guide.html" style="padding:10px 13px;color:#9ceacb;font-weight:700">Lab ECE · Guide terrain</a>');

@@ -28,7 +28,7 @@ const groups=[
  ['jesus-relation','heart','Ma relation avec Jésus','Nutriments, bilan et sauvegardes'],
  ['review','day','Bilan du jour','Faire le point sur ma journée']]],
  ['Suivre mon cheminement',[
- ['level','plant','Échelle de progression','Consulter mon parcours personnel'],
+ ['level','plant','Mettre en pratique','Choisir un geste et le relier à ma journée'],
  ['combat','flag','Jours de combat','Revoir mon calendrier'],
  ['agent-ia','chat','Analyse avec l’Agent IA','Choisir les sources de ma réflexion']]]
 ];
@@ -62,6 +62,7 @@ function resetPage(){
  document.querySelectorAll('.jhFocus').forEach(el=>el.classList.remove('jhFocus'));
 }
 function resume(){
+ if(location.hash==='#mise-en-pratique')route('#synapse');
  resetPage();
  tab('synapse')?.click();
  open({...actions,vr:fromVR});
@@ -123,7 +124,11 @@ function launch(id){
   }
   frameTool('bible-canvas',null,titles[id]);return
  }
- if(id==='level'||id==='combat'){frameTool('map',id==='level'?'#spiritualLadderCard':'#combatDaysCard',titles[id]);return}
+ if(id==='level'||id==='combat'){
+  frameTool('map',id==='level'?'#spiritualLadderCard':'#combatDaysCard',titles[id]);
+  if(id==='level'&&sourcePage?.classList.contains('active')&&!fromVR)route('#mise-en-pratique');
+  return
+ }
  if(id==='account'){frameTool('backup','#secondBrainCloudV52','Compte Synapse');return}
  if(['prayer','jesus-relation','review','agent-ia'].includes(id))frameTool(id,null,titles[id])
 }
@@ -142,6 +147,9 @@ function create(){
  '<svg class="jhSprig" aria-hidden="true" viewBox="0 0 220 145"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M32 152Q89 98 143 76T217 8M91 104Q136 80 210 107M91 106Q129 56 113 23"/><path d="M65 122Q27 109 38 74Q59 91 65 122ZM78 116Q111 110 133 133Q98 135 78 116ZM107 83Q77 72 78 38Q100 50 107 83ZM117 58Q104 20 120 6Q131 34 117 58ZM123 85Q143 76 149 36Q123 54 123 85ZM143 77Q174 43 203 61Q179 81 143 77ZM169 91Q181 77 214 92Q193 102 169 91ZM144 92Q141 116 174 123Q163 105 144 92ZM169 62Q162 24 189 19Q190 42 169 62Z" fill="currentColor" fill-opacity=".15"/></g></svg></header>'+
  '<div class="jhGrid">'+groups.map(([name,items],k)=>'<section><h2><span>0'+(k+1)+'</span>'+name+'</h2>'+items.map(([id,g,label,sub])=>'<button type="button" data-jh="'+id+'"><i>'+icon(g)+'</i><span><b>'+label+'</b><small>'+sub+'</small></span>'+icon('arrow')+'</button>').join('')+'</section>').join('')+'</div>'+
  '<div role="status" hidden></div><footer>'+icon('shield')+'<div><b data-mode></b><span data-note></span><details><summary>Confidentialité</summary><p>Les copies conservées dans ce navigateur ne sont pas chiffrées par Synapse. Utilise un profil personnel et déconnecte-toi après usage. Les bilans, la relation avec Jésus et Bible Canvas sont désactivés par défaut comme sources de l’Agent IA.</p></details></div><button type="button" data-lock></button></footer><button type="button" class="jhBack" data-vr>Retour à la carte VR</button></div><div class="jhInside" hidden></div>';
+ const practice=dialog.querySelector('[data-jh="level"]');
+ practice.className='jhPractice';
+ dialog.querySelector('.jhHead').after(practice);
  dialog.prepend(ransomReminder());
  document.body.append(dialog);
  dialog.addEventListener('click',e=>{
@@ -155,16 +163,21 @@ function create(){
   }
  });
  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!dialog.querySelector('.jhInside').hidden)show();else back()});
- document.addEventListener('click',e=>{if(sourcePage&&e.target.closest('.tab[data-page]'))resetPage()},true);
+ document.addEventListener('click',e=>{
+  if(!sourcePage||!e.target.closest('.tab[data-page]'))return;
+  if(location.hash==='#mise-en-pratique')route('');
+  resetPage();
+ },true);
  window.addEventListener('secondbrain:auth-change',()=>{if(dialog.open&&dialog.querySelector('.jhInside').hidden)show()});
 }
 function open(opts){
+ const practicePending=location.hash==='#mise-en-pratique';
  actions=opts;fromVR=!!opts.vr;resetPage();
  if(!dialog)create();
  route(fromVR?'#jehovah-vr':'#jehovah');
  show();
  if(!dialog.open)dialog.showModal();
+ if(practicePending)launch('level');
 }
 window.SynapseFaith={open};
 })();
-

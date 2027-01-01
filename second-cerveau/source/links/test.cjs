@@ -132,3 +132,37 @@ assert.equal(suggest(loadNow,'career',t,{...context(loadNow,t),chat:feed.chat}).
 console.log('ChatGPT: 20 topics × 20 activities, expiry, pause and local priority verified.');
 
 require('./influence.test.cjs');
+
+const {gestures,planGesture,confirmGesture,practicing,applied}=require('./core.js');
+assert.equal(detect('Vaincre le mal par le bien'),'kindness');
+assert.equal(detect('répondre avec douceur'),'restraint');
+assert.equal(practicing(decode(JSON.stringify(scheduled))),false);
+for(const [aim,g] of Object.entries(gestures)){
+  const next=new Date(2026,0,15,0,1).getTime();
+  const choice=planGesture(start,aim,'study',t);
+  assert.equal(choice.aim,aim);
+  assert.ok(!applied(choice,t));
+  assert.ok(routine(choice).includes(g.action));
+  assert.equal(suggest(choice,'tasks',t).action,g.action);
+  assert.equal(suggest(choice,'faith',t).action,g.question);
+  assert.equal(practiceDays(choice,t),0);
+  const completed=confirmGesture(choice,true,t+1);
+  assert.equal(confirmGesture(completed,true,t+2),completed);
+  assert.equal(applied(completed,t+1),true);
+  assert.equal(applied(completed,next),false);
+  assert.equal(suggest(completed,'review',t+2).action,g.result);
+  assert.equal(suggest(completed,'kaizen',t+2).action,g.kaizen);
+  assert.equal(suggest(completed,'tasks',next).action,g.action);
+  assert.equal(practiceDays(completed,t+2),0);
+  assert.deepEqual(decode(JSON.stringify(completed)),completed);
+  assert.deepEqual(confirmGesture(completed,false,t+3),choice);
+  assert.equal(practicing(choose(completed,'',t+3)),false);
+  assert.equal(planGesture(completed,aim,'lunch',t+2).appliedAt,t+1);
+  const stopped={...completed,paused:true};
+  assert.equal(confirmGesture(stopped,false,t+2),stopped);
+  assert.equal(suggest(stopped,'review',t+2),null);
+}
+assert.throws(()=>decode(JSON.stringify({...scheduled,appliedAt:'no'})));
+assert.equal(planGesture(start,'__proto__','study'),start);
+assert.equal(planGesture(start,'kindness','invalid'),start);
+console.log('Gestes vérifiés · choix, action déclarée, annulation, pause et changement de jour.');
