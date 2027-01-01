@@ -76,6 +76,15 @@ li button{flex:none;font-size:13px}
 .chat .topics button[aria-pressed=true]::before{content:'✓ '}
 .chat button.primary{background:#1a5549;color:white}
 .chat button.primary:hover{background:#103f34}
+.chatSync{display:inline-flex;align-items:center;gap:8px;color:#685022;font-weight:650;font-size:14px}
+.chatSync::before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}
+.chatSync[data-live=true]{color:#12614b}
+.thoughts,.thought{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+.thought{padding:14px;border-radius:14px;background:#f0f6f2;border:1px solid #d0ded5}
+.thought .thoughtText{white-space:pre-wrap;font-size:17px;font-weight:620;margin:0;line-height:1.45}
+.thoughtEffect{border-left:3px solid #81ae9e;padding-left:12px}
+.thoughtEffect small{display:block}
+.thoughtEffect p{margin:4px 0 0}
 :host(#welson-influence){scroll-margin:12px;margin:10px 0 18px}
 .rpgPanel{border:1px solid #c5d8ce;border-radius:19px;padding:clamp(14px,3vw,24px);background:#fffef9;gap:15px}
 .rpgPanel h2{letter-spacing:-.025em;font-size:23px}

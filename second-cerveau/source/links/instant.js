@@ -1,8 +1,11 @@
 // Only a closed set of topics and dates may enter the advice engine.
-// Messages are read locally on explicit paste/import. Never read the clipboard.
+// Pasted messages are analysed locally. Private journal entries are fetched
+// separately for the active account and never sent over a browser channel.
 const instant=(()=>{
   const local=PREFIX+'local',week=7*DAY;
   let owner='',data=null,card=null,version=0,busy=false,channel=null,serial=0,notice='',poll;
+  let watcher=null,live=false,wakeTimer,queued=false,sleeping=false;
+  const stamp=()=>data?.changed_at||'';
   const valid=key=>key&&key===activeKey&&storageKey()===key&&!problem;
   const cacheName=key=>key+':chat.v1';
   const storeFor=key=>key===local?localStorage:sessionStorage;
@@ -33,7 +36,7 @@ const instant=(()=>{
     const key=problem?'':activeKey;
     if(key===owner)return;
     if(owner&&owner!==local)try{sessionStorage.removeItem(cacheName(owner))}catch{}
-    card?.forget();channel?.close();channel=null;serial++;version++;owner=key;busy=false;notice='';
+    disconnect();card?.forget();channel?.close();channel=null;serial++;version++;owner=key;busy=false;notice='';
     data=owner?load(owner):null;
     if(card){card.input.value='';card.file.value='';card.preview.replaceChildren();card.apply.hidden=true}
     if(owner&&owner!==local&&typeof BroadcastChannel==='function'){
@@ -41,11 +44,50 @@ const instant=(()=>{
         // Only sanitized codes and dates cross between matching, verified tabs.
         channel=new BroadcastChannel('welson.chat.v1:'+key.slice(PREFIX.length));
         channel.onmessage=({data:packet})=>{
-          if(!valid(key)||owner!==key||packet?.type!=='topics'||busy||!clean(packet.data))return;
+          if(!valid(key)||owner!==key||packet?.type!=='topics'||!clean(packet.data))return;
+          if(busy){queued=true;return}
           accept(packet.data);refresh();window.dispatchEvent(new Event('welson:change'));
         };
       }catch{}
     }
+  }
+  function disconnect(){
+    clearTimeout(wakeTimer);queued=false;live=false;
+    const prev=watcher;watcher=null;
+    prev?.stop?.();
+  }
+  function listen(){
+    const cloud=window.SecondBrainCloudV52,key=owner;
+    if(!card||sleeping||document.hidden||!navigator.onLine||!cloud?.watchChat||
+      !valid(key)||key===local||!data?.enabled||latest.paused||latest.manual){
+      disconnect();return;
+    }
+    if(watcher)return;
+    const id=cloud.getAccountId();
+    if(!id||key!==PREFIX+'user:'+id)return;
+    const watch=watcher={};
+    const current=()=>watch===watcher&&valid(key)&&owner===key&&!sleeping&&!document.hidden;
+    function changed(){
+      if(!current())return;
+      clearTimeout(wakeTimer);
+      wakeTimer=setTimeout(()=>{
+        if(!current())return;
+        if(busy)queued=true;else pull();
+      },100);
+    }
+    try{
+      watch.stop=cloud.watchChat(id,changed,state=>{
+        if(!current())return;
+        live=state==='SUBSCRIBED';
+        if(live)changed(); // Catch any update between the first read and subscribe.
+        if(state==='CLOSED'){
+          disconnect();card.sync.dataset.live='false';
+          setText(card.sync,'Actualisation chaque minute');return;
+        }
+        queueMicrotask(()=>{if(current())render()});
+      });
+    }catch{}
+    if(!watch.stop)disconnect();
   }
   function list(now){
     identify();
@@ -88,7 +130,9 @@ const instant=(()=>{
       if(card)card.error=true;
     }finally{
       if(job===serial){
+        const again=queued;queued=false;
         busy=false;refresh();window.dispatchEvent(new Event('welson:change'));
+        if(again&&owner===key&&valid(key))queueMicrotask(pull);
       }
     }
   }
@@ -100,7 +144,7 @@ const instant=(()=>{
     return data?.enabled===true?'ready':'pending';
   }
   function pull(){
-    if(document.hidden)return;
+    if(document.hidden||sleeping)return;
     read();identify();
     if(owner&&owner!==local&&!latest.paused&&!latest.manual)transfer();
     else render();
@@ -122,21 +166,29 @@ const instant=(()=>{
   }
   function render(){
     identify();if(!card)return;
-    const {host,status,stamp,summary,tags,toggle,clear,message,apply,tools,fetch,form}=card;
+    listen();
+    const {host,status,sync,summary,tags,toggle,clear,message,apply,tools,fetch,form}=card;
     const connected=owner&&owner!==local,disabled=latest.manual||latest.paused;
     const active=data?.enabled!==false,ok=!!owner&&!disabled;
-    card.journal.hidden=!connected||disabled||!active; if(card.journal.hidden)card.forget();
+    card.journal.hidden=!connected||disabled||!data?.enabled;
+    if(card.journal.hidden||document.hidden||sleeping||!host.getClientRects().length)card.forget();
+    else card.updateJournal();
     const entries=list(Date.now()),checked=data?.checked_at;
-    const sig=JSON.stringify([version,owner,disabled,busy,notice,latest,transient?.hint,entries.map(t=>t.kind)]);
+    const sig=JSON.stringify([version,owner,disabled,busy,notice,live,navigator.onLine,latest,transient?.hint,entries.map(t=>t.kind)]);
     if(sig===card.sig)return;
     card.sig=sig;
     const stale=checked&&Date.now()-Date.parse(checked)>3*3600000;
     setText(status,!owner?'En attente':disabled||!active?'En pause':!connected?'Mode local':!data?'Flux indisponible':stale?'À vérifier':checked?'Compte relié':'Compte connecté');
-    setText(stamp,checked?'Dernière vérification le '+new Date(checked).toLocaleString('fr-CA',{dateStyle:'short',timeStyle:'short'}):
-      connected?'La date de vérification apparaîtra ici.':'Mode local sur ce navigateur');
+    const ticking=live&&navigator.onLine&&!card.error;
+    const date=t=>new Date(t).toLocaleString('fr-CA',{dateStyle:'short',timeStyle:'medium'});
+    sync.hidden=!connected||!ok||!data?.enabled;
+    sync.dataset.live=String(ticking);
+    setText(sync,!navigator.onLine?'Hors connexion':ticking?'Affichage en direct':'Actualisation chaque minute');
+    setText(card.stamp,connected?(checked?'Dernière recherche dans ChatGPT le '+date(checked):'Recherche ChatGPT en attente')+
+      (stamp()?' · Flux modifié le '+date(stamp()):''):'Mode local sur ce navigateur');
     setText(summary,!owner?'Ouvre le bon profil pour accéder aux thèmes.':disabled?'Réactive les liens et l’interprétation dans Welson.':
       !active?'Les thèmes sont en pause. Reprends la réception pour les utiliser.':
-      connected?'Welson vérifie environ chaque heure les échanges ChatGPT accessibles, y compris Instant. Certains échanges peuvent manquer.':
+      connected?'Welson recherche tes pensées dans les échanges ChatGPT accessibles environ chaque heure. Certaines peuvent manquer. Ouvre le journal pour voir leurs effets dès réception.':
       'Connecte-toi à Second Cerveau pour recevoir les thèmes sur tes appareils. Tu peux déjà essayer un message ici.');
     tags.replaceChildren();
     for(const t of entries){
@@ -198,7 +250,7 @@ const instant=(()=>{
       if(owner===local&&e.key===cacheName(owner)){data=load(owner);version++;refresh()}
     });
     window.addEventListener('pagehide',()=>{
-      clearInterval(poll);serial++;busy=false;
+      sleeping=true;disconnect();clearInterval(poll);serial++;busy=false;
       if(card){card.input.value='';card.file.value='';card.preview.replaceChildren();card.apply.hidden=true}
     });
     if(!app||!byId('page-backup'))return;
@@ -210,43 +262,72 @@ const instant=(()=>{
     const title=element(head,'h2','ChatGPT · Instant');title.tabIndex=-1;
     const status=element(head,'span',null,'badge');
     const summary=element(panel,'p');
-    const stamp=element(panel,'small');
+    const sync=element(panel,'span',null,'chatSync');sync.setAttribute('role','status');
+    const checkedTime=element(panel,'small');
     const tags=element(panel,'div',null,'topics');
     const journal=element(panel,'details');
     element(journal,'summary','Mes réflexions privées · effets possibles');
-    const view=element(journal,'div');
-    view.style.overflowWrap='anywhere';
-    let ticket=0;
-    function forget(){ticket++;journal.open=false;view.replaceChildren()}
-    async function readPage(before=null){
+    const update=element(journal,'div',null,'row');
+    const report=element(update,'small');report.setAttribute('role','status');
+    const newest=button(update,'Voir les plus récentes',()=>readPage());
+    newest.hidden=true;
+    const view=element(journal,'div',null,'thoughts');
+    let ticket=0,readStamp=null,cursor=null;
+    function forget(){
+      ticket++;journal.open=false;view.replaceChildren();newest.hidden=true;
+      report.textContent='';readStamp=null;cursor=null;
+    }
+    function updateJournal(){
+      if(!journal.open||readStamp===stamp())return;
+      if(cursor){
+        setText(report,'Le flux a changé. Tu peux continuer ta lecture.');
+        newest.hidden=false;
+      }else readPage(null,true);
+    }
+    async function readPage(before=null,auto=false){
       const key=owner,job=++ticket,cloud=window.SecondBrainCloudV52;
       const current=()=>job===ticket&&valid(key)&&journal.open&&!journal.hidden&&owner===key&&
-        key===PREFIX+'user:'+cloud?.getAccountId()&&!latest.manual&&!latest.paused&&data?.enabled!==false;
+        !document.hidden&&!sleeping&&host.getClientRects().length&&
+        key===PREFIX+'user:'+cloud?.getAccountId()&&!latest.manual&&!latest.paused&&data?.enabled===true;
       if(!current())return forget();
-      view.textContent='Lecture en cours…';
+      readStamp=stamp();cursor=before;newest.hidden=true;
+      if(!auto)view.replaceChildren();
+      setText(report,auto?'Mise à jour…':'Lecture en cours…');
       try{
         const rows=await cloud.privateReflections(cloud.getAccountId(),before);
         if(!current()){if(job===ticket)forget();return}
+        if(!Array.isArray(rows)||rows.length>10)throw Error('Format');
         view.replaceChildren();
-        element(view,'small','Pistes à examiner · aucun XP automatique. Ferme ce volet pour masquer tes textes.');
+        setText(report,auto?'Journal actualisé.':'Ferme ce volet pour masquer tes textes.');
+        element(view,'small','Ces pistes sont des possibilités. Seule une action confirmée peut donner des XP. Ta foi reste sans note.');
         if(!rows.length)element(view,'p','Aucune autre réflexion disponible.');
         for(const row of rows){
-          const block=element(view,'article');
-          element(block,'h3',(row.spoken?'Message du ':'Reçu le ')+new Date(row.spoken||row.received).toLocaleString('fr-CA'));
-          element(block,'p',row.body).style.whiteSpace='pre-wrap';
+          const block=element(view,'article',null,'thought');
+          element(block,'small','Reçu le '+new Date(row.received).toLocaleString('fr-CA'));
+          element(block,'p',row.body,'thoughtText');
+          element(block,'small',row.spoken?'Exprimé le '+new Date(row.spoken).toLocaleString('fr-CA'):'Heure du message inconnue · aucun effet sur les niveaux');
           for(const [scope,effect] of Object.entries(row.effects)){
             if(!has(scopes,scope))continue;
             const tagged=effectDirection(effect);
-            element(block,'strong',scopes[scope][0]);
-            if(own(influenceNames,scope)&&tagged.direction)element(block,'small',tagged.direction>0?'↑ Orientation favorable':'↓ À réorienter');
-            element(block,'p',tagged.text);
+            const item=element(block,'div',null,'thoughtEffect');
+            element(item,'strong',scopes[scope][0]);
+            if(row.spoken&&own(influenceNames,scope)&&tagged.direction)element(item,'small',tagged.direction>0?'↑ Orientation favorable':'↓ À réorienter');
+            element(item,'p',tagged.text);
           }
         }
         if(before)button(view,'Plus récentes',()=>readPage());
         if(rows.length===10)button(view,'Plus anciennes',()=>readPage(rows.at(-1).received));
-      }catch{if(job===ticket)view.textContent='Lecture indisponible. Ferme puis rouvre ce volet.'}
+        updateJournal();
+      }catch{
+        if(job!==ticket)return;
+        if(!current())return forget();
+        setText(report,'Lecture indisponible. Réessaie pour voir les dernières pensées.');
+        newest.hidden=false;
+      }
     }
-    journal.ontoggle=()=>journal.open?readPage():forget();
+    journal.ontoggle=()=>journal.open?updateJournal():forget();
+    new MutationObserver(()=>{if(!host.getClientRects().length)forget()})
+      .observe(byId('page-backup'),{attributes:true,attributeFilter:['class','hidden','style']});
     window.addEventListener('pagehide',forget);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)forget()});
     const destinations=element(panel,'details');
@@ -300,14 +381,16 @@ const instant=(()=>{
     };
     form.ontoggle=()=>{if(!form.open){input.value='';file.value='';preview.replaceChildren();apply.hidden=true}};
     element(panel,'small','Les thèmes alimentent les suggestions pendant sept jours. Les décisions explicitement orientées peuvent changer l’influence potentielle dans Kaizen. Les XP de pratique, tâches et réponses restent inchangés.');
-    card={journal,forget,host,title,status,summary,stamp,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message};
+    card={journal,forget,updateJournal,host,title,status,summary,sync,stamp:checkedTime,tags,destinations,routeList,tools,toggle,fetch,clear,form,input,file,preview,apply,message};
     render();
     function wake(){
-      clearInterval(poll);poll=setInterval(pull,60000);pull();
+      sleeping=false;clearInterval(poll);poll=setInterval(pull,60000);pull();
     }
     window.addEventListener('pageshow',wake);
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+    window.addEventListener('online',pull);
+    window.addEventListener('offline',render);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)disconnect();else pull()});
     if(document.readyState==='complete')wake();
   }
-  return {list,start,pull,open,render,reflectionAccess,revision:()=>version};
+  return {list,start,pull,open,render,reflectionAccess,stamp,revision:()=>version};
 })();

@@ -32,7 +32,7 @@ const influence=(()=>{
   }
   // Only direction, date and practical block remain in memory. Reflection
   // text is never copied into the XP registry, backups or browser storage.
-  let potentialOwner='',potentialPhase='pending',potentialData=[],potentialRev=0,
+  let potentialOwner='',potentialStamp='',potentialPhase='pending',potentialData=[],potentialRev=0,
       potentialTicket=0,potentialAt=0,potentialBusy=false,potentialPartial=false;
   function resetPotential(next,key=''){
     if(potentialOwner===key&&potentialPhase===next&&!potentialBusy&&!potentialData.length)return;
@@ -49,7 +49,9 @@ const influence=(()=>{
     if(document.hidden||!card.host.getClientRects().length){
       resetPotential('pending',profile);return;
     }
-    if(potentialOwner!==profile)resetPotential('pending',profile);
+    if(potentialOwner!==profile||potentialStamp!==instant.stamp()){
+      resetPotential('pending',profile);potentialStamp=instant.stamp();
+    }
     if(potentialBusy||(!force&&Date.now()-potentialAt<60000))return;
     const id=cloud.getAccountId();
     if(!id||profile!==PREFIX+'user:'+id)return resetPotential('locked',profile);
@@ -244,7 +246,7 @@ const influence=(()=>{
     const grid=element(levels,'div',null,'rpgGrid');
     element(dashboard,'h3','Journal des preuves');
     const ledger=element(dashboard,'div',null,'rpgLedger');
-    element(panel,'small','XP : registre local partagé sur ce navigateur et ce profil, non chiffré et non synchronisé dans le cloud. Influence potentielle : calculée à partir des réflexions privées accessibles sur les deux versions, lors de leur synchronisation horaire. Aucun envoi de preuves ni score pour la foi, les prières ou la valeur spirituelle.');
+    element(panel,'small','Les XP restent dans ce navigateur et ce profil, sans chiffrement ni synchronisation. Les deux versions recalculent l’influence potentielle dès réception des décisions privées datées. La recherche des échanges ChatGPT accessibles a lieu environ chaque heure. Aucun envoi de preuves ni score pour la foi, les prières ou la valeur spirituelle.');
     card={host,title,dashboard,unavailable,hero,grid,ledger,links,counts,status,filter:filterInput,form,note,confirm:confirmInput,source,target,kind};
     render();
     window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(keyPrefix)){readProofs();render()}});

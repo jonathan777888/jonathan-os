@@ -34,6 +34,25 @@ function main(h){
     const result=await client.rpc('welson_my_reflections',{before_time});
     if(result.error||!valid())throw Error('Accès indisponible');
     return result.data;
+  },watchChat(expected,wake,state){
+    // Only a change signal. Never use a payload as a journal entry or a
+    // substitute for the checks on the authenticated read below.
+    const id=user?.id,version=epoch,c=client;
+    let active=true;
+    const valid=()=>active&&c&&c===client&&id&&id===expected&&version===epoch&&user?.id===id&&
+      !user.is_anonymous&&!restorePending&&!hasOtherAccountData()&&window.synStudyAccess?.ready()!==false;
+    if(!valid()||!c.channel||!c.removeChannel)return null;
+    const sub=c.channel('welson-chat-'+crypto.randomUUID());
+    const stop=()=>{
+      active=false;
+      try{Promise.resolve(c.removeChannel(sub)).catch(()=>{})}catch{}
+    };
+    try{
+      sub.on('postgres_changes',{event:'UPDATE',schema:'public',table:'welson_chat_feed',filter:'user_id=eq.'+id},
+        msg=>{if(valid()&&msg?.new?.user_id===id)wake()})
+        .subscribe(value=>{if(valid())state(value)});
+      return stop;
+    }catch{stop();return null}
   },async chatTopics(expected,request){
     // This feed is separate from the profile backup. Never resolve a save
     // conflict, download the backup or send local content in this operation.
