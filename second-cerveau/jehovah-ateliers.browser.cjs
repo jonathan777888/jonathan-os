@@ -25,6 +25,73 @@ const server=http.createServer((req,res)=>{
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
  res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8');fs.createReadStream(file).pipe(res);
 });
+async function prayerGuide(doc){
+ const hub=doc.locator('#jhCenter[open]');
+ const start=()=>hub.locator('[data-jh="discern"]').click();
+ const guide=hub.locator('.jhGuide');
+ const field=guide.locator('textarea');
+ const next=()=>guide.locator('.jgPrimary').click();
+ const previous=()=>guide.getByText('Précédent',{exact:true}).click();
+ const journal=doc.locator('#prayerPersonal');
+ const key='second-brain-prayer-v23-current';
+ const marker='confidentiel-test-motif';
+ const storage=()=>doc.evaluate(()=>JSON.stringify([localStorage,sessionStorage]));
+ await start();
+ assert.equal(await guide.locator('option').count(),18);
+ await guide.locator('select').selectOption({label:'Le travail et mes projets'});
+ assert.match(await guide.locator('.jgReading').innerText(),/Éphésiens 4:28/);
+ await field.fill('Ma demande');
+ await next();
+ await field.fill(marker);
+ await previous();
+ assert.equal(await field.inputValue(),'Ma demande');
+ await next();
+ assert.equal(await field.inputValue(),marker);
+ await next();
+ await guide.getByText('Utiliser cet exemple').click();
+ await next();
+ await field.fill('Geste-test <img src=x>');
+ await next();
+ assert.ok(await hub.evaluate(h=>h.scrollWidth<=h.clientWidth+1));
+ const draft=await field.inputValue();
+ assert.match(draft,/Ma demande/);
+ assert.match(draft,/travail honnête/);
+ assert.ok(!draft.includes(marker)&&!draft.includes('Geste-test'));
+ assert.equal(await guide.locator('img').count(),0);
+ assert.ok(!(await storage()).includes(marker));
+ assert.equal(await journal.inputValue(),'');
+ await field.fill('Prière modifiée');
+ await previous();await next();
+ assert.equal(await field.inputValue(),'Prière modifiée');
+ doc.once('dialog',d=>d.dismiss());
+ await next();
+ assert.equal(await journal.inputValue(),'');
+ doc.once('dialog',d=>d.accept());
+ await next();
+ await doc.locator('#page-prayer.active .jhReturn').waitFor();
+ assert.equal(await journal.inputValue(),'Prière modifiée');
+ assert.equal(await doc.evaluate(k=>JSON.parse(localStorage.getItem(k)).personal,key),'Prière modifiée');
+ assert.ok(!(await storage()).includes(marker));
+ await doc.locator('#prayerOthers').fill('Ancien brouillon');
+ await doc.locator('.jhReturn button').click();
+ await start();
+ assert.equal(await field.inputValue(),'');
+ await guide.locator('select').selectOption({label:'Prier pour quelqu’un'});
+ await field.fill('Autre demande');
+ for(let i=0;i<4;i++)await next();
+ doc.once('dialog',d=>d.accept());await next();
+ await doc.locator('#page-prayer.active .jhReturn').waitFor();
+ assert.match(await doc.locator('#prayerOthers').inputValue(),/^Ancien brouillon[\s\S]*Autre demande/);
+ assert.equal(await journal.inputValue(),'Prière modifiée');
+ await doc.locator('.jhReturn button').click();
+ await start();
+ await field.fill(marker);
+ doc.once('dialog',d=>d.accept());
+ await guide.locator('.jhBack').click();
+ await guide.waitFor({state:'detached'});
+ assert.ok(!(await storage()).includes(marker));
+ console.log('OK : guide de prière, 18 sujets, brouillons distincts, notes écartées');
+}
 async function audioBlocks(browser,base,mobile){
  const doc=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:850},isMobile:mobile,hasTouch:mobile});
  doc.setDefaultTimeout(12000);
@@ -90,6 +157,7 @@ async function audioBlocks(browser,base,mobile){
  assert.equal(await voiceCard.locator('[data-syn-faith-guide] textarea').inputValue(),voiceURL.searchParams.get('q'));
  await hub.locator('.jhInside .jhBack').click();
  assert.match(await hub.locator(':scope > .jhRansom').innerText(),/Jean 14:6/);
+ await prayerGuide(doc);await check('prayer guide');
  // A private gallery must not show account data when signed out, and must preserve the audio player.
  await hub.locator('[data-jh="private-trophies"]').click();
  await hub.locator('.jhInside h2').waitFor();
@@ -140,7 +208,7 @@ async function audioBlocks(browser,base,mobile){
  await doc.locator('.tab[data-page="backup"]').evaluate(b=>b.click());
  await doc.waitForFunction(()=>document.querySelector('#page-synapse audio').paused);
  assert.deepEqual(errors,[]);
- console.log('OK : même lecteur et position, 12 outils, retour, pause, reprise, compte',mobile?'mobile':'bureau');
+ console.log('OK : même lecteur et position, 13 outils, retour, pause, reprise, compte',mobile?'mobile':'bureau');
  await doc.close();
 }
 (async()=>{
@@ -322,7 +390,7 @@ async function audioBlocks(browser,base,mobile){
    const hub=study.locator('#jhCenter[open]');
    await study.goto(base+'index.html#jehovah');
    await hub.waitFor();
-   assert.equal(await hub.locator('[data-jh]').count(),12);
+   assert.equal(await hub.locator('[data-jh]').count(),13);
    assert.equal(await hub.locator('[data-jh="private-trophies"]').count(),1);
    // Audio must open inside the hub, without navigating or leaking a draft.
    const audioEntry=hub.locator('[data-syn-faith-entry]');
@@ -447,7 +515,7 @@ async function audioBlocks(browser,base,mobile){
    assert.equal(await study.locator('#scThread').count(),0);
    assert.equal(await study.locator('#scShelf').count(),0);
    await study.close();
-   console.log('OK : 12 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
+   console.log('OK : 13 outils, sources privées sur consentement, verrouillage du profil lié et des ateliers');
    console.log('OK : bulle Jéhovah, 20 méthodes identiques, annulation en VR, ouverture en 2D et retour en VR');
   }
  }finally{await browser?.close();server.close();}
